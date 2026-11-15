@@ -310,6 +310,7 @@ def extract_all_dams_from_pdf(pdf_path, dt_str=None):
             'Current Gross Storage (MCM)': gross_val,
             'Current Live Storage (%)': pct_val,
             'Last Year Storage (%)': last_pct_val,
+            'source_pdf': os.path.relpath(pdf_path, BASE_DIR) if os.path.isabs(pdf_path) else pdf_path,
             'Status': 'Success'
         })
 

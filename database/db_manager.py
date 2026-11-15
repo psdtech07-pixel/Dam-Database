@@ -232,23 +232,29 @@ def ingest_records_from_dataframe(df):
             storage_pct = min(120.0, max(0.0, storage_pct))
 
             try:
-                last_year_pct = float(row.get('Last Year Storage (%)', 0.0))
-                last_year_pct = min(120.0, max(0.0, last_year_pct))
+                raw_ly = row.get('Last Year Storage (%)')
+                if raw_ly is not None and str(raw_ly).strip() != '' and float(raw_ly) > 0:
+                    last_year_pct = min(120.0, float(raw_ly))
+                else:
+                    last_year_pct = None
             except (ValueError, TypeError):
                 last_year_pct = None
+
+            source_pdf = str(row.get('source_pdf') or f"dam_pdf/{dt_obj.strftime('%Y/%m')}/report_{dt_obj.strftime('%d-%m-%Y')}.pdf")
 
             cursor.execute("""
             INSERT INTO dam_daily_logs (
                 dam_id, reading_date, reading_time, live_storage_mcm, 
-                gross_storage_mcm, storage_pct, last_year_pct
-            ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                gross_storage_mcm, storage_pct, last_year_pct, source_pdf
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(dam_id, reading_date) DO UPDATE SET
                 reading_time = excluded.reading_time,
                 live_storage_mcm = excluded.live_storage_mcm,
                 gross_storage_mcm = excluded.gross_storage_mcm,
                 storage_pct = excluded.storage_pct,
-                last_year_pct = excluded.last_year_pct;
-            """, (dam_id, reading_date, reading_time, live_mcm, gross_mcm, storage_pct, last_year_pct))
+                last_year_pct = excluded.last_year_pct,
+                source_pdf = excluded.source_pdf;
+            """, (dam_id, reading_date, reading_time, live_mcm, gross_mcm, storage_pct, last_year_pct, source_pdf))
 
             inserted_count += 1
 
