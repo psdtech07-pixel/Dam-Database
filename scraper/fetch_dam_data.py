@@ -4,7 +4,10 @@ import ssl
 import sys
 import json
 import time
+import shutil
+import socket
 import certifi
+import threading
 import subprocess
 import urllib.request
 import urllib.parse
@@ -15,6 +18,9 @@ from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor, as_compl
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PDF_DIR = os.path.join(BASE_DIR, 'dam_pdf')
 REGISTRY_PATH = os.path.join(BASE_DIR, 'database', 'dam_registry.json')
+
+_DEAD_IPS_LOCK = threading.Lock()
+_DEAD_IPS = set()
 
 def create_ssl_context(allow_insecure=False):
     """
@@ -98,7 +104,169 @@ def is_valid_pdf(file_path):
     except Exception:
         return False
 
-def download_pdf_for_date(date_obj, pdf_dir=PDF_DIR, timeout=8):
+def _get_candidate_ips(hostname):
+    """Resolves IPv4 addresses for hostname, excluding IPs that failed to connect."""
+    try:
+        infos = socket.getaddrinfo(hostname, 443, socket.AF_INET, socket.SOCK_STREAM)
+        ips = list(dict.fromkeys(info[4][0] for info in infos))
+    except Exception:
+        return [None]
+
+    with _DEAD_IPS_LOCK:
+        live_ips = [ip for ip in ips if ip not in _DEAD_IPS]
+    return live_ips if live_ips else []
+
+
+def _mark_dead_ip(ip, reason):
+    """Records an unreachable server IP so subsequent requests skip it."""
+    if not ip:
+        return
+    with _DEAD_IPS_LOCK:
+        if ip not in _DEAD_IPS:
+            _DEAD_IPS.add(ip)
+            print(f"[WARN] Marking WRD IP {ip} unreachable for this run ({reason}).", file=sys.stderr)
+
+
+def _download_via_curl(url, dest_path, timeout=120):
+    """
+    Downloads url to dest_path using curl with IPv4, dead-IP skipping,
+    generous transfer timeout, and HTTP Range resume support.
+    Returns (ok, status_reason).
+    """
+    parsed = urllib.parse.urlparse(url)
+    hostname = parsed.hostname
+    candidate_ips = _get_candidate_ips(hostname) if hostname else [None]
+    if candidate_ips == []:
+        return False, 'ALL_IPS_UNREACHABLE'
+
+    temp_dest = dest_path + f'.tmp_{os.getpid()}'
+    try:
+        for ip in candidate_ips:
+            if os.path.exists(temp_dest):
+                os.remove(temp_dest)
+
+            allow_insecure = os.environ.get('WRD_INSECURE_SSL', '0') == '1'
+            for resume_try in range(3):
+                cmd = [
+                    'curl', '-4', '-sS',
+                    '--connect-timeout', '10',
+                    '--max-time', str(timeout),
+                    '-A', HEADERS['User-Agent'],
+                    '-o', temp_dest,
+                    '-w', '%{http_code}',
+                ]
+                if ip:
+                    cmd.extend(['--resolve', f'{hostname}:443:{ip}'])
+                if allow_insecure:
+                    cmd.append('-k')
+                if resume_try > 0 and os.path.exists(temp_dest) and os.path.getsize(temp_dest) > 0:
+                    with open(temp_dest, 'rb') as f:
+                        if f.read(5) == b'%PDF-':
+                            cmd.extend(['-C', '-'])
+                        else:
+                            os.remove(temp_dest)
+                cmd.append(url)
+
+                res = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout + 15)
+                http_code = (res.stdout or '').strip()
+
+                if http_code == '404':
+                    return False, 'HTTP_404'
+
+                if res.returncode == 0 and http_code in ('200', '206') and is_valid_pdf(temp_dest):
+                    os.replace(temp_dest, dest_path)
+                    return True, 'DOWNLOADED'
+
+                # Retry once with -k if TLS verification failed (B11 fallback)
+                if res.returncode in (35, 60) and not allow_insecure:
+                    print(
+                        f"[WARN] TLS verification failed for {url} (curl exit {res.returncode}); "
+                        "retrying with -k due to upstream certificate configuration.",
+                        file=sys.stderr
+                    )
+                    allow_insecure = True
+                    continue
+
+                bytes_got = os.path.getsize(temp_dest) if os.path.exists(temp_dest) else 0
+
+                # Fast-fail dead/blackholed IP when 0 bytes were received on connect
+                if res.returncode in (7, 28) and bytes_got == 0 and ip:
+                    _mark_dead_ip(ip, res.stderr.strip() or f'curl exit {res.returncode}')
+                    break
+
+                # Partial PDF download timed out: resume via Range if bytes already arrived
+                if res.returncode == 28 and bytes_got > 0 and resume_try < 2:
+                    print(
+                        f"[WARN] Transfer stalled at {bytes_got} bytes for {url} via {ip or 'dns'}; "
+                        f"resuming (attempt {resume_try + 2}/3)...",
+                        file=sys.stderr
+                    )
+                    continue
+
+                err_msg = res.stderr.strip() or f'http={http_code}'
+                print(
+                    f"[WARN] Download failed for {url} via {ip or 'dns'}: "
+                    f"curl exit={res.returncode}, http={http_code}, bytes={bytes_got}, err={err_msg}",
+                    file=sys.stderr
+                )
+                break
+    finally:
+        if os.path.exists(temp_dest):
+            try:
+                os.remove(temp_dest)
+            except OSError:
+                pass
+
+    return False, 'FAILED'
+
+
+def _download_via_urllib(url, dest_path, timeout=120):
+    """Fallback downloader using urllib when curl is unavailable."""
+    for attempt in range(2):
+        req = urllib.request.Request(url, headers=HEADERS)
+        try:
+            with urllib.request.urlopen(req, context=SSL_CONTEXT, timeout=timeout) as resp:
+                if resp.status == 200:
+                    data = resp.read()
+                    if len(data) > 2000 and data.startswith(b'%PDF-'):
+                        temp_dest = dest_path + f'.tmp_{os.getpid()}_{int(time.time()*1000)}'
+                        with open(temp_dest, 'wb') as f:
+                            f.write(data)
+                        os.replace(temp_dest, dest_path)
+                        return True, 'DOWNLOADED'
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return False, 'HTTP_404'
+            print(f"[WARN] HTTP error {e.code} for {url}: {e.reason}", file=sys.stderr)
+            time.sleep(0.5)
+        except (ssl.SSLError, urllib.error.URLError) as e:
+            is_ssl_issue = isinstance(e, ssl.SSLError) or (hasattr(e, 'reason') and isinstance(e.reason, ssl.SSLError))
+            if is_ssl_issue:
+                print(f"[WARN] TLS verification failed for {url} ({e}); retrying with unverified context due to upstream certificate configuration.", file=sys.stderr)
+                try:
+                    insecure_ctx = create_ssl_context(allow_insecure=True)
+                    with urllib.request.urlopen(req, context=insecure_ctx, timeout=timeout) as resp:
+                        if resp.status == 200:
+                            data = resp.read()
+                            if len(data) > 2000 and data.startswith(b'%PDF-'):
+                                temp_dest = dest_path + f'.tmp_{os.getpid()}_{int(time.time()*1000)}'
+                                with open(temp_dest, 'wb') as f:
+                                    f.write(data)
+                                os.replace(temp_dest, dest_path)
+                                return True, 'DOWNLOADED'
+                except Exception as inner_e:
+                    print(f"[WARN] Insecure fallback failed for {url}: {inner_e}", file=sys.stderr)
+            else:
+                print(f"[WARN] Network error for {url}: {e}", file=sys.stderr)
+            time.sleep(0.5)
+        except Exception as e:
+            print(f"[WARN] Download error for {url}: {e}", file=sys.stderr)
+            time.sleep(0.5)
+
+    return False, 'FAILED'
+
+
+def download_pdf_for_date(date_obj, pdf_dir=PDF_DIR, timeout=120):
     """
     Downloads the official English dam storage report for date_obj.
     Saves directly to pdf_dir/YYYY/MM/report_DD-MM-YYYY.pdf.
@@ -114,52 +282,25 @@ def download_pdf_for_date(date_obj, pdf_dir=PDF_DIR, timeout=8):
     if is_valid_pdf(dest_path):
         return dt_str, dest_path, True, 'ALREADY_EXISTS'
 
+    use_curl = shutil.which('curl') is not None
+    last_status = 'NOT_FOUND'
+
     for pat in PATTERNS:
         filename = pat.format(date=dt_str)
         url = BASE_URL + urllib.parse.quote(filename)
-        
-        for attempt in range(2):
-            try:
-                req = urllib.request.Request(url, headers=HEADERS)
-                with urllib.request.urlopen(req, context=SSL_CONTEXT, timeout=timeout) as resp:
-                    if resp.status == 200:
-                        data = resp.read()
-                        if len(data) > 2000 and data.startswith(b'%PDF-'):
-                            temp_dest = dest_path + f'.tmp_{os.getpid()}_{int(time.time()*1000)}'
-                            with open(temp_dest, 'wb') as f:
-                                f.write(data)
-                            os.replace(temp_dest, dest_path)
-                            return dt_str, dest_path, True, 'DOWNLOADED'
-            except urllib.error.HTTPError as e:
-                if e.code == 404:
-                    break
-                time.sleep(0.5)
-                continue
-            except (ssl.SSLError, urllib.error.URLError) as e:
-                # If TLS verification failed, fall back with explicit warning
-                is_ssl_issue = isinstance(e, ssl.SSLError) or (hasattr(e, 'reason') and isinstance(e.reason, ssl.SSLError))
-                if is_ssl_issue:
-                    print(f"[WARN] TLS verification failed for {url} ({e}); retrying with unverified context due to upstream certificate configuration.", file=sys.stderr)
-                    try:
-                        insecure_ctx = create_ssl_context(allow_insecure=True)
-                        with urllib.request.urlopen(req, context=insecure_ctx, timeout=timeout) as resp:
-                            if resp.status == 200:
-                                data = resp.read()
-                                if len(data) > 2000 and data.startswith(b'%PDF-'):
-                                    temp_dest = dest_path + f'.tmp_{os.getpid()}_{int(time.time()*1000)}'
-                                    with open(temp_dest, 'wb') as f:
-                                        f.write(data)
-                                    os.replace(temp_dest, dest_path)
-                                    return dt_str, dest_path, True, 'DOWNLOADED'
-                    except Exception:
-                        pass
-                time.sleep(0.5)
-                continue
-            except Exception:
-                time.sleep(0.5)
-                continue
 
-    return dt_str, None, False, 'NOT_FOUND'
+        if use_curl:
+            ok, status = _download_via_curl(url, dest_path, timeout=timeout)
+        else:
+            ok, status = _download_via_urllib(url, dest_path, timeout=timeout)
+
+        if ok:
+            return dt_str, dest_path, True, 'DOWNLOADED'
+        last_status = status
+        if status == 'ALL_IPS_UNREACHABLE':
+            break
+
+    return dt_str, None, False, last_status
 
 def get_pdf_text_layout(pdf_path):
     """Extracts layout text using pdftotext CLI."""
@@ -316,8 +457,11 @@ def extract_all_dams_from_pdf(pdf_path, dt_str=None):
 
     return records
 
-def audit_and_reconcile_pdfs(days=1000, pdf_dir=PDF_DIR, max_workers=10):
+def audit_and_reconcile_pdfs(days=1000, pdf_dir=PDF_DIR, max_workers=2):
     """Checks local dam_pdf against required dates and downloads missing files."""
+    with _DEAD_IPS_LOCK:
+        _DEAD_IPS.clear()
+
     os.makedirs(pdf_dir, exist_ok=True)
     pdf_files = {}
 
@@ -344,13 +488,21 @@ def audit_and_reconcile_pdfs(days=1000, pdf_dir=PDF_DIR, max_workers=10):
 
     print(f"[*] PDF Audit: {len(pdf_files)} local valid English PDFs found for {total_days} expected dates.")
     if missing_dates:
-        print(f"[*] Downloading {len(missing_dates)} missing bulletins from WRD portal...")
+        print(f"[*] Downloading {len(missing_dates)} missing bulletins from WRD portal (workers={max_workers})...")
+        downloaded_count = 0
+        failed_dates = []
         with ThreadPoolExecutor(max_workers=max_workers) as executor:
             futures = {executor.submit(download_pdf_for_date, d, pdf_dir): d for d in missing_dates}
             for future in as_completed(futures):
-                dt_str, path, ok, _ = future.result()
+                dt_str, path, ok, status = future.result()
                 if ok and path:
                     pdf_files[dt_str] = path
+                    downloaded_count += 1
+                else:
+                    failed_dates.append(f"{dt_str}({status})")
+        print(f"[*] Download summary: {downloaded_count} downloaded, {len(failed_dates)} unavailable/failed.")
+        if failed_dates:
+            print(f"[WARN] Missing dates: {', '.join(sorted(failed_dates)[:10])}", file=sys.stderr)
 
     return pdf_files
 

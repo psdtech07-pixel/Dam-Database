@@ -17,7 +17,7 @@ permissions:
 jobs:
   scrape-and-update-dashboard:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
 
     steps:
       - name: Checkout Code
@@ -32,7 +32,7 @@ jobs:
       - name: Install System Utilities & Python Packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y poppler-utils
+          sudo apt-get install -y poppler-utils curl
           pip install -r requirements.txt pdfplumber schedule
 
       - name: Execute Daily Dam Storage Scraper & Database Ingestion
@@ -48,11 +48,11 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git pull --rebase origin main || true
           git add web/data/ database/pune_dams.db
           if git diff --staged --quiet; then
             echo "No data changes to commit."
           else
             git commit -m "Auto-update Maharashtra dam storage records [$(date +'%Y-%m-%d')]"
+            git pull --rebase origin main
             git push
           fi

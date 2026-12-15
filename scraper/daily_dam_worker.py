@@ -17,7 +17,11 @@ def run_daily_job(days=3):
     try:
         # 1. Audit and reconcile recent English bulletins (default last 3 days)
         df = fetch_dam_data.fetch_multi_dam_data(days=days)
-        
+        if df.empty:
+            print("[WARN] No dam records extracted from bulletins in this run.", file=sys.stderr)
+        else:
+            print(f"[*] Extracted {len(df)} dam reading rows across requested window.")
+
         # 2. Ingest into 3NF SQLite database & export web JSON files
         fetch_dam_data.save_to_files(df)
         print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] ✅ Daily dam data job finished successfully.")

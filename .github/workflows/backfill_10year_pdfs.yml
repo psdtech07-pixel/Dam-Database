@@ -18,7 +18,7 @@ permissions:
 jobs:
   backfill-pdfs-and-sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
 
     steps:
       - name: Checkout Repository Code
@@ -33,7 +33,7 @@ jobs:
       - name: Install System Dependencies & Python Libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y poppler-utils
+          sudo apt-get install -y poppler-utils curl
           pip install -r requirements.txt pdfplumber schedule
 
       - name: Run Historical PDF Downloader & Ingestion
@@ -51,11 +51,11 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git pull --rebase origin main || true
           git add web/data/ database/pune_dams.db
           if git diff --staged --quiet; then
             echo "No changes to commit."
           else
             git commit -m "Historical backfill WRD PDFs, SQLite DB & web JSON [$(date +'%Y-%m-%d')]"
+            git pull --rebase origin main
             git push
           fi
