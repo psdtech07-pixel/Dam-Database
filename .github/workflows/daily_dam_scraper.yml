@@ -35,8 +35,10 @@ jobs:
           sudo apt-get install -y poppler-utils curl
           pip install -r requirements.txt pdfplumber schedule
 
-      - name: Execute Daily Dam Storage Scraper & Database Ingestion
+      - name: Execute Daily Dam Storage Scraper (Pravah API + WRD PDF Fallback)
         run: |
+          # Uses public Pravah-AI API as primary source for today's IST readings
+          # and falls back to WRD English PDFs only for missing/stale records.
           python3 scraper/daily_dam_worker.py --once --days 5
 
       - name: Run Automated Tests & Data Audit

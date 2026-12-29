@@ -1,5 +1,4 @@
 import sqlite3
-import pandas as pd
 import json
 import os
 import re
@@ -159,6 +158,7 @@ def ingest_records_from_dataframe(df):
     Ingests DataFrame records into dam_daily_logs via ACID-compliant SQLite UPSERT transactions.
     Validates domain assertions and rejects epoch/invalid dates.
     """
+    import pandas as pd
     init_db()
     if df.empty:
         print("[!] DataFrame is empty.")
