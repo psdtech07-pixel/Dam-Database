@@ -21,6 +21,8 @@ REGISTRY_PATH = os.path.join(BASE_DIR, 'database', 'dam_registry.json')
 
 _DEAD_IPS_LOCK = threading.Lock()
 _DEAD_IPS = set()
+_LIVE_IPS = set()
+_IP_FAIL_COUNTS = {}
 
 def create_ssl_context(allow_insecure=False):
     """
@@ -105,7 +107,7 @@ def is_valid_pdf(file_path):
         return False
 
 def _get_candidate_ips(hostname):
-    """Resolves IPv4 addresses for hostname, excluding IPs that failed to connect."""
+    """Resolves IPv4 addresses for hostname, prioritizing known-live IPs and excluding dead ones."""
     try:
         infos = socket.getaddrinfo(hostname, 443, socket.AF_INET, socket.SOCK_STREAM)
         ips = list(dict.fromkeys(info[4][0] for info in infos))
@@ -113,24 +115,111 @@ def _get_candidate_ips(hostname):
         return [None]
 
     with _DEAD_IPS_LOCK:
-        live_ips = [ip for ip in ips if ip not in _DEAD_IPS]
-    return live_ips if live_ips else []
+        candidates = [ip for ip in ips if ip not in _DEAD_IPS]
+        candidates.sort(key=lambda ip: 0 if ip in _LIVE_IPS else 1)
+    return candidates
 
 
-def _mark_dead_ip(ip, reason):
-    """Records an unreachable server IP so subsequent requests skip it."""
+def _record_ip_success(ip):
+    """Marks an IP as responsive and resets its consecutive failure counter."""
     if not ip:
         return
     with _DEAD_IPS_LOCK:
-        if ip not in _DEAD_IPS:
+        _LIVE_IPS.add(ip)
+        _IP_FAIL_COUNTS[ip] = 0
+
+
+def _mark_dead_ip(ip, reason):
+    """Records a connect failure and blacklists dead IPs (tolerating brief hiccups on known-live IPs)."""
+    if not ip:
+        return
+    with _DEAD_IPS_LOCK:
+        fails = _IP_FAIL_COUNTS.get(ip, 0) + 1
+        _IP_FAIL_COUNTS[ip] = fails
+        threshold = 4 if ip in _LIVE_IPS else 1
+        if fails >= threshold and ip not in _DEAD_IPS:
             _DEAD_IPS.add(ip)
             print(f"[WARN] Marking WRD IP {ip} unreachable for this run ({reason}).", file=sys.stderr)
+
+
+def _probe_range_support(url, hostname, ip, allow_insecure):
+    """Probes URL with Range: bytes=0-0 to get HTTP status and total file size."""
+    cmd = [
+        'curl', '-4', '-sS', '-D', '-', '-o', '/dev/null',
+        '--connect-timeout', '15',
+        '--max-time', '25',
+        '-r', '0-0',
+        '-A', HEADERS['User-Agent'],
+        '-w', '%{http_code}',
+    ]
+    if ip:
+        cmd.extend(['--resolve', f'{hostname}:443:{ip}'])
+    if allow_insecure:
+        cmd.append('-k')
+    cmd.append(url)
+
+    res = subprocess.run(cmd, capture_output=True, text=True, timeout=35)
+    raw = res.stdout or ''
+    lines = raw.splitlines()
+    http_code = lines[-1].strip() if lines else ''
+    total_size = None
+    m = re.search(r'Content-Range:\s*bytes\s+\d+-\d+/(\d+)', raw, re.IGNORECASE)
+    if m:
+        total_size = int(m.group(1))
+    return http_code, total_size, res.returncode, res.stderr.strip()
+
+
+def _download_range_chunk(url, hostname, ip, start, end, chunk_path, allow_insecure, timeout=90):
+    """Downloads a specific byte range [start, end] with forward-progress resume."""
+    expected_len = end - start + 1
+    for attempt in range(5):
+        got = os.path.getsize(chunk_path) if os.path.exists(chunk_path) else 0
+        if got >= expected_len:
+            return True
+        cur_start = start + got
+        cmd = [
+            'curl', '-4', '-sS',
+            '--connect-timeout', '15',
+            '--max-time', str(timeout),
+            '-r', f'{cur_start}-{end}',
+            '-A', HEADERS['User-Agent'],
+            '-w', '%{http_code}',
+            '-o', chunk_path + '.part',
+        ]
+        if ip:
+            cmd.extend(['--resolve', f'{hostname}:443:{ip}'])
+        if allow_insecure:
+            cmd.append('-k')
+        cmd.append(url)
+
+        part_path = chunk_path + '.part'
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout + 15)
+        http_code = (res.stdout or '').strip()
+
+        if os.path.exists(part_path):
+            part_size = os.path.getsize(part_path)
+            if http_code in ('200', '206') and part_size > 0:
+                with open(chunk_path, 'ab') as dst, open(part_path, 'rb') as src:
+                    dst.write(src.read())
+            os.remove(part_path)
+
+        new_got = os.path.getsize(chunk_path) if os.path.exists(chunk_path) else 0
+        if new_got == expected_len:
+            return True
+        if new_got > got:
+            continue
+        if res.returncode in (7, 28) and new_got == 0:
+            time.sleep(1.0)
+            continue
+        if http_code not in ('200', '206', ''):
+            return False
+    return os.path.exists(chunk_path) and os.path.getsize(chunk_path) == expected_len
 
 
 def _download_via_curl(url, dest_path, timeout=120):
     """
     Downloads url to dest_path using curl with IPv4, dead-IP skipping,
-    generous transfer timeout, and HTTP Range resume support.
+    parallel HTTP Range chunking when supported, and single-stream resume fallback.
     Returns (ok, status_reason).
     """
     parsed = urllib.parse.urlparse(url)
@@ -140,16 +229,77 @@ def _download_via_curl(url, dest_path, timeout=120):
         return False, 'ALL_IPS_UNREACHABLE'
 
     temp_dest = dest_path + f'.tmp_{os.getpid()}'
+    chunk_dir = dest_path + f'.chunks_{os.getpid()}'
     try:
         for ip in candidate_ips:
+            allow_insecure = os.environ.get('WRD_INSECURE_SSL', '0') == '1'
+            http_code, total_size, rc, err = _probe_range_support(url, hostname, ip, allow_insecure)
+
+            if rc in (35, 60) and not allow_insecure:
+                print(
+                    f"[WARN] TLS verification failed for {url} (curl exit {rc}); "
+                    "retrying with -k due to upstream certificate configuration.",
+                    file=sys.stderr
+                )
+                allow_insecure = True
+                http_code, total_size, rc, err = _probe_range_support(url, hostname, ip, allow_insecure)
+
+            if http_code == '404':
+                _record_ip_success(ip)
+                return False, 'HTTP_404'
+
+            if rc in (7, 28) and not http_code:
+                _mark_dead_ip(ip, err or f'curl exit {rc}')
+                continue
+
+            if http_code in ('200', '206'):
+                _record_ip_success(ip)
+
+            # Fast parallel byte-range download when server returns 206 + total size
+            if http_code == '206' and total_size and total_size > 2000:
+                os.makedirs(chunk_dir, exist_ok=True)
+                chunk_size = 131072  # 128 KB per stream
+                ranges = [
+                    (idx, s, min(s + chunk_size - 1, total_size - 1))
+                    for idx, s in enumerate(range(0, total_size, chunk_size))
+                ]
+                all_ok = True
+                with ThreadPoolExecutor(max_workers=16) as chunk_pool:
+                    futs = {
+                        chunk_pool.submit(
+                            _download_range_chunk,
+                            url, hostname, ip, s, e,
+                            os.path.join(chunk_dir, f'c_{idx:04d}.bin'),
+                            allow_insecure,
+                            timeout=90
+                        ): idx
+                        for idx, s, e in ranges
+                    }
+                    for fut in as_completed(futs):
+                        if not fut.result():
+                            all_ok = False
+
+                if all_ok:
+                    with open(temp_dest, 'wb') as out_f:
+                        for idx, _, _ in ranges:
+                            with open(os.path.join(chunk_dir, f'c_{idx:04d}.bin'), 'rb') as cf:
+                                out_f.write(cf.read())
+                    if os.path.getsize(temp_dest) == total_size and is_valid_pdf(temp_dest):
+                        os.replace(temp_dest, dest_path)
+                        return True, 'DOWNLOADED'
+
+                shutil.rmtree(chunk_dir, ignore_errors=True)
+                print(f"[WARN] Parallel range download incomplete for {url} via {ip or 'dns'}.", file=sys.stderr)
+                continue
+
+            # Single-stream fallback with forward-progress resume
             if os.path.exists(temp_dest):
                 os.remove(temp_dest)
-
-            allow_insecure = os.environ.get('WRD_INSECURE_SSL', '0') == '1'
-            for resume_try in range(3):
+            prev_bytes = -1
+            for resume_try in range(12):
                 cmd = [
                     'curl', '-4', '-sS',
-                    '--connect-timeout', '10',
+                    '--connect-timeout', '15',
                     '--max-time', str(timeout),
                     '-A', HEADERS['User-Agent'],
                     '-o', temp_dest,
@@ -174,33 +324,17 @@ def _download_via_curl(url, dest_path, timeout=120):
                     return False, 'HTTP_404'
 
                 if res.returncode == 0 and http_code in ('200', '206') and is_valid_pdf(temp_dest):
+                    _record_ip_success(ip)
                     os.replace(temp_dest, dest_path)
                     return True, 'DOWNLOADED'
 
-                # Retry once with -k if TLS verification failed (B11 fallback)
-                if res.returncode in (35, 60) and not allow_insecure:
-                    print(
-                        f"[WARN] TLS verification failed for {url} (curl exit {res.returncode}); "
-                        "retrying with -k due to upstream certificate configuration.",
-                        file=sys.stderr
-                    )
-                    allow_insecure = True
-                    continue
-
                 bytes_got = os.path.getsize(temp_dest) if os.path.exists(temp_dest) else 0
-
-                # Fast-fail dead/blackholed IP when 0 bytes were received on connect
                 if res.returncode in (7, 28) and bytes_got == 0 and ip:
                     _mark_dead_ip(ip, res.stderr.strip() or f'curl exit {res.returncode}')
                     break
 
-                # Partial PDF download timed out: resume via Range if bytes already arrived
-                if res.returncode == 28 and bytes_got > 0 and resume_try < 2:
-                    print(
-                        f"[WARN] Transfer stalled at {bytes_got} bytes for {url} via {ip or 'dns'}; "
-                        f"resuming (attempt {resume_try + 2}/3)...",
-                        file=sys.stderr
-                    )
+                if res.returncode == 28 and bytes_got > prev_bytes:
+                    prev_bytes = bytes_got
                     continue
 
                 err_msg = res.stderr.strip() or f'http={http_code}'
@@ -211,11 +345,13 @@ def _download_via_curl(url, dest_path, timeout=120):
                 )
                 break
     finally:
-        if os.path.exists(temp_dest):
-            try:
-                os.remove(temp_dest)
-            except OSError:
-                pass
+        for p in (temp_dest,):
+            if os.path.exists(p):
+                try:
+                    os.remove(p)
+                except OSError:
+                    pass
+        shutil.rmtree(chunk_dir, ignore_errors=True)
 
     return False, 'FAILED'
 
@@ -457,10 +593,12 @@ def extract_all_dams_from_pdf(pdf_path, dt_str=None):
 
     return records
 
-def audit_and_reconcile_pdfs(days=1000, pdf_dir=PDF_DIR, max_workers=2):
+def audit_and_reconcile_pdfs(days=1000, pdf_dir=PDF_DIR, max_workers=1):
     """Checks local dam_pdf against required dates and downloads missing files."""
     with _DEAD_IPS_LOCK:
         _DEAD_IPS.clear()
+        _LIVE_IPS.clear()
+        _IP_FAIL_COUNTS.clear()
 
     os.makedirs(pdf_dir, exist_ok=True)
     pdf_files = {}
@@ -477,9 +615,9 @@ def audit_and_reconcile_pdfs(days=1000, pdf_dir=PDF_DIR, max_workers=2):
 
     today = datetime.now()
     if days and isinstance(days, int) and days < 1000:
-        start_date = max(datetime(2024, 1, 1), today - timedelta(days=days))
+        start_date = max(datetime(2023, 5, 3), today - timedelta(days=days))
     else:
-        start_date = datetime(2024, 1, 1)
+        start_date = datetime(2023, 5, 3)
 
     end_date = today
     total_days = max(1, (end_date - start_date).days + 1)
@@ -498,6 +636,7 @@ def audit_and_reconcile_pdfs(days=1000, pdf_dir=PDF_DIR, max_workers=2):
                 if ok and path:
                     pdf_files[dt_str] = path
                     downloaded_count += 1
+                    print(f"    [+] Downloaded {dt_str} ({downloaded_count}/{len(missing_dates)})", flush=True)
                 else:
                     failed_dates.append(f"{dt_str}({status})")
         print(f"[*] Download summary: {downloaded_count} downloaded, {len(failed_dates)} unavailable/failed.")

@@ -12,10 +12,10 @@ SCHEMA_FILE = BASE_DIR / "database" / "schema.sql"
 REGISTRY_FILE = BASE_DIR / "database" / "dam_registry.json"
 WEB_DATA_DIR = BASE_DIR / "web" / "data"
 
-MIN_VALID_DATE = date(2024, 1, 1)
+MIN_VALID_DATE = date(2023, 5, 3)
 
 def is_valid_report_date(d: date) -> bool:
-    """Validate report date is within [2024-01-01, tomorrow] (moving window, prevents post-2026 freeze)."""
+    """Validate report date is within [2023-05-03, tomorrow] (moving window, prevents post-2026 freeze)."""
     return MIN_VALID_DATE <= d <= date.today() + timedelta(days=1)
 
 def get_db_connection():
@@ -194,7 +194,7 @@ def ingest_records_from_dataframe(df):
                 dt_obj = pd.to_datetime(raw_date, errors='coerce')
 
             if pd.isnull(dt_obj) or not is_valid_report_date(dt_obj.date()):
-                # Reject invalid dates outside valid range [2024-01-01, today+1]
+                # Reject invalid dates outside valid range [2023-05-03, today+1]
                 continue
 
             reading_date = dt_obj.strftime('%Y-%m-%d')
@@ -270,10 +270,10 @@ def ingest_records_from_dataframe(df):
     return inserted_count
 
 def purge_corrupt_logs():
-    """Purges corrupt records with invalid dates outside [2024-01-01, tomorrow]."""
+    """Purges corrupt records with invalid dates outside [2023-05-03, tomorrow]."""
     conn = get_db_connection()
     cursor = conn.cursor()
-    cursor.execute("DELETE FROM dam_daily_logs WHERE reading_date < '2024-01-01' OR reading_date > date('now', '+1 day');")
+    cursor.execute("DELETE FROM dam_daily_logs WHERE reading_date < '2023-05-03' OR reading_date > date('now', '+1 day');")
     purged = cursor.rowcount
     conn.commit()
     conn.close()
@@ -382,7 +382,7 @@ def export_decoupled_json():
     print(f"✨ Exported 'web/data/latest.json' ({size_kb:.1f} KB, {len(latest_dams)} dams).")
 
     # 2. Export list of available distinct dates
-    cursor.execute("SELECT DISTINCT reading_date FROM dam_daily_logs WHERE reading_date >= '2024-01-01' ORDER BY reading_date DESC;")
+    cursor.execute("SELECT DISTINCT reading_date FROM dam_daily_logs WHERE reading_date >= '2023-05-03' ORDER BY reading_date DESC;")
     date_rows = cursor.fetchall()
     available_dates = [r['reading_date'] for r in date_rows if r['reading_date']]
     dates_path = WEB_DATA_DIR / "dates.json"
@@ -397,7 +397,7 @@ def export_decoupled_json():
     total_divs = cursor.fetchone()[0]
     cursor.execute("SELECT COUNT(*) FROM districts;")
     total_dists = cursor.fetchone()[0]
-    cursor.execute("SELECT COUNT(*), MIN(reading_date), MAX(reading_date) FROM dam_daily_logs WHERE reading_date >= '2024-01-01';")
+    cursor.execute("SELECT COUNT(*), MIN(reading_date), MAX(reading_date) FROM dam_daily_logs WHERE reading_date >= '2023-05-03';")
     total_logs, min_d, max_d = cursor.fetchone()
 
     meta_payload = {
@@ -431,7 +431,7 @@ def export_decoupled_json():
         cursor.execute("""
         SELECT reading_date, live_storage_mcm, gross_storage_mcm, storage_pct, last_year_pct
         FROM dam_daily_logs
-        WHERE dam_id = ? AND reading_date >= '2024-01-01'
+        WHERE dam_id = ? AND reading_date >= '2023-05-03'
         ORDER BY reading_date ASC;
         """, (did,))
         hrows = cursor.fetchall()
