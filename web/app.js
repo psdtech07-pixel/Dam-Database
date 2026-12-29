@@ -52,10 +52,26 @@ function toggleTheme() {
   document.documentElement.setAttribute('data-theme', next);
   localStorage.setItem('theme', next);
 
-  // Re-render active charts with updated theme colors
+  // Re-render active charts & maps with updated theme colors
   if (trendChartInstance) renderTrendChart(currentChartDays);
   if (volumeChartInstance) renderVolumeChart();
-  if (damDetailChartInstance && currentDamSlug) renderDamDetailTrendChart(currentDamSlug, currentDamDetailChartDays);
+  if (damDetailChartInstance && currentDamSlug) {
+    if (typeof seasonalDamMode !== 'undefined' && seasonalDamMode && typeof renderDamSeasonalOverlayChart === 'function') {
+      renderDamSeasonalOverlayChart(currentDamSlug);
+    } else {
+      renderDamDetailTrendChart(currentDamSlug, currentDamDetailChartDays);
+    }
+  }
+  if (typeof mhMap !== 'undefined' && mhMap && typeof updateMapTiles === 'function') {
+    updateMapTiles(mhMap, 'main');
+    if (typeof refreshMaharashtraMap === 'function') refreshMaharashtraMap();
+  }
+  if (typeof damDetailMap !== 'undefined' && damDetailMap && typeof updateMapTiles === 'function') {
+    updateMapTiles(damDetailMap, 'detail');
+    if (currentDamSlug && latestSnapshot?.dams?.[currentDamSlug] && typeof renderDamDetailLocationMap === 'function') {
+      renderDamDetailLocationMap(latestSnapshot.dams[currentDamSlug]);
+    }
+  }
 }
 
 function getThemeColors() {
@@ -150,6 +166,9 @@ function openDamPage(slug, updateHash = true) {
 
   renderDamDetailPage(dam);
   window.scrollTo({ top: 0, behavior: 'smooth' });
+  setTimeout(() => {
+    if (typeof damDetailMap !== 'undefined' && damDetailMap) damDetailMap.invalidateSize();
+  }, 80);
 }
 
 function openAboutPage(targetSection = 'project', updateHash = true) {
@@ -252,6 +271,9 @@ async function initDashboard() {
     } else {
       selectRegionTab('Pune');
     }
+    if (typeof initExtendedFeatures === 'function') {
+      initExtendedFeatures();
+    }
   } catch (err) {
     console.error('Error initializing dashboard:', err);
     if (document.getElementById('lastUpdatedText')) {
@@ -285,7 +307,15 @@ function populateDropdowns() {
   const districtSelect = document.getElementById('districtSelectFilter');
   const chartDamSelect = document.getElementById('chartDamFilter');
 
-  // Populate Basins
+  // Populate Macro Basins
+  const macroSelect = document.getElementById('macroBasinFilter');
+  if (macroSelect) {
+    const macros = [...new Set(dams.map(d => d.macro_basin).filter(Boolean))].sort();
+    macroSelect.innerHTML = '<option value="ALL">All Macro Basins</option>' +
+      macros.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+  }
+
+  // Populate Sub-Basins
   if (basinSelect) {
     const basins = [...new Set(dams.map(d => d.basin).filter(Boolean))].sort();
     let basinOpts = '<option value="ALL">All River Basins</option>';
@@ -365,6 +395,7 @@ function selectRegionTab(regionName, btnElem) {
   renderTrendChart(currentChartDays);
   renderVolumeChart();
   filterTable();
+  if (typeof refreshMaharashtraMap === 'function') refreshMaharashtraMap();
 }
 
 function getRegionDams(regionName) {
@@ -628,13 +659,15 @@ function renderDamCards(regionName) {
       }
     }
 
-    const mrTitle = dam.name_mr && dam.name_mr !== dam.name_en ? `<span class="dam-title-mr">${escapeHtml(dam.name_mr)}</span>` : '';
+    const displayTitle = typeof getDisplayDamName === 'function' ? getDisplayDamName(dam) : dam.name_en;
+    const mrTitle = (typeof currentLang === 'undefined' || currentLang === 'en') && dam.name_mr && dam.name_mr !== dam.name_en
+      ? `<span class="dam-title-mr">${escapeHtml(dam.name_mr)}</span>` : '';
 
     html += `
       <div class="reservoir-card" onclick="openDamPage('${escapeHtml(dam.slug)}')" title="Click to open dedicated reservoir page">
         <div class="card-top">
           <div class="dam-title-group">
-            <h3>${escapeHtml(dam.name_en)}</h3>
+            <h3>${escapeHtml(displayTitle)}</h3>
             ${mrTitle}
           </div>
           <div class="card-badges">
@@ -794,7 +827,13 @@ function renderDamDetailPage(dam) {
 
   // Dedicated Historical Trend Chart for this Dam
   document.getElementById('dpChartDamName').innerText = dam.name_en;
+  if (typeof seasonalDamMode !== 'undefined') seasonalDamMode = false;
+  const sBtn = document.getElementById('dpSeasonalOverlayBtn');
+  if (sBtn) sBtn.classList.remove('active');
   renderDamDetailTrendChart(dam.slug, currentDamDetailChartDays);
+
+  // Extended Telemetry, Location Map, Hydro-Year Peak & Depletion Forecast
+  if (typeof renderDamDetailExtras === 'function') renderDamDetailExtras(dam);
 
   // Render "Other Major Dams in {District}" Grid (Image 3 bottom)
   renderOtherDamsGrid(dam);
@@ -847,6 +886,7 @@ function renderOtherDamsGrid(activeDam) {
 
 function setDamDetailChartDays(days, btnElem) {
   currentDamDetailChartDays = days;
+  if (typeof seasonalDamMode !== 'undefined') seasonalDamMode = false;
   const buttons = document.querySelectorAll('.dam-chart-header .range-btn');
   buttons.forEach(b => b.classList.remove('active'));
   if (btnElem) btnElem.classList.add('active');
@@ -875,9 +915,66 @@ async function renderDamDetailTrendChart(slug, days) {
   });
 
   const dataPoints = filtered.map(pt => pt.p !== undefined ? pt.p : pt.pct);
+  const rainPoints = filtered.map(pt => pt.r !== undefined ? Number(pt.r) : 0);
+  const hasRain = rainPoints.some(v => v > 0);
 
   if (damDetailChartInstance) {
     damDetailChartInstance.destroy();
+  }
+
+  const datasets = [{
+    label: 'Storage Level (%)',
+    data: dataPoints,
+    borderColor: '#10b981',
+    backgroundColor: colors.isDark ? 'rgba(16, 185, 129, 0.15)' : 'rgba(16, 185, 129, 0.08)',
+    fill: true,
+    borderWidth: 2.5,
+    pointRadius: filtered.length > 60 ? 0 : 2.5,
+    tension: 0.2,
+    yAxisID: 'y',
+  }];
+  if (hasRain) {
+    datasets.push({
+      type: 'bar',
+      label: 'Catchment Rainfall (mm)',
+      data: rainPoints,
+      backgroundColor: 'rgba(59, 130, 246, 0.45)',
+      borderRadius: 2,
+      yAxisID: 'yRain',
+    });
+  }
+
+  const scales = {
+    x: {
+      grid: { color: colors.gridColor, drawBorder: false },
+      ticks: {
+        color: colors.textColor,
+        font: { family: 'Inter', size: 10 },
+        maxTicksLimit: 12
+      }
+    },
+    y: {
+      min: 0,
+      max: 100,
+      grid: { color: colors.gridColor, drawBorder: false },
+      ticks: {
+        color: colors.textColor,
+        font: { family: 'Inter', size: 10 },
+        callback: function(v) { return v + '%'; }
+      }
+    }
+  };
+  if (hasRain) {
+    scales.yRain = {
+      position: 'right',
+      min: 0,
+      grid: { display: false },
+      ticks: {
+        color: '#3b82f6',
+        font: { family: 'Inter', size: 10 },
+        callback: function(v) { return v + ' mm'; }
+      }
+    };
   }
 
   const ctx = canvas.getContext('2d');
@@ -885,42 +982,14 @@ async function renderDamDetailTrendChart(slug, days) {
     type: 'line',
     data: {
       labels: labels,
-      datasets: [{
-        label: 'Storage Level (%)',
-        data: dataPoints,
-        borderColor: '#10b981',
-        backgroundColor: colors.isDark ? 'rgba(16, 185, 129, 0.15)' : 'rgba(16, 185, 129, 0.08)',
-        fill: true,
-        borderWidth: 2.5,
-        pointRadius: filtered.length > 60 ? 0 : 2.5,
-        tension: 0.2
-      }]
+      datasets: datasets
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      scales: {
-        x: {
-          grid: { color: colors.gridColor, drawBorder: false },
-          ticks: {
-            color: colors.textColor,
-            font: { family: 'Inter', size: 10 },
-            maxTicksLimit: 12
-          }
-        },
-        y: {
-          min: 0,
-          max: 100,
-          grid: { color: colors.gridColor, drawBorder: false },
-          ticks: {
-            color: colors.textColor,
-            font: { family: 'Inter', size: 10 },
-            callback: function(v) { return v + '%'; }
-          }
-        }
-      },
+      scales: scales,
       plugins: {
-        legend: { display: false },
+        legend: { display: hasRain, labels: { color: colors.textColor, boxWidth: 10 } },
         tooltip: {
           backgroundColor: colors.tooltipBg,
           titleColor: colors.tooltipText,
@@ -929,7 +998,10 @@ async function renderDamDetailTrendChart(slug, days) {
           borderWidth: 1,
           padding: 10,
           callbacks: {
-            label: function(ctx) { return ` Storage: ${ctx.parsed.y.toFixed(2)}%`; }
+            label: function(ctx) {
+              if (ctx.dataset.yAxisID === 'yRain') return ` Rainfall: ${ctx.parsed.y.toFixed(1)} mm`;
+              return ` Storage: ${ctx.parsed.y.toFixed(2)}%`;
+            }
           }
         }
       }
@@ -1162,14 +1234,34 @@ function renderVolumeChart() {
    SEARCH & FILTER DATA TABLE
    ---------------------------------------------------------------------------- */
 function filterTable() {
-  const allDams = getDamList();
+  const usingAll = typeof isAllDamsScope !== 'undefined' && isAllDamsScope && typeof allDamsSnapshot !== 'undefined' && allDamsSnapshot?.dams;
+  const allDams = usingAll
+    ? allDamsSnapshot.dams.map(d => ({
+        slug: d.slug,
+        name_en: d.en || '',
+        name_mr: d.mr || '',
+        division: d.div || '',
+        district: d.dist || '',
+        taluka: d.tal || '',
+        basin: d.type || 'Reservoir',
+        macro_basin: d.type || 'Reservoir',
+        live_mcm: Number(d.live) || 0,
+        design_live_mcm: Number(d.des_live) || 0,
+        pct: Number(d.pct) || 0,
+        last_year_pct: (d.ly_mcm && d.des_live) ? (100 * Number(d.ly_mcm) / Number(d.des_live)) : null,
+        is_all_scope: true,
+      }))
+    : getDamList();
+
+  const macroFilter = document.getElementById('macroBasinFilter')?.value || 'ALL';
   const basinFilter = document.getElementById('basinSelectFilter')?.value || 'ALL';
   const districtFilter = document.getElementById('districtSelectFilter')?.value || 'ALL';
   const statusFilter = document.getElementById('statusSelectFilter')?.value || 'ALL';
   const searchTxt = (document.getElementById('tableSearchInput')?.value || '').trim().toLowerCase();
 
   filteredRecords = allDams.filter(dam => {
-    if (basinFilter !== 'ALL' && dam.basin !== basinFilter) return false;
+    if (!usingAll && macroFilter !== 'ALL' && dam.macro_basin !== macroFilter) return false;
+    if (!usingAll && basinFilter !== 'ALL' && dam.basin !== basinFilter) return false;
     if (districtFilter !== 'ALL' && dam.district !== districtFilter) return false;
 
     const pct = Number(dam.pct) || 0;
@@ -1184,15 +1276,20 @@ function filterTable() {
       const matchDist = dam.district && dam.district.toLowerCase().includes(searchTxt);
       const matchDiv = dam.division && dam.division.toLowerCase().includes(searchTxt);
       const matchBasin = dam.basin && dam.basin.toLowerCase().includes(searchTxt);
-      if (!matchEn && !matchMr && !matchDist && !matchDiv && !matchBasin) return false;
+      const matchTal = dam.taluka && dam.taluka.toLowerCase().includes(searchTxt);
+      if (!matchEn && !matchMr && !matchDist && !matchDiv && !matchBasin && !matchTal) return false;
     }
 
     return true;
   });
 
+  const badge = document.getElementById('totalRecordsBadge');
+  if (badge) badge.innerText = filteredRecords.length.toLocaleString();
+
   filteredRecords.sort((a, b) => a.name_en.localeCompare(b.name_en));
   currentPage = 1;
   renderTable();
+  if (typeof refreshMaharashtraMap === 'function') refreshMaharashtraMap();
 }
 
 function renderTable() {
@@ -1230,18 +1327,27 @@ function renderTable() {
     const pct = Number(d.pct) || 0;
     const lastYearPct = Number(d.last_year_pct) || 0;
     const status = getStatusDetails(pct);
-
-    const mrSpan = d.name_mr && d.name_mr !== d.name_en ? `<span class="table-dam-mr">${escapeHtml(d.name_mr)}</span>` : '';
+    const hasSlug = Boolean(d.slug);
+    const dispName = typeof getDisplayDamName === 'function' ? getDisplayDamName(d) : d.name_en;
+    const mrSpan = (typeof currentLang === 'undefined' || currentLang === 'en') && d.name_mr && d.name_mr !== d.name_en
+      ? `<span class="table-dam-mr">${escapeHtml(d.name_mr)}</span>` : '';
+    const isCmp = hasSlug && typeof compareSlugs !== 'undefined' && compareSlugs.includes(d.slug);
+    const cmpBtn = hasSlug
+      ? `<button class="btn-ghost ${isCmp ? 'cmp-active' : ''}" style="padding:2px 6px;font-size:0.7rem;" onclick="toggleCompareDam('${escapeHtml(d.slug)}')" title="Compare">${isCmp ? '✓ Cmp' : '+ Cmp'}</button>`
+      : '';
+    const viewBtn = hasSlug
+      ? `<button class="btn-ghost" style="padding:2px 8px;font-size:0.72rem;" onclick="openDamPage('${escapeHtml(d.slug)}')">View &gt;</button>`
+      : `<span class="badge-tag" style="font-size:0.68rem;">${escapeHtml(d.taluka || d.basin)}</span>`;
 
     html += `
       <tr>
         <td>
-          <span class="table-dam-name" onclick="openDamPage('${escapeHtml(d.slug)}')">${escapeHtml(d.name_en)}</span>
+          <span class="table-dam-name" ${hasSlug ? `onclick="openDamPage('${escapeHtml(d.slug)}')"` : ''}>${escapeHtml(dispName)}</span>
           ${mrSpan}
         </td>
         <td>${escapeHtml(d.division)}</td>
         <td>${escapeHtml(d.district)}</td>
-        <td>${escapeHtml(d.basin || 'Krishna')}</td>
+        <td>${escapeHtml(d.macro_basin || d.basin || 'Krishna')}</td>
         <td class="text-right"><strong>${liveMCM.toFixed(1)}</strong></td>
         <td class="text-right">${liveTMC.toFixed(2)}</td>
         <td class="text-right">${designMCM.toFixed(1)}</td>
@@ -1249,8 +1355,8 @@ function renderTable() {
           <span class="table-pct-badge" style="background-color: var(--accent-green-bg); color: ${status.color};">${pct.toFixed(1)}%</span>
         </td>
         <td class="text-right">${lastYearPct > 0 ? lastYearPct.toFixed(1) + '%' : '—'}</td>
-        <td class="text-center">
-          <button class="btn-ghost" style="padding: 2px 8px; font-size: 0.72rem;" onclick="openDamPage('${escapeHtml(d.slug)}')">View &gt;</button>
+        <td class="text-center" style="white-space:nowrap;">
+          ${cmpBtn} ${viewBtn}
         </td>
       </tr>
     `;
@@ -1349,6 +1455,7 @@ async function onDateSyncSelected(isoDate) {
   updateHeroAnalytics(currentActiveRegion);
   renderDamCards(currentActiveRegion);
   filterTable();
+  if (typeof refreshMaharashtraMap === 'function') refreshMaharashtraMap();
 
   if (currentDamSlug && latestSnapshot.dams[currentDamSlug]) {
     renderDamDetailPage(latestSnapshot.dams[currentDamSlug]);
@@ -1379,6 +1486,7 @@ function resetDateSync() {
   updateHeroAnalytics(currentActiveRegion);
   renderDamCards(currentActiveRegion);
   filterTable();
+  if (typeof refreshMaharashtraMap === 'function') refreshMaharashtraMap();
 
   if (currentDamSlug && latestSnapshot.dams[currentDamSlug]) {
     renderDamDetailPage(latestSnapshot.dams[currentDamSlug]);

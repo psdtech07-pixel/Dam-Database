@@ -50,6 +50,7 @@ def _insert_api_records(records):
     """
     Appends validated Pravah API records into dam_daily_logs using INSERT OR IGNORE
     so existing historical readings are never overwritten and duplicates are prevented.
+    Also records non-null catchment rainfall_mm into dam_daily_rainfall.
     """
     if not records:
         return 0, 0
@@ -59,6 +60,14 @@ def _insert_api_records(records):
     inserted = 0
     skipped = 0
     try:
+        conn.execute("""
+        CREATE TABLE IF NOT EXISTS dam_daily_rainfall (
+            dam_id INTEGER NOT NULL REFERENCES dams(dam_id) ON DELETE CASCADE,
+            reading_date TEXT NOT NULL CHECK (reading_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+            rainfall_mm REAL NOT NULL CHECK (rainfall_mm >= 0),
+            PRIMARY KEY (dam_id, reading_date)
+        ) STRICT, WITHOUT ROWID;
+        """)
         slug_to_id = {
             row[1]: row[0]
             for row in conn.execute("SELECT dam_id, dam_slug FROM dams;").fetchall()
@@ -92,6 +101,13 @@ def _insert_api_records(records):
                 inserted += 1
             else:
                 skipped += 1
+
+            rain_val = rec.get('rainfall_mm')
+            if rain_val is not None and rain_val >= 0:
+                conn.execute(
+                    "INSERT OR REPLACE INTO dam_daily_rainfall (dam_id, reading_date, rainfall_mm) VALUES (?, ?, ?);",
+                    (dam_id, rec['reading_date'], float(rain_val)),
+                )
         conn.commit()
     except Exception:
         conn.rollback()
@@ -210,9 +226,13 @@ def run_daily_job(days=5, use_api=True, pdf_fallback=True, target_date=None):
 
     try:
         # 1. Primary path: Pravah-AI public API (fast gzip JSON, ~2s)
+        all_snapshot_out = os.path.join(BASE_DIR, 'web', 'data', 'all_dams_latest.json')
         if use_api:
             try:
-                fresh_recs, stale_recs, meta = pravah_client.fetch_pravah_records(target_date=target)
+                fresh_recs, stale_recs, meta = pravah_client.fetch_pravah_records(
+                    target_date=target,
+                    all_snapshot_out=all_snapshot_out,
+                )
                 print(
                     f"[*] Pravah API: HTTP {meta['http_status']} in {meta['elapsed_ms']}ms "
                     f"({meta['content_encoding']}, {meta['compressed_bytes']}B) | "

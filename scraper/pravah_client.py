@@ -294,6 +294,8 @@ def validate_and_normalize_record(
 
     api_id = str(api_row.get("dam_id") or "").strip()
     source_tag = f"api:pravahaimwrd.in/api/v1/public/dams/latest (dam_id={api_id})"
+    rain_raw = _to_float(api_row.get("rainfall_mm"))
+    rainfall_mm = round(rain_raw, 2) if (rain_raw is not None and rain_raw >= 0) else None
 
     return {
         "dam_slug": slug,
@@ -303,9 +305,73 @@ def validate_and_normalize_record(
         "gross_storage_mcm": round(gross, 2),
         "storage_pct": round(pct, 2),
         "last_year_pct": last_year_pct,
+        "rainfall_mm": rainfall_mm,
         "source_pdf": source_tag,
         "api_dam_id": api_id,
     }, []
+
+
+def export_all_dams_snapshot(
+    payload: dict[str, Any],
+    out_path: str,
+    matched_by_slug: dict[str, dict[str, Any]] | None = None,
+) -> int:
+    """
+    Exports compact statewide reservoir snapshot (Major + Medium + Minor, ~3,081 dams)
+    from Pravah-AI JSON for the frontend All-Maharashtra explorer and map layers.
+    """
+    api_id_to_slug = {}
+    if matched_by_slug:
+        for slug, row in matched_by_slug.items():
+            did = str(row.get("dam_id") or "").strip()
+            if did:
+                api_id_to_slug[did] = slug
+
+    items = []
+    for row in payload.get("data", []):
+        if not isinstance(row, dict):
+            continue
+        did = str(row.get("dam_id") or "").strip()
+        live = _to_float(row.get("live_storage_mcum"))
+        gross = _to_float(row.get("gross_storage_mcum"))
+        des_tmc = _to_float(row.get("designed_live_storage_tmc"))
+        des_live = round(des_tmc * TMC_TO_MCM, 2) if des_tmc is not None else None
+        pct = _to_float(row.get("storage_percentage"))
+        rain = _to_float(row.get("rainfall_mm"))
+        ly_mcm = _to_float(row.get("lastyear_storage_mcum"))
+        lat = _to_float(row.get("lat"))
+        lng = _to_float(row.get("lng"))
+        items.append({
+            "id": did,
+            "slug": api_id_to_slug.get(did),
+            "en": row.get("dam_name_en"),
+            "mr": row.get("dam_name_mr"),
+            "dist": row.get("district"),
+            "div": row.get("revenue_region"),
+            "tal": row.get("taluka"),
+            "type": row.get("project_type") or "Unknown",
+            "date": row.get("date"),
+            "live": round(live, 2) if live is not None else None,
+            "gross": round(gross, 2) if gross is not None else None,
+            "des_live": des_live,
+            "pct": round(pct, 2) if pct is not None else None,
+            "rain": round(rain, 2) if (rain is not None and rain >= 0) else None,
+            "ly_mcm": round(ly_mcm, 2) if ly_mcm is not None else None,
+            "lat": round(lat, 4) if lat is not None else None,
+            "lng": round(lng, 4) if lng is not None else None,
+            "corp": row.get("corporation_name"),
+        })
+
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    out_payload = {
+        "source": "pravahaimwrd.in/api/v1/public/dams/latest",
+        "batch_date": payload.get("date"),
+        "total": len(items),
+        "dams": items,
+    }
+    with open(out_path, "w", encoding="utf-8") as f:
+        json.dump(out_payload, f, separators=(",", ":"), ensure_ascii=False)
+    return len(items)
 
 
 def fetch_pravah_records(
@@ -313,6 +379,7 @@ def fetch_pravah_records(
     registry_path: str = REGISTRY_PATH,
     url: str = PRAVAH_LATEST_URL,
     timeout: int = 30,
+    all_snapshot_out: str | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
     """
     Fetches Pravah-AI latest data, matches canonical dams, and partitions into:
@@ -326,6 +393,8 @@ def fetch_pravah_records(
 
     payload, meta = fetch_latest_payload(url=url, timeout=timeout)
     matched, unmatched = match_canonical_dams(registry, payload["data"])
+    if all_snapshot_out:
+        export_all_dams_snapshot(payload, all_snapshot_out, matched_by_slug=matched)
 
     fresh_records: list[dict[str, Any]] = []
     stale_records: list[dict[str, Any]] = []

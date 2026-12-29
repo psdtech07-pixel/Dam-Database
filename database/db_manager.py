@@ -94,6 +94,9 @@ def init_db():
             live = float(item.get('live', 100.0))
             gross = float(item.get('gross', dead + live))
             wiki_url = item.get('wikipedia_url', '')
+            lat = float(item['latitude']) if item.get('latitude') is not None else None
+            lng = float(item['longitude']) if item.get('longitude') is not None else None
+            taluka = item.get('taluka')
             if gross < live:
                 gross = live + dead
 
@@ -101,8 +104,8 @@ def init_db():
             INSERT INTO dams (
                 dam_slug, dam_name_en, dam_name_mr, district_id, basin_id, 
                 project_type, dead_storage_mcm, design_live_mcm, design_gross_mcm,
-                wikipedia_url
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                wikipedia_url, latitude, longitude, taluka
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(dam_slug) DO UPDATE SET
                 dam_name_en = excluded.dam_name_en,
                 dam_name_mr = excluded.dam_name_mr,
@@ -111,8 +114,20 @@ def init_db():
                 dead_storage_mcm = excluded.dead_storage_mcm,
                 design_live_mcm = excluded.design_live_mcm,
                 design_gross_mcm = excluded.design_gross_mcm,
-                wikipedia_url = COALESCE(excluded.wikipedia_url, dams.wikipedia_url);
-            """, (slug, name_en, name_mr, dist_id, basin_id, ptype, dead, live, gross, wiki_url))
+                wikipedia_url = COALESCE(excluded.wikipedia_url, dams.wikipedia_url),
+                latitude = COALESCE(excluded.latitude, dams.latitude),
+                longitude = COALESCE(excluded.longitude, dams.longitude),
+                taluka = COALESCE(excluded.taluka, dams.taluka);
+            """, (slug, name_en, name_mr, dist_id, basin_id, ptype, dead, live, gross, wiki_url, lat, lng, taluka))
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS dam_daily_rainfall (
+        dam_id INTEGER NOT NULL REFERENCES dams(dam_id) ON DELETE CASCADE,
+        reading_date TEXT NOT NULL CHECK (reading_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+        rainfall_mm REAL NOT NULL CHECK (rainfall_mm >= 0),
+        PRIMARY KEY (dam_id, reading_date)
+    ) STRICT, WITHOUT ROWID;
+    """)
 
     conn.commit()
     conn.close()
@@ -281,11 +296,29 @@ def purge_corrupt_logs():
         print(f"🧹 Purged {purged} corrupt log records.")
     return purged
 
+def normalize_macro_basin(basin_name: str | None) -> str:
+    """Maps detailed sub-basin labels into 5 clean hydrological macro basins."""
+    b = (basin_name or "").lower()
+    if "godavari" in b or "wainganga" in b or "wardha" in b or "penganga" in b or "pranhita" in b or "manjara" in b or "indravati" in b:
+        return "Godavari"
+    if "krishna" in b or "bhima" in b or "koyna" in b or "panchganga" in b or "dudhganga" in b or "ghod" in b or "nira" in b or "mutha" in b or "sina" in b:
+        return "Krishna"
+    if "tapi" in b or "purna" in b or "girna" in b or "panjara" in b or "waghur" in b:
+        return "Tapi"
+    if "narmada" in b:
+        return "Narmada"
+    if "west" in b or "kokan" in b or "konkan" in b or "vaitarna" in b or "ulhas" in b or "ambika" in b or "damanganga" in b or "savitri" in b or "kundalika" in b or "tillari" in b:
+        return "Konkan / West-Flowing"
+    return "Krishna"
+
+
 def export_decoupled_json():
     """
     Exports 3NF database content into decoupled static JSON files for web serving:
-    1. web/data/latest.json (~20 KB): Latest Available Snapshot for all dams.
-    2. web/data/history/{dam_slug}.json (~10-15 KB each): Compact chronological time-series array [{"d": "YYYY-MM-DD", "m": live_mcm, "p": pct}].
+    1. web/data/latest.json: Latest Available Snapshot for all dams (+ coordinates, macro basin, rainfall, source).
+    2. web/data/history/{dam_slug}.json: Compact chronological time-series array [{"d", "m", "p", optional "r"}].
+    3. web/data/analytics.json: Precomputed movers, depletion forecasts, clusters, and hydrological-year stats.
+    4. web/data/feed.xml: Static RSS 2.0 summary and threshold alerts feed.
     """
     init_db()
 
@@ -307,9 +340,11 @@ def export_decoupled_json():
         d.dam_id, d.dam_slug, d.dam_name_en, d.dam_name_mr,
         dt.district_name, dv.division_name, b.basin_name,
         d.project_type, d.dead_storage_mcm, d.design_live_mcm, d.design_gross_mcm,
+        d.latitude, d.longitude,
         d.taluka, d.nearest_city, d.river, d.completion_year, d.purpose, d.description, d.image_url, d.wikipedia_url, d.height_m, d.length_m,
         l.reading_date, l.reading_time, l.live_storage_mcm, l.gross_storage_mcm,
-        l.storage_pct, l.last_year_pct,
+        l.storage_pct, l.last_year_pct, l.source_pdf,
+        rf.rainfall_mm,
         ROUND(d.design_live_mcm - l.live_storage_mcm, 2) AS remaining_capacity_mcm,
         p.reading_date AS prev_date,
         p.live_storage_mcm AS prev_live_mcm
@@ -323,6 +358,7 @@ def export_decoupled_json():
     LEFT JOIN dam_daily_logs p ON d.dam_id = p.dam_id AND p.reading_date = (
         SELECT MAX(reading_date) FROM dam_daily_logs WHERE dam_id = d.dam_id AND reading_date < l.reading_date
     )
+    LEFT JOIN dam_daily_rainfall rf ON d.dam_id = rf.dam_id AND rf.reading_date = l.reading_date
     ORDER BY d.dam_name_en ASC;
     """
     cursor.execute(sql_latest)
@@ -330,6 +366,9 @@ def export_decoupled_json():
 
     latest_dams = {}
     for r in latest_rows:
+        src_pdf = r['source_pdf'] or ''
+        source_type = 'api' if src_pdf.startswith('api:') else 'pdf'
+        is_stale = bool(r['reading_date'] and latest_batch_date and r['reading_date'] != latest_batch_date)
         latest_dams[r['dam_slug']] = {
             'dam_id': r['dam_id'],
             'slug': r['dam_slug'],
@@ -338,7 +377,10 @@ def export_decoupled_json():
             'district': r['district_name'],
             'division': r['division_name'],
             'basin': r['basin_name'],
+            'macro_basin': normalize_macro_basin(r['basin_name']),
             'type': r['project_type'],
+            'lat': r['latitude'],
+            'lng': r['longitude'],
             'taluka': r['taluka'],
             'nearest_city': r['nearest_city'],
             'river': r['river'],
@@ -358,6 +400,9 @@ def export_decoupled_json():
             'gross_mcm': r['gross_storage_mcm'] if r['gross_storage_mcm'] is not None else 0.0,
             'pct': r['storage_pct'] if r['storage_pct'] is not None else 0.0,
             'last_year_pct': r['last_year_pct'] if r['last_year_pct'] is not None else None,
+            'rainfall_mm': r['rainfall_mm'],
+            'source_type': source_type,
+            'is_stale': is_stale,
             'remaining_mcm': r['remaining_capacity_mcm'] if r['remaining_capacity_mcm'] is not None else r['design_live_mcm'],
             'prev_date': r['prev_date'],
             'prev_live_mcm': r['prev_live_mcm'] if r['prev_live_mcm'] is not None else None
@@ -419,11 +464,27 @@ def export_decoupled_json():
         json.dump(meta_payload, f, indent=2, ensure_ascii=False)
     print(f"✨ Exported 'web/data/meta.json' ({total_dams} dams, {total_logs:,} rows, {len(available_dates)} days).")
 
-    # 4. Generate per-dam compact history JSON files
+    # 4. Generate per-dam compact history JSON files + analytics payload
     cursor.execute("SELECT dam_id, dam_slug FROM dams;")
     all_dams = cursor.fetchall()
 
+    # Load rainfall map once
+    rainfall_map = {}
+    for rf_row in cursor.execute("SELECT dam_id, reading_date, rainfall_mm FROM dam_daily_rainfall;").fetchall():
+        rainfall_map[(rf_row['dam_id'], rf_row['reading_date'])] = rf_row['rainfall_mm']
+
     exported_histories = 0
+    per_dam_analytics = {}
+    movers_24h = []
+    movers_7d = []
+
+    # Current hydrological year starts June 1 of latest season
+    if latest_batch_date:
+        ld_obj = date.fromisoformat(latest_batch_date)
+        hydro_start = f"{ld_obj.year if ld_obj.month >= 6 else ld_obj.year - 1}-06-01"
+    else:
+        hydro_start = "2026-06-01"
+
     for drow in all_dams:
         did = drow['dam_id']
         slug = drow['dam_slug']
@@ -438,16 +499,199 @@ def export_decoupled_json():
 
         history_points = []
         for hr in hrows:
-            history_points.append({
+            pt = {
                 'd': hr['reading_date'],
                 'm': hr['live_storage_mcm'],
                 'p': hr['storage_pct']
-            })
+            }
+            rf_val = rainfall_map.get((did, hr['reading_date']))
+            if rf_val is not None and rf_val > 0:
+                pt['r'] = round(rf_val, 2)
+            history_points.append(pt)
 
         h_path = history_dir / f"{slug}.json"
         with open(h_path, 'w', encoding='utf-8') as f:
             json.dump(history_points, f, separators=(',', ':'), ensure_ascii=False)
         exported_histories += 1
+
+        # Compute per-dam analytics (depletion rates, 7d/24h delta, hydrological year min/max)
+        if history_points and slug in latest_dams:
+            dmeta = latest_dams[slug]
+            cur_pt = history_points[-1]
+            cur_dt = date.fromisoformat(cur_pt['d'])
+            cur_m = float(cur_pt['m'])
+            cur_p = float(cur_pt['p'])
+
+            def _point_near_days_ago(target_days: int):
+                target_iso = (cur_dt - timedelta(days=target_days)).isoformat()
+                best = None
+                for p in reversed(history_points[:-1]):
+                    if p['d'] <= target_iso:
+                        best = p
+                        break
+                return best
+
+            p1 = history_points[-2] if len(history_points) >= 2 else None
+            p7 = _point_near_days_ago(7)
+            p14 = _point_near_days_ago(14)
+            p30 = _point_near_days_ago(30)
+
+            d24_m = round(cur_m - float(p1['m']), 2) if p1 else None
+            d24_p = round(cur_p - float(p1['p']), 2) if p1 else None
+            d7_m = round(cur_m - float(p7['m']), 2) if p7 else None
+            d7_p = round(cur_p - float(p7['p']), 2) if p7 else None
+
+            if d24_p is not None and p1['d'] >= (cur_dt - timedelta(days=2)).isoformat():
+                movers_24h.append({
+                    'slug': slug, 'name': dmeta['name_en'], 'district': dmeta['district'],
+                    'pct': cur_p, 'live_mcm': cur_m, 'delta_mcm': d24_m, 'delta_pp': d24_p,
+                })
+            if d7_p is not None:
+                movers_7d.append({
+                    'slug': slug, 'name': dmeta['name_en'], 'district': dmeta['district'],
+                    'pct': cur_p, 'live_mcm': cur_m, 'delta_mcm': d7_m, 'delta_pp': d7_p,
+                })
+
+            def _rate_per_day(anchor_pt):
+                if not anchor_pt:
+                    return None
+                span = (cur_dt - date.fromisoformat(anchor_pt['d'])).days
+                if span <= 0:
+                    return None
+                return round((cur_m - float(anchor_pt['m'])) / span, 3)
+
+            rate_14d = _rate_per_day(p14)
+            rate_30d = _rate_per_day(p30)
+            active_rate = rate_30d if rate_30d is not None else rate_14d
+            days_left = int(round(cur_m / abs(active_rate))) if (active_rate is not None and active_rate < -0.02 and cur_m > 0) else None
+
+            hydro_pts = [p for p in history_points if p['d'] >= hydro_start]
+            hydro_min = min(hydro_pts, key=lambda x: x['p']) if hydro_pts else None
+            hydro_max = max(hydro_pts, key=lambda x: x['p']) if hydro_pts else None
+
+            per_dam_analytics[slug] = {
+                'delta_24h_mcm': d24_m,
+                'delta_24h_pp': d24_p,
+                'delta_7d_mcm': d7_m,
+                'delta_7d_pp': d7_p,
+                'rate_14d_mcm': rate_14d,
+                'rate_30d_mcm': rate_30d,
+                'days_left': days_left,
+                'hydro_start': hydro_start,
+                'hydro_min_date': hydro_min['d'] if hydro_min else None,
+                'hydro_min_pct': hydro_min['p'] if hydro_min else None,
+                'hydro_max_date': hydro_max['d'] if hydro_max else None,
+                'hydro_max_pct': hydro_max['p'] if hydro_max else None,
+            }
+
+    # City Water Supply Clusters
+    cluster_defs = [
+        ('pune_khadakwasla', 'Pune Water Supply (Khadakwasla Complex)', 'Pune', ['khadakwasla', 'panshet', 'varasgaon', 'temghar']),
+        ('mumbai_wrd_lakes', 'Mumbai WRD Supply Lakes (5 Major)', 'Mumbai / Konkan', ['bhatsa', 'middle-vaitarna', 'modak-sagar', 'tansa', 'upper-vaitarna']),
+        ('marathwada_lifeline', 'Marathwada Lifeline Cluster', 'Sambhajinagar / Beed', ['jayakwadi', 'majalgaon', 'manjara', 'yeldari', 'siddeshwar']),
+        ('nagpur_urban', 'Nagpur Urban Supply Cluster', 'Nagpur', ['totladoh', 'kamthi-khairy', 'wadgaon']),
+    ]
+    clusters_out = []
+    for cid, cname, csub, cslugs in cluster_defs:
+        live_sum = 0.0
+        des_sum = 0.0
+        d7_sum = 0.0
+        d7_has = False
+        member_items = []
+        for s in cslugs:
+            dm = latest_dams.get(s)
+            if not dm:
+                continue
+            live_sum += float(dm['live_mcm'] or 0)
+            des_sum += float(dm['design_live_mcm'] or 0)
+            pa = per_dam_analytics.get(s, {})
+            if pa.get('delta_7d_mcm') is not None:
+                d7_sum += pa['delta_7d_mcm']
+                d7_has = True
+            member_items.append({'slug': s, 'name': dm['name_en'], 'pct': dm['pct'], 'live_mcm': dm['live_mcm']})
+        pct_agg = round(100.0 * live_sum / des_sum, 2) if des_sum > 0 else 0.0
+        clusters_out.append({
+            'id': cid,
+            'name': cname,
+            'subtitle': csub,
+            'slugs': cslugs,
+            'live_mcm': round(live_sum, 2),
+            'design_live_mcm': round(des_sum, 2),
+            'pct': pct_agg,
+            'delta_7d_pp': round(100.0 * d7_sum / des_sum, 2) if (d7_has and des_sum > 0) else None,
+            'dams': member_items,
+        })
+
+    spill_watch = sorted(
+        [{'slug': s, 'name': d['name_en'], 'district': d['district'], 'pct': d['pct'], 'live_mcm': d['live_mcm']}
+         for s, d in latest_dams.items() if float(d['pct'] or 0) >= 95.0],
+        key=lambda x: x['pct'], reverse=True
+    )
+    scarcity_watch = sorted(
+        [{'slug': s, 'name': d['name_en'], 'district': d['district'], 'pct': d['pct'], 'live_mcm': d['live_mcm']}
+         for s, d in latest_dams.items() if float(d['pct'] or 0) <= 20.0],
+        key=lambda x: x['pct']
+    )
+
+    analytics_payload = {
+        'batch_date': latest_batch_date,
+        'hydro_year_start': hydro_start,
+        'movers_24h': {
+            'gainers': sorted([m for m in movers_24h if m['delta_pp'] > 0], key=lambda x: x['delta_pp'], reverse=True)[:5],
+            'losers': sorted([m for m in movers_24h if m['delta_pp'] < 0], key=lambda x: x['delta_pp'])[:5],
+        },
+        'movers_7d': {
+            'gainers': sorted([m for m in movers_7d if m['delta_pp'] > 0], key=lambda x: x['delta_pp'], reverse=True)[:5],
+            'losers': sorted([m for m in movers_7d if m['delta_pp'] < 0], key=lambda x: x['delta_pp'])[:5],
+        },
+        'spill_watch': spill_watch,
+        'scarcity_watch': scarcity_watch,
+        'clusters': clusters_out,
+        'per_dam': per_dam_analytics,
+    }
+    with open(WEB_DATA_DIR / "analytics.json", 'w', encoding='utf-8') as f:
+        json.dump(analytics_payload, f, separators=(',', ':'), ensure_ascii=False)
+    print(f"✨ Exported 'web/data/analytics.json' ({len(clusters_out)} clusters, {len(spill_watch)} spill / {len(scarcity_watch)} scarcity alerts).")
+
+    # 5. Export static RSS 2.0 feed (web/data/feed.xml)
+    state_live = sum(float(d['live_mcm'] or 0) for d in latest_dams.values())
+    state_des = sum(float(d['design_live_mcm'] or 0) for d in latest_dams.values())
+    state_pct = round(100.0 * state_live / state_des, 2) if state_des > 0 else 0.0
+    from xml.sax.saxutils import escape as xml_escape
+    pub_rfc = datetime.now().strftime("%a, %d %b %Y %H:%M:%S +0530")
+    rss_items = [
+        f"""    <item>
+      <title>{xml_escape(f"Maharashtra Reservoir Summary ({latest_batch_date}): {state_pct}% Full")}</title>
+      <link>https://psdtech07-pixel.github.io/Dam-Database/</link>
+      <guid isPermaLink="false">summary-{latest_batch_date}</guid>
+      <pubDate>{pub_rfc}</pubDate>
+      <description>{xml_escape(f"Total Live Storage: {state_live:,.1f} / {state_des:,.1f} MCM ({state_pct}%). Spill watch (>=95%): {len(spill_watch)} dams. Scarcity watch (<=20%): {len(scarcity_watch)} dams.")}</description>
+    </item>"""
+    ]
+    for alert in (spill_watch[:5] + scarcity_watch[:5]):
+        kind = "Spill Watch (>=95%)" if alert['pct'] >= 95.0 else "Scarcity Watch (<=20%)"
+        rss_items.append(
+            f"""    <item>
+      <title>{xml_escape(f"{kind}: {alert['name']} ({alert['district']}) at {alert['pct']}%")}</title>
+      <link>https://psdtech07-pixel.github.io/Dam-Database/#/dam/{xml_escape(alert['slug'])}</link>
+      <guid isPermaLink="false">alert-{latest_batch_date}-{xml_escape(alert['slug'])}</guid>
+      <pubDate>{pub_rfc}</pubDate>
+      <description>{xml_escape(f"{alert['name']} in {alert['district']} district is at {alert['pct']}% live capacity ({alert['live_mcm']} MCM).")}</description>
+    </item>"""
+        )
+    rss_xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<rss version="2.0">\n'
+        '  <channel>\n'
+        '    <title>Maharashtra Dam Water Storage Alerts</title>\n'
+        '    <link>https://psdtech07-pixel.github.io/Dam-Database/</link>\n'
+        '    <description>Daily reservoir storage summary and threshold alerts for 138 major dams in Maharashtra.</description>\n'
+        + "\n".join(rss_items) + "\n"
+        '  </channel>\n'
+        '</rss>\n'
+    )
+    (WEB_DATA_DIR / "feed.xml").write_text(rss_xml, encoding='utf-8')
+    print("✨ Exported 'web/data/feed.xml' RSS alerts feed.")
 
     # Clean up orphan history files (B07.3)
     valid_slugs = set(drow['dam_slug'] for drow in all_dams)

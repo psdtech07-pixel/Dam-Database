@@ -19,7 +19,7 @@
       "राजीव सागर",
       "बावनथडी"
     ],
-    "taluka": null,
+    "taluka": "Tumsar",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -28,7 +28,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 21.54,
+    "longitude": 79.55
   },
   {
     "slug": "gosikhurd",
@@ -59,7 +61,9 @@
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Gosikhurd_Dam.jpg/1280px-Gosikhurd_Dam.jpg",
     "height_m": 26.9,
     "length_m": 11350,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Gosi_Khurd_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Gosi_Khurd_Dam",
+    "latitude": 20.86,
+    "longitude": 79.6
   },
   {
     "slug": "asolamendha",
@@ -81,7 +85,7 @@
       "असोलामेंढा धरण",
       "असोलामेंढा"
     ],
-    "taluka": null,
+    "taluka": "Sawali",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -90,7 +94,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 20.21,
+    "longitude": 79.83
   },
   {
     "slug": "dina",
@@ -121,7 +127,9 @@
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f6/Dina_Dam.jpg/1280px-Dina_Dam.jpg",
     "height_m": 21.0,
     "length_m": 3450,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Dina_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Dina_Dam",
+    "latitude": 19.74,
+    "longitude": 80.12
   },
   {
     "slug": "dhapewada",
@@ -139,7 +147,7 @@
       "dhapewada",
       "धापेवाडा"
     ],
-    "taluka": null,
+    "taluka": "Tirora",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -148,7 +156,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 21.44,
+    "longitude": 79.88
   },
   {
     "slug": "itiadoh",
@@ -179,7 +189,9 @@
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Itiadoh_dam.jpg/1280px-Itiadoh_dam.jpg",
     "height_m": 29.8,
     "length_m": 505,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Itiadoh_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Itiadoh_Dam",
+    "latitude": 20.8,
+    "longitude": 80.17
   },
   {
     "slug": "kalisarar",
@@ -197,7 +209,7 @@
       "kalisarar",
       "काळीसरार"
     ],
-    "taluka": null,
+    "taluka": "Salekasa",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -206,7 +218,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 21.17,
+    "longitude": 80.45
   },
   {
     "slug": "pujaritola-p-u-weir",
@@ -224,7 +238,7 @@
       "pujaritola-p-u-weir",
       "पुजारीटोला बॅरेज"
     ],
-    "taluka": null,
+    "taluka": "Salekasa",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -233,7 +247,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 21.25,
+    "longitude": 80.44
   },
   {
     "slug": "sirpur",
@@ -255,7 +271,7 @@
       "सिरपूर धरण",
       "सिरपूर"
     ],
-    "taluka": null,
+    "taluka": "Salekasa",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -264,7 +280,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 21.06,
+    "longitude": 80.45
   },
   {
     "slug": "kamthi-khairy",
@@ -286,7 +304,7 @@
       "पेंच प्रकल्प",
       "कामठी खैरी"
     ],
-    "taluka": null,
+    "taluka": "Parseoni",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -295,7 +313,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 21.46,
+    "longitude": 79.19
   },
   {
     "slug": "khindsi",
@@ -327,7 +347,9 @@
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/Khindsi_Lake_Ramtek.jpg/1280px-Khindsi_Lake_Ramtek.jpg",
     "height_m": 20.0,
     "length_m": 1130,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Khindsi_Lake"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Khindsi_Lake",
+    "latitude": 21.38,
+    "longitude": 79.38
   },
   {
     "slug": "nand",
@@ -345,7 +367,7 @@
       "nand",
       "नांद"
     ],
-    "taluka": null,
+    "taluka": "Umred",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -354,7 +376,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 20.73,
+    "longitude": 79.12
   },
   {
     "slug": "totladoh",
@@ -385,7 +409,9 @@
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/c/cc/Totaladoh_dam_-_panoramio.jpg",
     "height_m": 74.5,
     "length_m": 680,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Totladoh_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Totladoh_Dam",
+    "latitude": 21.66,
+    "longitude": 79.23
   },
   {
     "slug": "wadgaon",
@@ -403,7 +429,7 @@
       "wadgaon",
       "वडगाव"
     ],
-    "taluka": null,
+    "taluka": "Umred",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -412,7 +438,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 20.82,
+    "longitude": 79.06
   },
   {
     "slug": "bor",
@@ -434,7 +462,7 @@
       "बोर धरण",
       "बोर"
     ],
-    "taluka": null,
+    "taluka": "Seloo",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -443,7 +471,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 20.96,
+    "longitude": 78.71
   },
   {
     "slug": "lower-wardha",
@@ -465,7 +495,7 @@
       "निम्न वर्धा धरण",
       "निम्न वर्धा"
     ],
-    "taluka": null,
+    "taluka": "Arvi",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -474,7 +504,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 20.8778,
+    "longitude": 78.2598
   },
   {
     "slug": "katepurna",
@@ -496,7 +528,7 @@
       "काटेपूर्णा धरण",
       "काटेपूर्णा"
     ],
-    "taluka": null,
+    "taluka": "Barshitakli",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -505,7 +537,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 20.48,
+    "longitude": 77.16
   },
   {
     "slug": "wan",
@@ -527,7 +561,7 @@
       "वान धरण",
       "वान"
     ],
-    "taluka": null,
+    "taluka": "Telhara",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -536,7 +570,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 21.18,
+    "longitude": 76.77
   },
   {
     "slug": "upper-wardha",
@@ -567,7 +603,9 @@
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/c/c0/Upper_Wardha_Dam.jpg",
     "height_m": 46.2,
     "length_m": 5920,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Upper_Wardha_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Upper_Wardha_Dam",
+    "latitude": 21.27,
+    "longitude": 78.06
   },
   {
     "slug": "khadakpurna",
@@ -589,7 +627,7 @@
       "खडकपूर्णा धरण",
       "खडकपूर्णा"
     ],
-    "taluka": null,
+    "taluka": "Sindkhed Raja",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -598,7 +636,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 20.07,
+    "longitude": 76.15
   },
   {
     "slug": "nalganga",
@@ -620,7 +660,7 @@
       "नळगंगा धरण",
       "नळगंगा"
     ],
-    "taluka": null,
+    "taluka": "Motala",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -629,7 +669,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 20.73,
+    "longitude": 76.19
   },
   {
     "slug": "pentakli",
@@ -651,7 +693,7 @@
       "पेनटाकळी धरण",
       "पेनटाकळी"
     ],
-    "taluka": null,
+    "taluka": "Mehkar",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -660,7 +702,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 20.27,
+    "longitude": 76.47
   },
   {
     "slug": "arunavati",
@@ -691,7 +735,9 @@
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/Arunavati_Dam_Digras.jpg/1280px-Arunavati_Dam_Digras.jpg",
     "height_m": 29.5,
     "length_m": 5170,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Arunawati_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Arunawati_Dam",
+    "latitude": 20.1067,
+    "longitude": 77.7905
   },
   {
     "slug": "bembla",
@@ -714,7 +760,7 @@
       "बेम्बळा",
       "बेंबळा"
     ],
-    "taluka": null,
+    "taluka": "Babulgaon",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -723,7 +769,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 20.59,
+    "longitude": 78.13
   },
   {
     "slug": "isapur",
@@ -754,7 +802,9 @@
     "image_url": null,
     "height_m": 57.0,
     "length_m": 4120,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Isapur_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Isapur_Dam",
+    "latitude": 19.73,
+    "longitude": 77.44
   },
   {
     "slug": "pus",
@@ -776,7 +826,7 @@
       "पूस धरण",
       "पूस"
     ],
-    "taluka": null,
+    "taluka": "Pusad",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -785,7 +835,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 19.9969,
+    "longitude": 77.459
   },
   {
     "slug": "apegaon-hlb",
@@ -807,7 +859,7 @@
       "आपगाव उच्च पातळी बंधारा",
       "आपेगाव उ. स्त. बं."
     ],
-    "taluka": null,
+    "taluka": "Paithan",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -816,7 +868,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 19.4423,
+    "longitude": 75.4835
   },
   {
     "slug": "jayakwadi",
@@ -849,7 +903,9 @@
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/1/12/Jayakwadi_Dam.jpg",
     "height_m": 41.3,
     "length_m": 9998,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Jayakwadi_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Jayakwadi_Dam",
+    "latitude": 19.4841,
+    "longitude": 75.3734
   },
   {
     "slug": "borgaon-anjanpur",
@@ -867,7 +923,7 @@
       "borgaon-anjanpur",
       "बोरगाव अंजनपूर"
     ],
-    "taluka": null,
+    "taluka": "Kaij",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -876,7 +932,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 18.58,
+    "longitude": 76.29
   },
   {
     "slug": "dhanegaon-high-level",
@@ -894,7 +952,7 @@
       "dhanegaon-high-level",
       "धनेगाव बॅरेज"
     ],
-    "taluka": null,
+    "taluka": "Kaij",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -903,7 +961,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 18.1989,
+    "longitude": 76.9061
   },
   {
     "slug": "dongargaon-h-l-b",
@@ -921,7 +981,7 @@
       "dongargaon-h-l-b",
       "डोंगरगाव बॅरेज"
     ],
-    "taluka": null,
+    "taluka": "Kaij",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -930,7 +990,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 18.27,
+    "longitude": 76.77
   },
   {
     "slug": "majalgaon",
@@ -961,7 +1023,9 @@
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Majalgaon_Dam.jpg/1280px-Majalgaon_Dam.jpg",
     "height_m": 31.2,
     "length_m": 6488,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Majalgaon_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Majalgaon_Dam",
+    "latitude": 19.16,
+    "longitude": 76.19
   },
   {
     "slug": "manjara",
@@ -992,7 +1056,9 @@
     "image_url": null,
     "height_m": 25.0,
     "length_m": 4203,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Manjara_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Manjara_Dam",
+    "latitude": 18.6779,
+    "longitude": 75.6141
   },
   {
     "slug": "roshanpuri-h-l-b",
@@ -1010,7 +1076,7 @@
       "roshanpuri-h-l-b",
       "रोशनपुरी बॅरेज"
     ],
-    "taluka": null,
+    "taluka": "Manjlegaon",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1019,7 +1085,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 19.1914,
+    "longitude": 76.2671
   },
   {
     "slug": "sirasmarg-l-l-b",
@@ -1037,7 +1105,7 @@
       "sirasmarg-l-l-b",
       "शिरसमार्ग बॅरेज"
     ],
-    "taluka": null,
+    "taluka": "Manjlegaon",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1046,7 +1114,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 19.1074,
+    "longitude": 75.6654
   },
   {
     "slug": "wangdari-l-t-b",
@@ -1064,7 +1134,7 @@
       "wangdari-l-t-b",
       "वांगदरी बॅरेज"
     ],
-    "taluka": null,
+    "taluka": "Kaij",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1073,7 +1143,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 18.5466,
+    "longitude": 76.4041
   },
   {
     "slug": "siddeshwar",
@@ -1091,7 +1163,7 @@
       "siddeshwar",
       "सिद्धेश्वर"
     ],
-    "taluka": null,
+    "taluka": "Sengaon",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1100,7 +1172,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 19.59,
+    "longitude": 76.95
   },
   {
     "slug": "yeldari",
@@ -1131,7 +1205,9 @@
     "image_url": null,
     "height_m": 51.2,
     "length_m": 4232,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Yeldari_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Yeldari_Dam",
+    "latitude": 19.72,
+    "longitude": 76.73
   },
   {
     "slug": "amdura",
@@ -1153,7 +1229,7 @@
       "आमदुरा",
       "अमदुरा उ. स्त. बं."
     ],
-    "taluka": null,
+    "taluka": "Nanded",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1162,7 +1238,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 19.1298,
+    "longitude": 77.4074
   },
   {
     "slug": "dhalegaon-h-l-b",
@@ -1180,7 +1258,7 @@
       "dhalegaon-h-l-b",
       "ढालेगाव बॅरेज"
     ],
-    "taluka": null,
+    "taluka": "Nanded",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1189,7 +1267,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 19.2251,
+    "longitude": 76.3644
   },
   {
     "slug": "digadi-h-l-b",
@@ -1207,7 +1287,7 @@
       "digadi-h-l-b",
       "दिगडी बॅरेज"
     ],
-    "taluka": null,
+    "taluka": "Mahoor",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1216,7 +1296,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 19.742,
+    "longitude": 77.8679
   },
   {
     "slug": "digras-h-l-b",
@@ -1234,7 +1316,7 @@
       "digras-h-l-b",
       "दिग्रस बॅरेज"
     ],
-    "taluka": null,
+    "taluka": "Nanded",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1243,7 +1325,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 19.0931,
+    "longitude": 77.0117
   },
   {
     "slug": "hiradpuri-h-l-b",
@@ -1261,7 +1345,7 @@
       "hiradpuri-h-l-b",
       "हिरडपुरी बॅरेज"
     ],
-    "taluka": null,
+    "taluka": "Nanded",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1270,7 +1354,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 19.3785,
+    "longitude": 75.5849
   },
   {
     "slug": "jogladevi-h-l-b",
@@ -1288,7 +1374,7 @@
       "jogladevi-h-l-b",
       "जोगलादेवी बॅरेज"
     ],
-    "taluka": null,
+    "taluka": "Nanded",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1297,7 +1383,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 19.3891,
+    "longitude": 75.9022
   },
   {
     "slug": "kinwat-mangrul-h",
@@ -1315,7 +1403,7 @@
       "kinwat-mangrul-h",
       "किनवट (मांगरुळ) बॅरेज"
     ],
-    "taluka": null,
+    "taluka": "Himayatnagar",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1324,7 +1412,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 19.4738,
+    "longitude": 77.988
   },
   {
     "slug": "lonisawangi-h-l-b",
@@ -1342,7 +1432,7 @@
       "lonisawangi-h-l-b",
       "लोणीसावंगी बॅरेज"
     ],
-    "taluka": null,
+    "taluka": "Nanded",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1351,7 +1441,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 19.24,
+    "longitude": 76.23
   },
   {
     "slug": "lower-manar",
@@ -1373,7 +1465,7 @@
       "निम्न मानार",
       "निम्न मनार"
     ],
-    "taluka": null,
+    "taluka": "Kandhar",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1382,7 +1474,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 18.84,
+    "longitude": 77.32
   },
   {
     "slug": "mangrul-h-l-b",
@@ -1400,7 +1494,7 @@
       "mangrul-h-l-b",
       "मांगरुळ बॅरेज"
     ],
-    "taluka": null,
+    "taluka": "Nanded",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1409,7 +1503,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 19.3,
+    "longitude": 75.96
   },
   {
     "slug": "mudgal-h-l-b",
@@ -1427,7 +1523,7 @@
       "mudgal-h-l-b",
       "मुदगल बॅरेज"
     ],
-    "taluka": null,
+    "taluka": "Nanded",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1436,7 +1532,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 19.0874,
+    "longitude": 76.4874
   },
   {
     "slug": "rajatakli-h-l-b",
@@ -1454,7 +1552,7 @@
       "rajatakli-h-l-b",
       "राजाटाकळी बॅरेज"
     ],
-    "taluka": null,
+    "taluka": "Nanded",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1463,7 +1561,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 19.28,
+    "longitude": 76.05
   },
   {
     "slug": "vishnupuri",
@@ -1486,7 +1586,7 @@
       "शंकर सागर",
       "विष्णुपुरी"
     ],
-    "taluka": null,
+    "taluka": "Nanded",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1495,7 +1595,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 19.1277,
+    "longitude": 77.2828
   },
   {
     "slug": "aurad-k-t-weir",
@@ -1513,7 +1615,7 @@
       "aurad-k-t-weir",
       "औराद के.टी. बंधारा"
     ],
-    "taluka": null,
+    "taluka": "Lohara",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1522,7 +1624,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 18.05,
+    "longitude": 76.92
   },
   {
     "slug": "gunjarga-l-t-b",
@@ -1540,7 +1644,7 @@
       "gunjarga-l-t-b",
       "गुंजर्गा बॅरेज"
     ],
-    "taluka": null,
+    "taluka": "Lohara",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1549,7 +1653,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 18.05,
+    "longitude": 76.81
   },
   {
     "slug": "killari-2-l-t-b",
@@ -1567,7 +1673,7 @@
       "killari-2-l-t-b",
       "किल्लारी २ बॅरेज"
     ],
-    "taluka": null,
+    "taluka": "Lohara",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1576,7 +1682,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 18.04,
+    "longitude": 76.63
   },
   {
     "slug": "limbala-l-t-b",
@@ -1594,7 +1702,7 @@
       "limbala-l-t-b",
       "लिंबाळा बॅरेज"
     ],
-    "taluka": null,
+    "taluka": "Lohara",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1603,7 +1711,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 18.06,
+    "longitude": 76.76
   },
   {
     "slug": "lower-terna",
@@ -1625,7 +1735,7 @@
       "निम्न तेरणा धरण",
       "निम्न तेरणा"
     ],
-    "taluka": null,
+    "taluka": "Lohara",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1634,7 +1744,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 18.0276,
+    "longitude": 76.4287
   },
   {
     "slug": "madansuri-l-t-b",
@@ -1652,7 +1764,7 @@
       "madansuri-l-t-b",
       "मदनसुरी बॅरेज"
     ],
-    "taluka": null,
+    "taluka": "Lohara",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1661,7 +1773,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 18.05,
+    "longitude": 76.72
   },
   {
     "slug": "rajegaon-l-t-b",
@@ -1679,7 +1793,7 @@
       "rajegaon-l-t-b",
       "राजेगाव बॅरेज"
     ],
-    "taluka": null,
+    "taluka": "Lohara",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1688,7 +1802,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 18.02,
+    "longitude": 76.54
   },
   {
     "slug": "sina-kolegaon",
@@ -1710,7 +1826,7 @@
       "सीना कोळेगाव",
       "सिना कोळेगाव"
     ],
-    "taluka": null,
+    "taluka": "Paranda",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1719,7 +1835,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 18.31,
+    "longitude": 75.4
   },
   {
     "slug": "tagarkheda-l-t-b",
@@ -1737,7 +1855,7 @@
       "tagarkheda-l-t-b",
       "तागरखेडा बॅरेज"
     ],
-    "taluka": null,
+    "taluka": "Lohara",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1746,7 +1864,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 18.0635,
+    "longitude": 76.9434
   },
   {
     "slug": "bhusani",
@@ -1764,7 +1884,7 @@
       "bhusani",
       "भुसणी"
     ],
-    "taluka": null,
+    "taluka": "Ausa",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1773,7 +1893,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 18.35,
+    "longitude": 76.65
   },
   {
     "slug": "bindgihal-l-t-b",
@@ -1791,7 +1913,7 @@
       "bindgihal-l-t-b",
       "बिंदगिहाळ बॅरेज"
     ],
-    "taluka": null,
+    "taluka": "Latur",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1800,7 +1922,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 18.29,
+    "longitude": 76.71
   },
   {
     "slug": "karsa-pohregaon",
@@ -1818,7 +1942,7 @@
       "karsa-pohregaon",
       "कार्सा पोहरेगाव"
     ],
-    "taluka": null,
+    "taluka": "Latur",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1827,7 +1951,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 18.53,
+    "longitude": 76.46
   },
   {
     "slug": "khulgapur",
@@ -1845,7 +1971,7 @@
       "khulgapur",
       "खुलगापूर"
     ],
-    "taluka": null,
+    "taluka": "Latur",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1854,7 +1980,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 18.38,
+    "longitude": 76.56
   },
   {
     "slug": "nagzari-l-t-b",
@@ -1872,7 +2000,7 @@
       "nagzari-l-t-b",
       "नागझरी बॅरेज"
     ],
-    "taluka": null,
+    "taluka": "Ahmadpur",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1881,7 +2009,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 18.469,
+    "longitude": 76.5109
   },
   {
     "slug": "sai",
@@ -1899,7 +2029,7 @@
       "sai",
       "साई"
     ],
-    "taluka": null,
+    "taluka": "Latur",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1908,7 +2038,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 18.4672,
+    "longitude": 76.5744
   },
   {
     "slug": "shivni",
@@ -1926,7 +2058,7 @@
       "shivni",
       "शिवणी"
     ],
-    "taluka": null,
+    "taluka": "Latur",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1935,7 +2067,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 18.3621,
+    "longitude": 76.686
   },
   {
     "slug": "takalgaon-deola",
@@ -1953,7 +2087,7 @@
       "takalgaon-deola",
       "टाकळगाव-देवळा"
     ],
-    "taluka": null,
+    "taluka": "Latur",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1962,7 +2096,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 18.5676,
+    "longitude": 76.326
   },
   {
     "slug": "wanjarkheda-high",
@@ -1980,7 +2116,7 @@
       "wanjarkheda-high",
       "वांजरखेडा बॅरेज"
     ],
-    "taluka": null,
+    "taluka": "Latur",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -1989,7 +2125,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 18.55,
+    "longitude": 76.37
   },
   {
     "slug": "lower-dudhana",
@@ -2011,7 +2149,7 @@
       "निम्न दुधना धरण",
       "निम्न दुधना"
     ],
-    "taluka": null,
+    "taluka": "Sailu",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -2020,7 +2158,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 19.53,
+    "longitude": 76.39
   },
   {
     "slug": "bhandardara",
@@ -2051,7 +2191,9 @@
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/Bhandardara_lake.jpg/1280px-Bhandardara_lake.jpg",
     "height_m": 82.3,
     "length_m": 507,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Bhandardara_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Bhandardara_Dam",
+    "latitude": 19.55,
+    "longitude": 73.76
   },
   {
     "slug": "mula",
@@ -2082,7 +2224,9 @@
     "image_url": null,
     "height_m": 48.0,
     "length_m": 2820,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Mula_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Mula_Dam",
+    "latitude": 19.3293,
+    "longitude": 74.5295
   },
   {
     "slug": "nilwande-2",
@@ -2113,7 +2257,9 @@
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/be/Nilwande_Dam.jpg/1280px-Nilwande_Dam.jpg",
     "height_m": 64.0,
     "length_m": 585,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Nilwande_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Nilwande_Dam",
+    "latitude": 19.55,
+    "longitude": 73.9
   },
   {
     "slug": "upper-tapi-hatnur",
@@ -2144,7 +2290,9 @@
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/88/Hatnur_Dam_spillway.jpg/1280px-Hatnur_Dam_spillway.jpg",
     "height_m": 25.5,
     "length_m": 2580,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Hatnur_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Hatnur_Dam",
+    "latitude": 21.07,
+    "longitude": 75.94
   },
   {
     "slug": "waghur",
@@ -2175,7 +2323,9 @@
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/b/b9/Waghur_Dam_Sunset.jpg",
     "height_m": 36.4,
     "length_m": 690,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Waghur_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Waghur_Dam",
+    "latitude": 20.93,
+    "longitude": 75.71
   },
   {
     "slug": "arjunsagar",
@@ -2193,7 +2343,7 @@
       "arjunsagar",
       "अर्जुनसागर"
     ],
-    "taluka": null,
+    "taluka": "Kalwan",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -2202,7 +2352,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 20.0,
+    "longitude": 73.77
   },
   {
     "slug": "bham-dam",
@@ -2224,7 +2376,7 @@
       "भाम धरण",
       "भाम"
     ],
-    "taluka": null,
+    "taluka": "Niphad",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -2233,7 +2385,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 19.66,
+    "longitude": 73.64
   },
   {
     "slug": "bhavali",
@@ -2255,7 +2409,7 @@
       "भावली धरण",
       "भावली"
     ],
-    "taluka": null,
+    "taluka": "Niphad",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -2264,7 +2418,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 19.64,
+    "longitude": 73.58
   },
   {
     "slug": "chankapur",
@@ -2295,7 +2451,9 @@
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Chankapur_Dam_Girna_river.jpg/1280px-Chankapur_Dam_Girna_river.jpg",
     "height_m": 31.0,
     "length_m": 1130,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Chankapur_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Chankapur_Dam",
+    "latitude": 20.5,
+    "longitude": 73.9
   },
   {
     "slug": "darna",
@@ -2326,7 +2484,9 @@
     "image_url": null,
     "height_m": 28.0,
     "length_m": 1634,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Darna_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Darna_Dam",
+    "latitude": 19.8,
+    "longitude": 73.74
   },
   {
     "slug": "gangapur",
@@ -2357,7 +2517,9 @@
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/0/0b/Canal_tower_of_Gangapur_Dam_-_panoramio.jpg",
     "height_m": 36.6,
     "length_m": 3902,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Gangapur_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Gangapur_Dam",
+    "latitude": 20.05,
+    "longitude": 73.68
   },
   {
     "slug": "girna",
@@ -2388,7 +2550,9 @@
     "image_url": null,
     "height_m": 54.5,
     "length_m": 963,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Girna_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Girna_Dam",
+    "latitude": 20.48,
+    "longitude": 74.72
   },
   {
     "slug": "kadwa",
@@ -2410,7 +2574,7 @@
       "कडवा धरण",
       "कडवा"
     ],
-    "taluka": null,
+    "taluka": "Igatpuri",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -2419,7 +2583,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 19.77,
+    "longitude": 73.79
   },
   {
     "slug": "karanjwan",
@@ -2441,7 +2607,7 @@
       "करंजवण धरण",
       "करंजवण"
     ],
-    "taluka": null,
+    "taluka": "Dindori",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -2450,7 +2616,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 20.2939,
+    "longitude": 73.7816
   },
   {
     "slug": "mukane",
@@ -2472,7 +2640,7 @@
       "मुकणे धरण",
       "मुकणे"
     ],
-    "taluka": null,
+    "taluka": "Niphad",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -2481,7 +2649,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 19.82,
+    "longitude": 73.66
   },
   {
     "slug": "ozarkhed",
@@ -2503,7 +2673,7 @@
       "ओझरखेड धरण",
       "ओझरखेड"
     ],
-    "taluka": null,
+    "taluka": "Dindori",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -2512,7 +2682,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 20.0,
+    "longitude": 73.75
   },
   {
     "slug": "palkhed",
@@ -2534,7 +2706,7 @@
       "पालखेड धरण",
       "पालखेड"
     ],
-    "taluka": null,
+    "taluka": "Dindori",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -2543,7 +2715,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 19.99,
+    "longitude": 73.77
   },
   {
     "slug": "punegaon",
@@ -2565,7 +2739,7 @@
       "पुणेगाव धरण",
       "पुणेगाव"
     ],
-    "taluka": null,
+    "taluka": "Dindori",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -2574,7 +2748,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 20.3601,
+    "longitude": 73.8349
   },
   {
     "slug": "tisgaon",
@@ -2596,7 +2772,7 @@
       "तिसगाव धरण",
       "तिसगाव"
     ],
-    "taluka": null,
+    "taluka": "Dindori",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -2605,7 +2781,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 20.2546,
+    "longitude": 73.9537
   },
   {
     "slug": "upper-vaitarna",
@@ -2638,7 +2816,9 @@
     "image_url": null,
     "height_m": 41.0,
     "length_m": 2531,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Upper_Vaitarna_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Upper_Vaitarna_Dam",
+    "latitude": 19.77,
+    "longitude": 73.51
   },
   {
     "slug": "waghad",
@@ -2660,7 +2840,7 @@
       "वाघाड धरण",
       "वाघाड"
     ],
-    "taluka": null,
+    "taluka": "Dindori",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -2669,7 +2849,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 20.23,
+    "longitude": 73.73
   },
   {
     "slug": "waki-dam",
@@ -2691,7 +2873,7 @@
       "वाकी धरण",
       "वाकी"
     ],
-    "taluka": null,
+    "taluka": "Niphad",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -2700,7 +2882,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 19.76,
+    "longitude": 73.59
   },
   {
     "slug": "dudhganga",
@@ -2731,7 +2915,9 @@
     "image_url": null,
     "height_m": 73.8,
     "length_m": 1280,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Dudhganga_River"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Dudhganga_River",
+    "latitude": 16.36,
+    "longitude": 74.01
   },
   {
     "slug": "radhanagari",
@@ -2762,7 +2948,9 @@
     "image_url": null,
     "height_m": 42.7,
     "length_m": 1143,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Radhanagari_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Radhanagari_Dam",
+    "latitude": 16.4057,
+    "longitude": 73.9663
   },
   {
     "slug": "tillari-kokan",
@@ -2784,7 +2972,7 @@
       "तिल्लारी (धामणे) धरण",
       "धामणे धरण"
     ],
-    "taluka": null,
+    "taluka": "Chandgad",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -2793,7 +2981,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 15.74,
+    "longitude": 74.06
   },
   {
     "slug": "tulshi",
@@ -2815,7 +3005,7 @@
       "तुळशी धरण",
       "तुळशी"
     ],
-    "taluka": null,
+    "taluka": "Radhanagari",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -2824,7 +3014,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 16.5137,
+    "longitude": 74.0153
   },
   {
     "slug": "nira-deoghar",
@@ -2855,7 +3047,9 @@
     "image_url": null,
     "height_m": 58.5,
     "length_m": 2430,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Nira_River"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Nira_River",
+    "latitude": 18.1,
+    "longitude": 73.72
   },
   {
     "slug": "dimbhe",
@@ -2886,7 +3080,9 @@
     "image_url": null,
     "height_m": 67.2,
     "length_m": 852,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Dimbhe_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Dimbhe_Dam",
+    "latitude": 19.1,
+    "longitude": 73.74
   },
   {
     "slug": "bhama-askhed",
@@ -2917,7 +3113,9 @@
     "image_url": null,
     "height_m": 51.0,
     "length_m": 1425,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Bhama_River"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Bhama_River",
+    "latitude": 18.83,
+    "longitude": 73.73
   },
   {
     "slug": "yedgaon",
@@ -2939,7 +3137,7 @@
       "येडगाव धरण",
       "येडगाव"
     ],
-    "taluka": null,
+    "taluka": "Junnar",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -2948,7 +3146,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 19.1778,
+    "longitude": 74.0115
   },
   {
     "slug": "chaskaman",
@@ -2979,7 +3179,9 @@
     "image_url": null,
     "height_m": 46.0,
     "length_m": 960,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Chaskaman_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Chaskaman_Dam",
+    "latitude": 18.96,
+    "longitude": 73.79
   },
   {
     "slug": "pimpalgaon-joge",
@@ -3001,7 +3203,7 @@
       "पिंपळगाव जोगे धरण",
       "पिंपळगाव जोगे"
     ],
-    "taluka": null,
+    "taluka": "Junnar",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -3010,7 +3212,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 19.3,
+    "longitude": 73.88
   },
   {
     "slug": "wadaj",
@@ -3032,7 +3236,7 @@
       "वडज धरण",
       "वडज"
     ],
-    "taluka": null,
+    "taluka": "Ambegaon",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -3041,7 +3245,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 19.16,
+    "longitude": 73.86
   },
   {
     "slug": "manikdoh",
@@ -3072,7 +3278,9 @@
     "image_url": null,
     "height_m": 52.0,
     "length_m": 930,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Manikdoh_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Manikdoh_Dam",
+    "latitude": 19.24,
+    "longitude": 73.81
   },
   {
     "slug": "ghod",
@@ -3094,7 +3302,7 @@
       "घोड",
       "चिंचणी"
     ],
-    "taluka": null,
+    "taluka": "Shirur",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -3103,7 +3311,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 18.67,
+    "longitude": 74.49
   },
   {
     "slug": "pavana",
@@ -3134,7 +3344,9 @@
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/c/c4/Pawna_lake.JPG",
     "height_m": 42.3,
     "length_m": 1329,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Pawna_Lake"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Pawna_Lake",
+    "latitude": 18.68,
+    "longitude": 73.49
   },
   {
     "slug": "bhatghar",
@@ -3165,7 +3377,9 @@
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Bhatghar_Dam.JPG",
     "height_m": 57.9,
     "length_m": 1625,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Bhatghar_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Bhatghar_Dam",
+    "latitude": 18.17,
+    "longitude": 73.86
   },
   {
     "slug": "khadakwasla",
@@ -3196,7 +3410,9 @@
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/f/f1/Khadakwasla_Dam_image.JPG",
     "height_m": 32.9,
     "length_m": 1539,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Khadakwasla_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Khadakwasla_Dam",
+    "latitude": 18.44,
+    "longitude": 73.76
   },
   {
     "slug": "panshet",
@@ -3227,7 +3443,9 @@
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/c/cd/Panshet_Dam.JPG",
     "height_m": 63.5,
     "length_m": 1039,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Panshet_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Panshet_Dam",
+    "latitude": 18.38,
+    "longitude": 73.62
   },
   {
     "slug": "varasgaon",
@@ -3258,7 +3476,9 @@
     "image_url": null,
     "height_m": 63.4,
     "length_m": 785,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Varasgaon_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Varasgaon_Dam",
+    "latitude": 18.39,
+    "longitude": 73.61
   },
   {
     "slug": "gunjawani",
@@ -3289,7 +3509,9 @@
     "image_url": null,
     "height_m": 52.8,
     "length_m": 640,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 18.3,
+    "longitude": 73.62
   },
   {
     "slug": "temghar",
@@ -3320,7 +3542,9 @@
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/c/c0/Temghar_Reservoir.JPG",
     "height_m": 87.0,
     "length_m": 1075,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Temghar_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Temghar_Dam",
+    "latitude": 18.45,
+    "longitude": 73.54
   },
   {
     "slug": "mulshi",
@@ -3351,7 +3575,9 @@
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/e/e9/Mulashi-2.JPG",
     "height_m": 48.8,
     "length_m": 1530,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Mulshi_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Mulshi_Dam",
+    "latitude": 18.52,
+    "longitude": 73.52
   },
   {
     "slug": "lonavala-tata",
@@ -3369,7 +3595,7 @@
       "lonavala-tata",
       "लोणावळा टाटा"
     ],
-    "taluka": null,
+    "taluka": "Mawal",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -3378,7 +3604,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 18.74,
+    "longitude": 73.41
   },
   {
     "slug": "walwan-tata",
@@ -3396,7 +3624,7 @@
       "walwan-tata",
       "वलवण टाटा"
     ],
-    "taluka": null,
+    "taluka": "Mawal",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -3405,7 +3633,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 18.76,
+    "longitude": 73.42
   },
   {
     "slug": "shirawta-tata",
@@ -3423,7 +3653,7 @@
       "shirawta-tata",
       "शिरवटा टाटा"
     ],
-    "taluka": null,
+    "taluka": "Mawal",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -3432,7 +3662,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 18.82,
+    "longitude": 73.48
   },
   {
     "slug": "thokerwadi-tata",
@@ -3459,7 +3691,9 @@
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0b/Thokarwadi_Dam_lake.jpg/1280px-Thokarwadi_Dam_lake.jpg",
     "height_m": 59.0,
     "length_m": 700,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Thokarwadi_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Thokarwadi_Dam",
+    "latitude": 18.87,
+    "longitude": 73.57
   },
   {
     "slug": "kundali-tata",
@@ -3477,7 +3711,7 @@
       "kundali-tata",
       "कुंडली टाटा"
     ],
-    "taluka": null,
+    "taluka": "Mawal",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -3486,7 +3720,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 18.85,
+    "longitude": 73.49
   },
   {
     "slug": "warna",
@@ -3518,7 +3754,9 @@
     "image_url": null,
     "height_m": 88.0,
     "length_m": 1580,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Chandoli_National_Park"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Chandoli_National_Park",
+    "latitude": 17.14,
+    "longitude": 73.87
   },
   {
     "slug": "dhom-balkawadi",
@@ -3540,7 +3778,7 @@
       "धोम बालकवडी",
       "धोम बलकवडी"
     ],
-    "taluka": null,
+    "taluka": "Wai",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -3549,7 +3787,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 17.95,
+    "longitude": 73.71
   },
   {
     "slug": "tarali",
@@ -3571,7 +3811,7 @@
       "तारळी धरण",
       "तारळी"
     ],
-    "taluka": null,
+    "taluka": "Patan",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -3580,7 +3820,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 17.53,
+    "longitude": 73.9
   },
   {
     "slug": "dhom",
@@ -3611,7 +3853,9 @@
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Dhom_Dam_Wai.jpg/1280px-Dhom_Dam_Wai.jpg",
     "height_m": 50.0,
     "length_m": 2478,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Dhom_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Dhom_Dam",
+    "latitude": 17.97,
+    "longitude": 73.82
   },
   {
     "slug": "koyna",
@@ -3642,7 +3886,9 @@
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/95/Water_being_released_from_the_gates_of_Koyana_Dam_in_Satara_district%2C_Maharashtra%2C_India.jpg/1280px-Water_being_released_from_the_gates_of_Koyana_Dam_in_Satara_district%2C_Maharashtra%2C_India.jpg",
     "height_m": 103.2,
     "length_m": 807,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Koyna_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Koyna_Dam",
+    "latitude": 17.4,
+    "longitude": 73.75
   },
   {
     "slug": "kanher",
@@ -3673,7 +3919,9 @@
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Kanher_Dam_Satara.jpg/1280px-Kanher_Dam_Satara.jpg",
     "height_m": 50.3,
     "length_m": 1959,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Kanher_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Kanher_Dam",
+    "latitude": 17.7588,
+    "longitude": 73.8742
   },
   {
     "slug": "urmodi",
@@ -3695,7 +3943,7 @@
       "उरमोडी धरण",
       "उरमोडी"
     ],
-    "taluka": null,
+    "taluka": "Satara",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -3704,7 +3952,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 17.68,
+    "longitude": 73.91
   },
   {
     "slug": "veer",
@@ -3735,7 +3985,9 @@
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Veer_Dam_Neera_river.jpg/1280px-Veer_Dam_Neera_river.jpg",
     "height_m": 34.7,
     "length_m": 3475,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Veer_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Veer_Dam",
+    "latitude": 18.12,
+    "longitude": 74.1
   },
   {
     "slug": "bhima-ujjani",
@@ -3762,7 +4014,9 @@
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/8/83/Upstream_of_the_Bhima_Dam_and_reservoir.jpg",
     "height_m": 56.4,
     "length_m": 2534,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Ujjani_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Ujjani_Dam",
+    "latitude": 18.0739,
+    "longitude": 75.12
   },
   {
     "slug": "dhamni",
@@ -3784,7 +4038,7 @@
       "सूर्य प्रकल्प",
       "धामणी"
     ],
-    "taluka": null,
+    "taluka": "Vikramgad",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -3793,7 +4047,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 19.9251,
+    "longitude": 73.0608
   },
   {
     "slug": "kawdas-p-u-weir",
@@ -3811,7 +4067,7 @@
       "kawdas-p-u-weir",
       "कवडस बॅरेज"
     ],
-    "taluka": null,
+    "taluka": "Vikramgad",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -3820,7 +4076,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 19.9243,
+    "longitude": 72.9946
   },
   {
     "slug": "middle-vaitarna",
@@ -3851,7 +4109,9 @@
     "image_url": null,
     "height_m": 102.0,
     "length_m": 565,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Middle_Vaitarna_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Middle_Vaitarna_Dam",
+    "latitude": 19.7061,
+    "longitude": 73.4327
   },
   {
     "slug": "dolwahal-weir",
@@ -3869,7 +4129,7 @@
       "dolwahal-weir",
       "डोलवहाल बंधारा"
     ],
-    "taluka": null,
+    "taluka": "Roha",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -3878,7 +4138,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 18.43,
+    "longitude": 73.22
   },
   {
     "slug": "barvi",
@@ -3909,7 +4171,9 @@
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Barvi_Dam_Badlapur%2C_Thane_-_panoramio.jpg",
     "height_m": 48.0,
     "length_m": 746,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Barvi_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Barvi_Dam",
+    "latitude": 19.1927,
+    "longitude": 73.3396
   },
   {
     "slug": "bhatsa",
@@ -3940,7 +4204,9 @@
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/1/12/Bhatsa_Dam.jpg",
     "height_m": 88.5,
     "length_m": 959,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Bhatsa_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Bhatsa_Dam",
+    "latitude": 19.52,
+    "longitude": 73.41
   },
   {
     "slug": "lower-chondhe",
@@ -3958,7 +4224,7 @@
       "lower-chondhe",
       "निम्नचोंढे"
     ],
-    "taluka": null,
+    "taluka": "Shahapur",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -3967,7 +4233,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 19.5281,
+    "longitude": 73.6469
   },
   {
     "slug": "modak-sagar",
@@ -3999,7 +4267,9 @@
     "image_url": null,
     "height_m": 49.0,
     "length_m": 640,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Modak_Sagar"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Modak_Sagar",
+    "latitude": 19.6746,
+    "longitude": 73.3104
   },
   {
     "slug": "tansa",
@@ -4030,7 +4300,9 @@
     "image_url": null,
     "height_m": 41.0,
     "length_m": 2804,
-    "wikipedia_url": "https://en.wikipedia.org/wiki/Tansa_Dam"
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Tansa_Dam",
+    "latitude": 19.5589,
+    "longitude": 73.2624
   },
   {
     "slug": "upper-ghatghar",
@@ -4048,7 +4320,7 @@
       "upper-ghatghar",
       "अप्पर घाटघर"
     ],
-    "taluka": null,
+    "taluka": "Shahapur",
     "nearest_city": null,
     "river": null,
     "year": null,
@@ -4057,7 +4329,9 @@
     "image_url": null,
     "height_m": null,
     "length_m": null,
-    "wikipedia_url": null
+    "wikipedia_url": null,
+    "latitude": 21.12,
+    "longitude": 79.05
   },
   {
     "slug": "tillari",
@@ -4087,6 +4361,8 @@
     "image_url": null,
     "wikipedia_url": "https://en.wikipedia.org/wiki/Tillari_Dam",
     "height_m": 38.0,
-    "length_m": 1120
+    "length_m": 1120,
+    "latitude": 15.74,
+    "longitude": 74.06
   }
 ]

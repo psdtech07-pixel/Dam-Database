@@ -1,0 +1,21 @@
+{
+  "name": "Maharashtra Dam Water Storage Analytics",
+  "short_name": "MH Dam Storage",
+  "description": "Live and historical water storage analytics for 138 major dams and 3,081 reservoirs across Maharashtra.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#1d4ed8",
+  "icons": [
+    {
+      "src": "logo-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "logo-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

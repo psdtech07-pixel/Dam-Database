@@ -15,13 +15,19 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="alternate icon" href="favicon.ico">
   <link rel="apple-touch-icon" href="logo-192.png">
+  <link rel="manifest" href="manifest.json">
+  <link rel="alternate" type="application/rss+xml" title="Maharashtra Dam Storage Alerts" href="data/feed.xml">
+
+  <!-- Leaflet 1.9.4 CSS & JS with Verified SRI -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
 
   <!-- Chart.js -->
   <!-- Pinned Chart.js CDN with Subresource Integrity (SRI) -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" integrity="sha384-Sse/HDqcypGpyTDpvZOJNnG0TT3feGQUkF9H+mnRvic+LjR+K1NhTt8f51KIQ3v3" crossorigin="anonymous"></script>
 
   <!-- Clean Civic Stylesheet (mumbailakewaterlevel.in Style + Dark Mode) -->
-  <link rel="stylesheet" href="index.css?v=8.0">
+  <link rel="stylesheet" href="index.css?v=9.0">
 </head>
 <body>
   <div class="site-wrapper">
@@ -52,6 +58,26 @@
         <!-- About Page Nav Link -->
         <button class="nav-link-btn" onclick="openAboutPage('project')" title="About the project & database architecture">
           About
+        </button>
+
+        <!-- Compare Dams Button -->
+        <button class="nav-link-btn" onclick="openCompareModal()" title="Compare 2–4 dams side by side">
+          Compare <span id="compareCountBadge" class="nav-badge-count" style="display:none;">0</span>
+        </button>
+
+        <!-- Open Data / API Button -->
+        <button class="nav-link-btn" onclick="openDataApiModal()" title="Open Data JSON API & RSS Downloads">
+          Data / API
+        </button>
+
+        <!-- Bilingual Toggle (EN | मराठी) -->
+        <button id="langToggleBtn" class="nav-link-btn" onclick="toggleLanguage()" title="Switch English / मराठी">
+          मराठी
+        </button>
+
+        <!-- Share View Button -->
+        <button id="shareViewBtn" class="nav-link-btn" onclick="copyShareableDashboardUrl()" title="Copy shareable link with active filters & map mode">
+          Share View
         </button>
 
         <!-- Date Selector / Sync Status -->
@@ -282,6 +308,87 @@
       </section>
 
       <!-- ====================================================================
+           CITY & REGIONAL WATER SUPPLY CLUSTERS + MOVERS & ALERTS
+           ==================================================================== -->
+      <section class="dashboard-section" id="clustersSection">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title" id="clustersTitle">City & Regional Water Supply Clusters</h2>
+            <p class="section-desc" id="clustersSub">Combined live useful storage across key urban and regional dam networks</p>
+          </div>
+        </div>
+        <div class="clusters-grid" id="clustersGrid"></div>
+      </section>
+
+      <section class="dashboard-section" id="alertsMoversSection">
+        <div class="movers-panel">
+          <div class="movers-header">
+            <div>
+              <h3 class="chart-title" id="alertsMoversTitle">Fastest Movers & Reservoir Watch</h3>
+              <p class="chart-sub">Top gaining & depleting dams plus spill / scarcity threshold alerts</p>
+            </div>
+            <div class="movers-controls">
+              <button type="button" class="alert-pill spill" onclick="applyThresholdQuickFilter('spill')">🌊 <span id="spillWatchCount">0 Dams ≥95%</span></button>
+              <button type="button" class="alert-pill scarcity" onclick="applyThresholdQuickFilter('scarcity')">⚠️ <span id="scarcityWatchCount">0 Dams ≤20%</span></button>
+              <div class="range-buttons">
+                <button class="range-btn movers-win-btn active" onclick="setMoversWindow('24h', this)">24H</button>
+                <button class="range-btn movers-win-btn" onclick="setMoversWindow('7d', this)">7D</button>
+              </div>
+            </div>
+          </div>
+          <div class="movers-columns">
+            <div class="movers-col">
+              <span class="movers-col-label gain">▲ Top Gaining</span>
+              <div class="movers-pills" id="moversGainersList"></div>
+            </div>
+            <div class="movers-col">
+              <span class="movers-col-label drop">▼ Top Depleting</span>
+              <div class="movers-pills" id="moversLosersList"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           INTERACTIVE MAHARASHTRA MAP & WATER GRADIENT HEATMAP
+           ==================================================================== -->
+      <section class="dashboard-section" id="maharashtraMapSection">
+        <div class="map-panel">
+          <div class="map-panel-header">
+            <div>
+              <h2 class="section-title" id="mhMapTitle">Maharashtra Reservoir & Water Gradient Map</h2>
+              <p class="section-desc" id="mhMapSub">Switch between individual dams, whole-state interpolated water gradient, and district choropleth</p>
+            </div>
+            <div class="map-toolbar">
+              <div class="range-buttons">
+                <button type="button" class="range-btn scope-btn active" id="scopeMajorBtn" onclick="setDatasetScope('major', this)">Major Dams (138)</button>
+                <button type="button" class="range-btn scope-btn" id="scopeAllBtn" onclick="setDatasetScope('all', this)">All Reservoirs (3,081)</button>
+              </div>
+              <div class="range-buttons">
+                <button type="button" class="range-btn map-mode-btn active" id="mapModePinsBtn" onclick="setMaharashtraMapMode('pins', this)">Reservoir Pins</button>
+                <button type="button" class="range-btn map-mode-btn" id="mapModeGradientBtn" onclick="setMaharashtraMapMode('gradient', this)">Water Gradient (Heatmap)</button>
+                <button type="button" class="range-btn map-mode-btn" id="mapModeChoroplethBtn" onclick="setMaharashtraMapMode('choropleth', this)">District Gradient</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="gradient-subtoolbar" id="gradientControlsWrap" style="display:none;">
+            <span class="gradient-ramp-label">
+              0% <span class="gradient-ramp-bar"></span> 100% Full
+            </span>
+            <button type="button" class="btn-ghost" id="gradientInvertBtn" onclick="toggleGradientInvert()">Mode: Water Availability</button>
+            <button type="button" class="btn-ghost" id="monsoonAnimBtn" onclick="toggleMonsoonAnimation()">▶ Play Monsoon Fill</button>
+          </div>
+
+          <div id="maharashtraMap" class="mh-map-canvas"></div>
+          <div class="map-footer-bar">
+            <span id="mhMapStatsText">Loading Maharashtra spatial layers...</span>
+            <span>Click any district polygon to filter · Click any reservoir pin for details</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
            RESERVOIRS GRID (Clicking redirects to dedicated dam page!)
            ==================================================================== -->
       <section class="dashboard-section" id="reservoirsGridSection">
@@ -352,9 +459,16 @@
         <div class="filter-panel">
           <div class="filter-row">
             <div class="filter-col">
-              <label for="basinSelectFilter">River Basin</label>
+              <label for="macroBasinFilter">Macro Basin</label>
+              <select id="macroBasinFilter" class="filter-select" onchange="filterTable()">
+                <option value="ALL">All Macro Basins</option>
+              </select>
+            </div>
+
+            <div class="filter-col">
+              <label for="basinSelectFilter">Sub-Basin</label>
               <select id="basinSelectFilter" class="filter-select" onchange="filterTable()">
-                <option value="ALL">All River Basins</option>
+                <option value="ALL">All Sub-Basins</option>
               </select>
             </div>
 
@@ -397,14 +511,19 @@
               <p class="table-sub"><span id="totalRecordsBadge">—</span> reservoirs monitored in Maharashtra</p>
             </div>
 
-            <button class="btn-export" onclick="exportTableToCSV()" title="Download CSV spreadsheet">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                <polyline points="7 10 12 15 17 10"/>
-                <line x1="12" y1="15" x2="12" y2="3"/>
-              </svg>
-              Export CSV
-            </button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn-export" onclick="exportTableToJSON()" title="Download filtered JSON">
+                Export JSON
+              </button>
+              <button class="btn-export" onclick="exportTableToCSV()" title="Download CSV spreadsheet">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                Export CSV
+              </button>
+            </div>
           </div>
 
           <div class="table-container">
@@ -547,8 +666,31 @@
         </div>
 
         <div class="metric-card-footer">
-          <span class="metric-status-tag healthy" id="dpCardStatusTag">HEALTHY</span>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <span class="metric-status-tag healthy" id="dpCardStatusTag">HEALTHY</span>
+            <span class="source-pill" id="dpSourceBadge">Maharashtra WRD</span>
+          </div>
           <span class="metric-date-stamp" id="dpCardDateStamp">Data as of 12 Nov 2026</span>
+        </div>
+      </div>
+
+      <!-- Analytics Forecast & Hydrological-Year Strip -->
+      <div class="dp-analytics-strip" id="dpAnalyticsStrip">
+        <div class="dp-mini-kpi">
+          <span class="stat-label">NET RATE (30D)</span>
+          <span class="dp-mini-val" id="dpRateVal">—</span>
+        </div>
+        <div class="dp-mini-kpi">
+          <span class="stat-label">EST. DAYS TO DEAD STORAGE</span>
+          <span class="dp-mini-val" id="dpDaysLeftVal">—</span>
+        </div>
+        <div class="dp-mini-kpi">
+          <span class="stat-label">SEASON PEAK (JUN+)</span>
+          <span class="dp-mini-val" id="dpHydroPeakVal">—</span>
+        </div>
+        <div class="dp-mini-kpi">
+          <span class="stat-label">CATCHMENT RAINFALL</span>
+          <span class="dp-mini-val" id="dpRainVal">—</span>
         </div>
       </div>
 
@@ -628,18 +770,39 @@
         </div>
       </div>
 
+      <!-- Specific Dam Location Map in Maharashtra -->
+      <div class="dam-chart-panel" id="dpLocationMapCard">
+        <div class="dam-chart-header">
+          <div>
+            <h3 class="chart-title" id="dpLocationTitle">Reservoir Location in Maharashtra</h3>
+            <p class="chart-sub">Geographic pin with Maharashtra district outline & neighboring dams · <span id="dpMapCoordsText">—</span></p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <div class="range-buttons">
+              <button type="button" class="range-btn dp-map-zoom-btn active" onclick="setDamDetailMapZoom('district', this)">District Focus</button>
+              <button type="button" class="range-btn dp-map-zoom-btn" onclick="setDamDetailMapZoom('state', this)">Whole Maharashtra</button>
+            </div>
+            <button type="button" class="btn-ghost" id="dpCopyCoordsBtn" onclick="copyDamCoords()">Copy</button>
+            <a href="#" target="_blank" rel="noopener noreferrer" class="btn-ghost" id="dpGoogleMapsLink">Google Maps ↗</a>
+            <a href="#" target="_blank" rel="noopener noreferrer" class="btn-ghost" id="dpOsmLink">OSM ↗</a>
+          </div>
+        </div>
+        <div id="dpLocationMap" class="dp-location-map-canvas"></div>
+      </div>
+
       <!-- Specific Dam Storage Trends Chart -->
       <div class="dam-chart-panel">
         <div class="dam-chart-header">
           <div>
             <h3 class="chart-title">Water Storage Trends for <span id="dpChartDamName">Khadakwasla</span></h3>
-            <p class="chart-sub">Historical daily storage fill level percentage</p>
+            <p class="chart-sub">Historical daily storage fill level percentage & seasonal overlay</p>
           </div>
           <div class="range-buttons">
             <button class="range-btn active" onclick="setDamDetailChartDays(30, this)">30D</button>
             <button class="range-btn" onclick="setDamDetailChartDays(90, this)">90D</button>
             <button class="range-btn" onclick="setDamDetailChartDays(365, this)">1Y</button>
             <button class="range-btn" onclick="setDamDetailChartDays('all', this)">All</button>
+            <button class="range-btn" id="dpSeasonalOverlayBtn" onclick="toggleDamSeasonalOverlay(this)">2023–2026 Overlay</button>
           </div>
         </div>
         <div class="chart-container" style="height: 280px;">
@@ -976,7 +1139,7 @@
         </button>
       </div>
 
-    </main></main>
+    </main>
 
   </div> <!-- Close .site-wrapper -->
 
@@ -1062,7 +1225,7 @@
           <circle cx="11" cy="11" r="8"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
-        <input type="text" id="quickSearchModalInput" class="quick-search-field" placeholder="Search 139 Maharashtra dams by English, Marathi, district..." autocomplete="off" oninput="onQuickSearchInput(this.value)" onkeydown="onQuickSearchKeydown(event)">
+        <input type="text" id="quickSearchModalInput" class="quick-search-field" placeholder="Search 138 Maharashtra dams by English, Marathi, district..." autocomplete="off" oninput="onQuickSearchInput(this.value)" onkeydown="onQuickSearchKeydown(event)">
         <button type="button" class="btn-close-modal" onclick="closeQuickSearchModal()" title="Close search (Esc)">✕</button>
       </div>
       <div class="quick-search-results" id="quickSearchResultsList">
@@ -1076,7 +1239,67 @@
     </div>
   </div>
 
+  <!-- Side-by-Side Dam Comparison Modal -->
+  <div id="compareModal" class="quick-search-backdrop" style="display: none;" onclick="if(event.target.id==='compareModal') closeCompareModal()">
+    <div class="feature-modal-dialog" role="dialog" aria-modal="true" aria-label="Compare Reservoirs">
+      <div class="feature-modal-header">
+        <div>
+          <h3>Side-by-Side Reservoir Comparison</h3>
+          <p>Compare up to 4 Maharashtra dams across live storage, YoY %, and 1-year trends</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button type="button" class="btn-ghost" onclick="copyCompareShareUrl()">Copy Share Link</button>
+          <button type="button" class="btn-close-modal" onclick="closeCompareModal()">✕</button>
+        </div>
+      </div>
+      <div class="compare-toolbar">
+        <div id="compareSelectedPills" class="compare-pills-wrap"></div>
+        <select id="compareAddSelect" class="filter-select" onchange="onCompareAddSelected(this.value); this.value='';">
+          <option value="">+ Add reservoir to compare...</option>
+        </select>
+      </div>
+      <div class="chart-container" style="height:260px;margin:12px 0;">
+        <canvas id="compareTrendChart"></canvas>
+      </div>
+      <div class="table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Dam</th><th>District</th><th class="text-right">Live (MCM)</th>
+              <th class="text-right">Capacity (MCM)</th><th class="text-center">% Full</th>
+              <th class="text-right">Last Year %</th><th class="text-right">7D Δ</th>
+            </tr>
+          </thead>
+          <tbody id="compareTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Open Data & Static API Modal -->
+  <div id="dataApiModal" class="quick-search-backdrop" style="display: none;" onclick="if(event.target.id==='dataApiModal') closeDataApiModal()">
+    <div class="feature-modal-dialog" role="dialog" aria-modal="true" aria-label="Open Data & Static API">
+      <div class="feature-modal-header">
+        <div>
+          <h3>Open Data & Static JSON Endpoints</h3>
+          <p>Free static datasets generated daily from SQLite 3NF + Pravah-AI + WRD English bulletins</p>
+        </div>
+        <button type="button" class="btn-close-modal" onclick="closeDataApiModal()">✕</button>
+      </div>
+      <div class="api-endpoints-list">
+        <div class="api-endpoint-row"><code>web/data/latest.json</code><span>Latest snapshot for all 138 canonical major dams (+ lat/lng, rainfall, YoY)</span><a href="data/latest.json" target="_blank" class="btn-ghost">Open ↗</a></div>
+        <div class="api-endpoint-row"><code>web/data/all_dams_latest.json</code><span>Statewide 3,081-dam snapshot (Major, Medium &amp; Minor) from Pravah-AI</span><a href="data/all_dams_latest.json" target="_blank" class="btn-ghost">Open ↗</a></div>
+        <div class="api-endpoint-row"><code>web/data/analytics.json</code><span>Precomputed 24h/7d movers, clusters, depletion rates &amp; hydro-year peaks</span><a href="data/analytics.json" target="_blank" class="btn-ghost">Open ↗</a></div>
+        <div class="api-endpoint-row"><code>web/data/history/{slug}.json</code><span>Per-dam daily time-series from 2023-05-03 (e.g. khadakwasla.json)</span><a href="data/history/khadakwasla.json" target="_blank" class="btn-ghost">Sample ↗</a></div>
+        <div class="api-endpoint-row"><code>web/data/dates.json</code><span>All 1,057 available ISO archive dates</span><a href="data/dates.json" target="_blank" class="btn-ghost">Open ↗</a></div>
+        <div class="api-endpoint-row"><code>web/data/maharashtra_districts.geojson</code><span>Simplified 35-district Maharashtra boundary GeoJSON</span><a href="data/maharashtra_districts.geojson" target="_blank" class="btn-ghost">Open ↗</a></div>
+        <div class="api-endpoint-row"><code>web/data/feed.xml</code><span>RSS 2.0 daily summary &amp; spill/scarcity threshold alerts</span><a href="data/feed.xml" target="_blank" class="btn-ghost">RSS ↗</a></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Dashboard JavaScript Logic -->
-  <script src="app.js?v=8.0"></script>
+  <script src="app.js?v=9.0"></script>
+  <script src="features.js?v=9.0"></script>
 </body>
 </html>
