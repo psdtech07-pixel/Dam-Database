@@ -45,9 +45,10 @@ document.addEventListener('DOMContentLoaded', () => {
    THEME TOGGLE (LIGHT / DARK MODE)
    ---------------------------------------------------------------------------- */
 function initTheme() {
+  const urlTheme = new URLSearchParams(window.location.search).get('theme');
   const saved = localStorage.getItem('theme');
   const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  const theme = saved || (prefersDark ? 'dark' : 'light');
+  const theme = (urlTheme === 'dark' || urlTheme === 'light') ? urlTheme : (saved || (prefersDark ? 'dark' : 'light'));
   document.documentElement.setAttribute('data-theme', theme);
 }
 
@@ -237,6 +238,40 @@ function updateHeaderDateLabels() {
   }
 }
 
+function updateAboutMetaStats(meta = window.__cachedMeta) {
+  if (!meta) return;
+  window.__cachedMeta = meta;
+  const damsCount = meta.dams_count ?? meta.dams;
+  const divCount = meta.divisions_count ?? meta.divisions;
+  const recCount = meta.records_count ?? meta.rows;
+  const daysCount = meta.days_count ?? meta.days_covered;
+
+  if (document.getElementById('aboutStatsDams') && damsCount != null) {
+    document.getElementById('aboutStatsDams').innerText = Number(damsCount).toLocaleString('en-IN');
+  }
+  if (document.getElementById('aboutStatsDivisions') && divCount != null) {
+    document.getElementById('aboutStatsDivisions').innerText = Number(divCount).toLocaleString('en-IN');
+  }
+  if (document.getElementById('aboutStatsRecords') && recCount != null) {
+    document.getElementById('aboutStatsRecords').innerText = Number(recCount).toLocaleString('en-IN');
+  }
+  if (document.getElementById('aboutStatsDays') && daysCount != null) {
+    document.getElementById('aboutStatsDays').innerText = Number(daysCount).toLocaleString('en-IN');
+  }
+  const rangeEl = document.getElementById('aboutStatsRange');
+  if (rangeEl && meta.first_date && meta.last_date) {
+    const startStr = formatDateDisplay(meta.first_date);
+    const endStr = formatDateDisplay(meta.last_date);
+    rangeEl.innerText = isMarathi()
+      ? `नोंदी कालावधी: ${startStr} – ${endStr}`
+      : `Archive coverage: ${startStr} – ${endStr}`;
+  }
+  const startSpan = document.getElementById('aboutArchiveStart');
+  if (startSpan && meta.first_date) {
+    startSpan.innerText = formatDateDisplay(meta.first_date);
+  }
+}
+
 async function initDashboard() {
   try {
     let resp = await fetch('data/latest.json?v=' + Date.now(), { cache: 'no-store' });
@@ -251,22 +286,9 @@ async function initDashboard() {
       document.getElementById('totalRecordsBadge').innerText = (latestSnapshot.total_dams || Object.keys(latestSnapshot.dams || {}).length).toLocaleString();
     }
 
-    // Load dynamic platform metadata for About page KPIs (B08)
+    // Load dynamic platform metadata for About page KPIs & archive coverage dates
     fetch('data/meta.json?v=' + Date.now()).then(r => r.json()).then(meta => {
-      if (meta) {
-        if (document.getElementById('aboutStatsDams') && meta.dams_count) {
-          document.getElementById('aboutStatsDams').innerText = meta.dams_count.toLocaleString();
-        }
-        if (document.getElementById('aboutStatsDivisions') && meta.divisions_count) {
-          document.getElementById('aboutStatsDivisions').innerText = meta.divisions_count.toLocaleString();
-        }
-        if (document.getElementById('aboutStatsRecords') && meta.records_count) {
-          document.getElementById('aboutStatsRecords').innerText = meta.records_count.toLocaleString();
-        }
-        if (document.getElementById('aboutStatsDays') && meta.days_count) {
-          document.getElementById('aboutStatsDays').innerText = meta.days_count.toLocaleString();
-        }
-      }
+      updateAboutMetaStats(meta);
     }).catch(() => {});
 
     // Set Date Picker bounds from dates.json
@@ -627,60 +649,141 @@ function updateHeroAnalytics(regionName) {
   }
 
   const token = ++yoyRenderToken;
-  if (mmdd) {
-    loadRegionTrends().then(rt => {
-      if (token !== yoyRenderToken || !rt) return;
-      const series = rt[regionName] || rt.ALL || [];
-      const resolved = {};
-      years.forEach(y => {
-        if (y === curYear) {
-          resolved[y] = overallPct;
-        } else {
-          const found = _findSameDateYearPct(series, y, mmdd);
-          if (found !== null) {
-            resolved[y] = found;
-          } else if (y === curYear - 1 && lastYearPct != null) {
-            resolved[y] = lastYearPct;
+
+  // Unified helper so YoY bars, hero status summary, and "What it means today" all use the exact same last-year source & calculation
+  const applyYoYAndAdvisory = (yearValMap) => {
+    renderYoyDom(yearValMap);
+
+    const prevPctVal = yearValMap[curYear - 1];
+    const hasPrev = prevPctVal !== null && prevPctVal !== undefined && !Number.isNaN(Number(prevPctVal));
+    const prevPctNum = hasPrev ? Number(prevPctVal) : null;
+    const prevRoundStr = hasPrev ? prevPctNum.toFixed(1) : null;
+    const curRoundStr = overallPct.toFixed(1);
+    const diffPts = hasPrev ? (overallPct - prevPctNum) : null;
+    const absPtsStr = diffPts !== null ? Math.abs(diffPts).toFixed(1) : null;
+
+    // Update Hero YoY status wording beside fill level so "Healthy" never hides a steep drop
+    const heroYoyLine = document.getElementById('heroYoyStatusLine');
+    if (heroYoyLine) {
+      if (hasPrev) {
+        let cls = 'hero-yoy-status-line';
+        if (diffPts <= -5) cls += ' yoy-drop-warn';
+        else if (diffPts >= 5) cls += ' yoy-gain-good';
+        heroYoyLine.className = cls;
+        heroYoyLine.style.display = 'block';
+
+        if (isMarathi()) {
+          let cmpTxt = 'मागील वर्षाएवढाच';
+          if (Math.abs(diffPts) >= 0.1) {
+            cmpTxt = diffPts < 0
+              ? `मागील वर्षीपेक्षा ${absPtsStr} गुणांनी कमी`
+              : `मागील वर्षीपेक्षा ${absPtsStr} गुणांनी जास्त`;
           }
+          heroYoyLine.innerText = `${curRoundStr}% साठा (${status.label}) · ${cmpTxt}`;
+        } else {
+          let cmpTxt = 'same as last year';
+          if (Math.abs(diffPts) >= 0.1) {
+            cmpTxt = diffPts < 0
+              ? `${absPtsStr} points lower than last year`
+              : `${absPtsStr} points higher than last year`;
+          }
+          heroYoyLine.innerText = `${curRoundStr}% full (${status.label}), ${cmpTxt}`;
         }
-      });
-      renderYoyDom(resolved);
-    }).catch(() => {});
-  }
-
-  // 3. UPDATE ADVISORY CALLOUT ("What it means today")
-  const advisoryMain = document.getElementById('advisoryMainText');
-  const advisorySub = document.getElementById('advisorySubText');
-  const calloutBox = document.getElementById('advisoryCallout');
-
-  if (advisoryMain) {
-    const regionNamePretty = regionName === 'ALL' ? (isMarathi() ? 'महाराष्ट्र' : 'Maharashtra') : trDiv(regionName);
-    if (isMarathi()) {
-      let yoyPart = '';
-      if (lastYearPct != null) {
-        yoyPart = ` मागील वर्षी याच दिवशी साठा <strong>${lastYearPct.toFixed(2)}%</strong> होता.`;
+      } else {
+        heroYoyLine.style.display = 'block';
+        heroYoyLine.className = 'hero-yoy-status-line';
+        heroYoyLine.innerText = isMarathi()
+          ? `${curRoundStr}% साठा (${status.label})`
+          : `${curRoundStr}% full (${status.label})`;
       }
-      advisoryMain.innerHTML = `${regionNamePretty} मधील धरणांमध्ये आज <strong>${overallPct.toFixed(2)}% उपयुक्त पाणीसाठा</strong> उपलब्ध असून स्थिती <strong>${status.label}</strong> आहे.${yoyPart}`;
-    } else {
-      let yoyPart = '';
-      if (lastYearPct != null) {
-        yoyPart = ` Last year on this date: <strong>${lastYearPct.toFixed(2)}%</strong>.`;
+    }
+
+    // 3. UPDATE ADVISORY CALLOUT ("What it means today") using the EXACT SAME last-year value
+    const advisoryMain = document.getElementById('advisoryMainText');
+    const advisorySub = document.getElementById('advisorySubText');
+    const calloutBox = document.getElementById('advisoryCallout');
+
+    if (calloutBox) {
+      const isSteepDrop = diffPts !== null && diffPts <= -10;
+      calloutBox.classList.toggle('warning', isSteepDrop || overallPct < 50);
+    }
+
+    if (advisoryMain) {
+      const regionNamePretty = regionName === 'ALL' ? (isMarathi() ? 'महाराष्ट्र' : 'Maharashtra') : trDiv(regionName);
+      if (isMarathi()) {
+        let yoyPart = '';
+        if (hasPrev) {
+          const dirWord = diffPts < -0.05 ? `${absPtsStr} गुणांनी कमी` : (diffPts > 0.05 ? `${absPtsStr} गुणांनी जास्त` : 'जवळपास समान');
+          yoyPart = ` — मागील वर्षीच्या <strong>${prevRoundStr}%</strong> पेक्षा <strong>${dirWord}</strong>.`;
+        }
+        advisoryMain.innerHTML = `${regionNamePretty} मधील धरणांमध्ये आज <strong>${curRoundStr}% उपयुक्त साठा</strong> (${status.label})${yoyPart}`;
+      } else {
+        let yoyPart = '.';
+        if (hasPrev) {
+          const dirWord = diffPts < -0.05 ? `${absPtsStr} points lower` : (diffPts > 0.05 ? `${absPtsStr} points higher` : 'about the same as');
+          yoyPart = diffPts >= -0.05 && diffPts <= 0.05
+            ? `, ${dirWord} last year’s <strong>${prevRoundStr}%</strong>.`
+            : `, <strong>${dirWord}</strong> than last year’s <strong>${prevRoundStr}%</strong>.`;
+        }
+        advisoryMain.innerHTML = `${regionNamePretty}’s reservoirs are <strong>${curRoundStr}% full</strong> (${status.label})${yoyPart}`;
       }
-      advisoryMain.innerHTML = `${regionNamePretty}’s reservoirs are <strong>${overallPct.toFixed(2)}% full</strong>, ${status.label.toLowerCase()} levels.${yoyPart}`;
     }
-  }
-  if (advisorySub) {
-    let advice;
-    if (isMarathi()) {
-      advice = 'प्रमुख धरणांमध्ये पाणीसाठा समाधानकारक आहे. पाण्याचा जबाबदारीने व काटकसरीने वापर करा.';
-      if (overallPct < 25) advice = 'क्षमता लक्षात घेता पाणीसाठा कमी आहे. स्थानिक प्रशासन व जलसंपदा विभागाच्या पाणीबचत सूचनांचे पालन करा.';
-      else if (overallPct < 50) advice = 'पाणीसाठा मध्यम आहे. स्थानिक पाणीपुरवठा वेळापत्रक व सिंचन आवर्तनांवर लक्ष ठेवा.';
-    } else {
-      advice = 'Storage levels are healthy across major reservoirs. Practice responsible water use.';
-      if (overallPct < 25) advice = 'Storage levels are low compared with capacity. Follow water conservation guidance from local municipal and irrigation authorities.';
-      else if (overallPct < 50) advice = 'Storage is moderate. Monitor local municipal water updates and seasonal irrigation rotations.';
+    if (advisorySub) {
+      let advice;
+      if (isMarathi()) {
+        if (diffPts !== null && diffPts <= -10) {
+          advice = `सध्याचा साठा ५०% पेक्षा जास्त असला तरी मागील वर्षीपेक्षा ${absPtsStr} गुणांनी मोठी घट झाली आहे. पाण्याचा काटकसरीने वापर करा.`;
+        } else if (overallPct < 25) {
+          advice = 'क्षमता लक्षात घेता पाणीसाठा कमी आहे. स्थानिक प्रशासन व जलसंपदा विभागाच्या पाणीबचत सूचनांचे पालन करा.';
+        } else if (overallPct < 50) {
+          advice = 'पाणीसाठा मध्यम आहे. स्थानिक पाणीपुरवठा वेळापत्रक व सिंचन आवर्तनांवर लक्ष ठेवा.';
+        } else {
+          advice = 'प्रमुख धरणांमध्ये पाणीसाठा समाधानकारक आहे. पाण्याचा जबाबदारीने व काटकसरीने वापर करा.';
+        }
+      } else {
+        if (diffPts !== null && diffPts <= -10) {
+          advice = `Storage is in the ${status.label.toLowerCase()} band, but sits ${absPtsStr} points below last year (${prevRoundStr}%). Plan water use conservatively.`;
+        } else if (overallPct < 25) {
+          advice = 'Storage levels are low compared with capacity. Follow water conservation guidance from local municipal and irrigation authorities.';
+        } else if (overallPct < 50) {
+          advice = 'Storage is moderate. Monitor local municipal water updates and seasonal irrigation rotations.';
+        } else {
+          advice = 'Storage levels are healthy across major reservoirs. Practice responsible water use.';
+        }
+      }
+      advisorySub.innerText = advice;
     }
-    advisorySub.innerText = advice;
+  };
+
+  // Compute resolved year map synchronously if regionTrendsCache is already loaded, otherwise wait cleanly
+  const buildFromTrends = (rt) => {
+    const series = (rt && (rt[regionName] || rt.ALL)) || [];
+    const resolved = {};
+    years.forEach(y => {
+      if (y === curYear) {
+        resolved[y] = overallPct;
+      } else {
+        const found = _findSameDateYearPct(series, y, mmdd);
+        if (found !== null) {
+          resolved[y] = found;
+        } else if (y === curYear - 1 && lastYearPct != null) {
+          resolved[y] = lastYearPct;
+        }
+      }
+    });
+    return resolved;
+  };
+
+  if (regionTrendsCache && mmdd) {
+    applyYoYAndAdvisory(buildFromTrends(regionTrendsCache));
+  } else {
+    applyYoYAndAdvisory(initialMap);
+    if (mmdd) {
+      loadRegionTrends().then(rt => {
+        if (token !== yoyRenderToken || !rt) return;
+        applyYoYAndAdvisory(buildFromTrends(rt));
+      }).catch(() => {});
+    }
   }
 }
 
@@ -1137,7 +1240,7 @@ function setDamDetailChartDays(days, btnElem) {
 
 async function renderDamDetailTrendChart(slug, days) {
   const canvas = document.getElementById('damDetailTrendChart');
-  if (!canvas) return;
+  if (!canvas || typeof Chart === 'undefined') return;
 
   const history = await loadDamHistory(slug);
   const colors = getThemeColors();
@@ -1359,7 +1462,7 @@ function toggleRegionCompareDivisions(btnElem) {
 
 async function renderRegionAggregateChart(days) {
   const canvas = document.getElementById('regionAggregateChart');
-  if (!canvas) return;
+  if (!canvas || typeof Chart === 'undefined') return;
   const rt = await loadRegionTrends();
   if (!rt) return;
 
@@ -1530,7 +1633,7 @@ async function renderRegionAggregateChart(days) {
 
 function renderVolumeChart() {
   const canvas = document.getElementById('volumeChart');
-  if (!canvas) return;
+  if (!canvas || typeof Chart === 'undefined') return;
 
   const regionDams = getRegionDams(currentActiveRegion);
   const colors = getThemeColors();

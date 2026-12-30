@@ -3,7 +3,10 @@
  * Loaded before app.js and features.js so every section renders cleanly on initial load and toggle.
  */
 
-let currentLang = localStorage.getItem('lang') === 'mr' ? 'mr' : 'en';
+const _urlLangParam = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('lang') : null;
+let currentLang = (_urlLangParam === 'mr' || _urlLangParam === 'en')
+  ? _urlLangParam
+  : (localStorage.getItem('lang') === 'mr' ? 'mr' : 'en');
 
 const MR_DIVISIONS = {
   'ALL': 'संपूर्ण महाराष्ट्र',

@@ -27,7 +27,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" integrity="sha384-Sse/HDqcypGpyTDpvZOJNnG0TT3feGQUkF9H+mnRvic+LjR+K1NhTt8f51KIQ3v3" crossorigin="anonymous"></script>
 
   <!-- Clean Civic Stylesheet (mumbailakewaterlevel.in Style + Dark Mode) -->
-  <link rel="stylesheet" href="index.css?v=15.0">
+  <link rel="stylesheet" href="index.css?v=16.0">
 </head>
 <body>
   <div class="site-wrapper">
@@ -190,6 +190,9 @@
               <span class="ring-status-pill" id="heroStatusPill">Loading...</span>
             </div>
           </div>
+
+          <!-- Explicit YoY Change Status beside fill level -->
+          <div class="hero-yoy-status-line" id="heroYoyStatusLine" style="display: none;"></div>
 
           <!-- Delta change pill -->
           <div class="gauge-delta-pill" id="heroDeltaPill">
@@ -978,31 +981,31 @@
           </div>
           <div class="offer-item">
             <span class="offer-bullet">📅</span>
-            <span><strong>Verified Historical Archive:</strong> Access comprehensive daily records from 3 May 2022 to present, with published bulletin dates classified in the report calendar.</span>
+            <span><strong>Verified Historical Archive:</strong> Access comprehensive daily records from <span id="aboutArchiveStart">3 May 2022</span> to present, with published bulletin dates classified in the report calendar.</span>
           </div>
         </div>
 
         <!-- Clean Summary Statistics KPI Block -->
         <div class="about-stats-grid" style="margin-top: 24px;">
           <div class="about-stat-card">
-            <span class="stat-number" id="aboutStatsDams">138</span>
+            <span class="stat-number" id="aboutStatsDams">—</span>
             <span class="stat-label">Dams & Reservoirs</span>
             <span class="stat-desc">Major storage facilities across Maharashtra</span>
           </div>
           <div class="about-stat-card">
-            <span class="stat-number" id="aboutStatsDivisions">6</span>
+            <span class="stat-number" id="aboutStatsDivisions">—</span>
             <span class="stat-label">Administrative Divisions</span>
             <span class="stat-desc">Pune, Konkan, Nashik, Sambhajinagar, Amravati, Nagpur</span>
           </div>
           <div class="about-stat-card">
-            <span class="stat-number" id="aboutStatsRecords">1,29,421</span>
+            <span class="stat-number" id="aboutStatsRecords">—</span>
             <span class="stat-label">Historical Records</span>
             <span class="stat-desc">Normalized daily relational storage observations</span>
           </div>
           <div class="about-stat-card">
-            <span class="stat-number" id="aboutStatsDays">1,046</span>
+            <span class="stat-number" id="aboutStatsDays">—</span>
             <span class="stat-label">Daily Reporting Days</span>
-            <span class="stat-desc">Archive coverage: 1 Jan 2024 – 12 Nov 2026</span>
+            <span class="stat-desc" id="aboutStatsRange">Loading archive coverage...</span>
           </div>
         </div>
       </section>
@@ -1301,8 +1304,8 @@
   </div>
 
   <!-- Dashboard JavaScript Logic -->
-  <script src="i18n.js?v=15.0"></script>
-  <script src="app.js?v=15.0"></script>
-  <script src="features.js?v=15.0"></script>
+  <script src="i18n.js?v=16.0"></script>
+  <script src="app.js?v=16.0"></script>
+  <script src="features.js?v=16.0"></script>
 </body>
 </html>

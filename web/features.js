@@ -67,6 +67,7 @@ function toggleLanguage() {
   applyLanguageUI();
 
   if (typeof updateHeaderDateLabels === 'function') updateHeaderDateLabels();
+  if (typeof updateAboutMetaStats === 'function') updateAboutMetaStats();
   if (typeof updateRegionTitles === 'function') updateRegionTitles(currentActiveRegion);
   if (typeof populateDropdowns === 'function') populateDropdowns();
   if (typeof updateHeroAnalytics === 'function') updateHeroAnalytics(currentActiveRegion);
