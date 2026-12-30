@@ -13,7 +13,7 @@ import {
   getDisplayDamName, applyStaticI18n
 } from './i18n.js';
 import {
-  findSameDateYearPct, setRegionTrendDays, toggleRegionSeasonalOverlay,
+  findSameDateYearEntry, setRegionTrendDays, toggleRegionSeasonalOverlay,
   toggleRegionCompareDivisions, toggleRegionJuneHistory, renderRegionAggregateChart, renderVolumeChart,
   setDamDetailChartDays, toggleDamSeasonalOverlay, toggleDamJuneHistory, refreshChartsForTheme,
   retryChartById
@@ -40,7 +40,7 @@ let _mapModulePromise = null;
 async function getMapModule() {
   if (_mapModule) return _mapModule;
   if (!_mapModulePromise) {
-    _mapModulePromise = import('./map.js?v=20.0').then(m => {
+    _mapModulePromise = import('./map.js?v=21.0').then(m => {
       _mapModule = m;
       return m;
     });
@@ -72,13 +72,13 @@ function closeMobileNavMenu() {
 }
 
 async function retryChartRender(canvasId) {
-  if (typeof Chart === 'undefined') await reloadVendorScript('vendor/chart.umd.min.js?v=19.0');
+  if (typeof Chart === 'undefined') await reloadVendorScript('vendor/chart.umd.min.js?v=21.0');
   if (canvasId === 'compareTrendChart') { await renderCompareView(); return; }
   await retryChartById(canvasId);
 }
 
 async function retryMapRender(which) {
-  if (typeof L === 'undefined') await reloadVendorScript('vendor/leaflet.js?v=19.0');
+  if (typeof L === 'undefined') await reloadVendorScript('vendor/leaflet.js?v=21.0');
   const m = await getMapModule();
   if (which === 'detail' && state.currentDamSlug && state.latestSnapshot?.dams?.[state.currentDamSlug]) {
     await m.renderDamDetailLocationMap(state.latestSnapshot.dams[state.currentDamSlug]);
@@ -101,7 +101,7 @@ function setActiveUnit(unit) {
   renderTable();
   renderClusters();
   renderCityWaterSection();
-  if (document.getElementById('exploreView')?.classList.contains('active')) {
+  if (state.activeRegistryTab === 'volume' && document.getElementById('registryModal')?.style.display === 'flex') {
     renderVolumeChart();
   }
   if (state.currentDamSlug && state.latestSnapshot?.dams?.[state.currentDamSlug]) {
@@ -114,13 +114,12 @@ function setActiveUnit(unit) {
 }
 
 /* ----------------------------------------------------------------------------
-   THEME TOGGLE & ABOUT STATS
+   THEME TOGGLE (Dark Mode by default) & ABOUT STATS
    ---------------------------------------------------------------------------- */
 function initTheme() {
   const urlTheme = new URLSearchParams(window.location.search).get('theme');
   const saved = localStorage.getItem('theme');
-  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  const theme = (urlTheme === 'dark' || urlTheme === 'light') ? urlTheme : (saved || (prefersDark ? 'dark' : 'light'));
+  const theme = (urlTheme === 'dark' || urlTheme === 'light') ? urlTheme : (saved || 'dark');
   document.documentElement.setAttribute('data-theme', theme);
 }
 
@@ -175,15 +174,99 @@ function updateAboutMetaStats(meta = state.cachedMeta) {
 }
 
 /* ----------------------------------------------------------------------------
-   ROUTING: OVERVIEW <-> EXPLORE <-> DAM DETAIL <-> ABOUT
+   ROUTING & REGISTRY MODAL POPUP
    ---------------------------------------------------------------------------- */
 function showOnlyView(activeId) {
-  ['overviewView', 'exploreView', 'damDetailView', 'aboutView'].forEach(id => {
+  ['overviewView', 'damDetailView', 'aboutView'].forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
     const active = id === activeId;
     el.classList.toggle('active', active);
     el.style.display = active ? 'block' : 'none';
+  });
+}
+
+function updateRegistryTriggerSummary() {
+  const summaryEl = document.getElementById('registryTriggerSummary');
+  if (!summaryEl || !state.latestSnapshot) return;
+  const total = state.filteredRecords.length || getDamList().length;
+  const macro = document.getElementById('macroBasinFilter')?.value || 'ALL';
+  const basin = document.getElementById('basinSelectFilter')?.value || 'ALL';
+  const dist = document.getElementById('districtSelectFilter')?.value || 'ALL';
+  const statusF = document.getElementById('statusSelectFilter')?.value || 'ALL';
+  const activeFilters = [macro !== 'ALL', basin !== 'ALL', dist !== 'ALL', statusF !== 'ALL'].filter(Boolean).length;
+  if (isMarathi()) {
+    summaryEl.innerText = activeFilters > 0
+      ? `${total.toLocaleString('en-IN')} धरणे जुळली (${activeFilters} सक्रिय फिल्टर) · संपूर्ण तक्ता व डाउनलोड पाहण्यासाठी उघडा.`
+      : `${total.toLocaleString('en-IN')} धरणे · खोरे, जिल्हा किंवा स्थितीनुसार शोधा, समूह व जलद बदल पहा किंवा CSV/JSON डाउनलोड करा.`;
+  } else {
+    summaryEl.innerText = activeFilters > 0
+      ? `${total.toLocaleString('en-IN')} reservoirs matched (${activeFilters} active filter${activeFilters > 1 ? 's' : ''}) · open popup to review or export.`
+      : `${total.toLocaleString('en-IN')} reservoirs monitored · filter by basin/district/status, inspect clusters & movers, or export CSV/JSON.`;
+  }
+}
+
+async function openRegistryModal(tab = 'table') {
+  closeMobileNavMenu();
+  const modal = document.getElementById('registryModal');
+  if (!modal) return;
+  modal.style.display = 'flex';
+  document.body.classList.add('modal-open');
+  await ensureAnalyticsLoaded();
+  renderClusters();
+  renderAlertsAndMovers();
+  switchRegistryModalTab(tab);
+}
+
+function closeRegistryModal() {
+  const modal = document.getElementById('registryModal');
+  if (modal) modal.style.display = 'none';
+  document.body.classList.remove('modal-open');
+}
+
+function switchRegistryModalTab(tab = 'table') {
+  state.activeRegistryTab = tab;
+  document.querySelectorAll('.reg-tab-btn').forEach(b => {
+    b.classList.toggle('active', b.getAttribute('data-regtab') === tab);
+  });
+  const mapIds = {
+    table: 'regPanelTable',
+    clusters: 'regPanelClusters',
+    movers: 'regPanelMovers',
+    volume: 'regPanelVolume',
+    units: 'regPanelUnits',
+  };
+  Object.entries(mapIds).forEach(([k, id]) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.style.display = k === tab ? 'block' : 'none';
+      el.classList.toggle('active', k === tab);
+    }
+  });
+  if (tab === 'table') {
+    filterTable(() => {
+      updateRegistryTriggerSummary();
+      if (_mapModule) _mapModule.refreshMaharashtraMap();
+    });
+  } else if (tab === 'clusters') {
+    renderClusters();
+  } else if (tab === 'movers') {
+    renderAlertsAndMovers();
+  } else if (tab === 'volume') {
+    setTimeout(() => renderVolumeChart(), 30);
+  }
+}
+
+function clearRegistryFilters() {
+  ['macroBasinFilter', 'basinSelectFilter', 'districtSelectFilter', 'statusSelectFilter'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = 'ALL';
+  });
+  const q = document.getElementById('tableSearchInput');
+  if (q) q.value = '';
+  filterTable(() => {
+    updateRegistryTriggerSummary();
+    if (_mapModule) _mapModule.refreshMaharashtraMap();
   });
 }
 
@@ -200,8 +283,16 @@ function handleHashRouting() {
       openDamPage(slug, false);
       return;
     }
-  } else if (hash === '#/explore' || hash === '#maharashtraMapSection') {
-    openExplorePage(false);
+  } else if (hash === '#/explore') {
+    navigateToOverview(false);
+    openRegistryModal('table');
+    return;
+  } else if (hash === '#maharashtraMapSection') {
+    navigateToOverview(false);
+    setTimeout(() => {
+      document.getElementById('maharashtraMapSection')?.scrollIntoView({ behavior: 'smooth' });
+      getMapModule().then(m => m.initMaharashtraMap());
+    }, 80);
     return;
   } else if (hash === '#/about' || hash === '#/about-project') {
     openAboutPage('project', false);
@@ -215,33 +306,24 @@ function handleHashRouting() {
 
 function navigateToOverview(updateHash = true) {
   closeMobileNavMenu();
+  closeRegistryModal();
   if (updateHash) history.pushState(null, '', window.location.pathname + window.location.search);
   state.currentDamSlug = null;
   showOnlyView('overviewView');
   window.scrollTo({ top: 0, behavior: 'smooth' });
   if (document.getElementById('regionAggregateChart')) renderRegionAggregateChart(state.currentRegionTrendDays);
+  if (_mapModule) setTimeout(() => _mapModule.refreshMaharashtraMap(), 120);
 }
 
-async function openExplorePage(updateHash = true) {
-  closeMobileNavMenu();
-  if (updateHash) window.location.hash = '#/explore';
-  state.currentDamSlug = null;
-  showOnlyView('exploreView');
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-
-  await ensureAnalyticsLoaded();
-  renderClusters();
-  renderAlertsAndMovers();
-  renderVolumeChart();
-  filterTable();
-  const m = await getMapModule();
-  await m.initMaharashtraMap();
-  setTimeout(() => { if (m.refreshMapsForTheme) m.refreshMapsForTheme(); }, 60);
+async function openExplorePage(tab = 'table') {
+  navigateToOverview(false);
+  await openRegistryModal(tab);
 }
 
 function openDamPage(slug, updateHash = true) {
   const dam = getDamList().find(d => d.slug === slug);
   if (!dam) return;
+  closeRegistryModal();
 
   state.currentDamSlug = slug;
   if (updateHash) window.location.hash = `#/dam/${slug}`;
@@ -254,6 +336,7 @@ function openDamPage(slug, updateHash = true) {
 
 function openAboutPage(targetSection = 'project', updateHash = true) {
   closeMobileNavMenu();
+  closeRegistryModal();
   if (updateHash) window.location.hash = targetSection === 'developer' ? '#/about-us' : '#/about';
   state.currentDamSlug = null;
   showOnlyView('aboutView');
@@ -268,15 +351,15 @@ function openAboutPage(targetSection = 'project', updateHash = true) {
 async function filterByBreadcrumbDistrict() {
   if (!state.currentDamSlug) return;
   const dam = getDamList().find(d => d.slug === state.currentDamSlug);
-  await openExplorePage(true);
+  navigateToOverview(true);
   if (dam && dam.district) {
     const distSelect = document.getElementById('districtSelectFilter');
-    if (distSelect) {
-      distSelect.value = dam.district;
-      filterTable(() => { if (_mapModule) _mapModule.refreshMaharashtraMap(); });
-      const tableSection = document.querySelector('.table-panel');
-      if (tableSection) tableSection.scrollIntoView({ behavior: 'smooth' });
-    }
+    if (distSelect) distSelect.value = dam.district;
+    filterTable(() => {
+      updateRegistryTriggerSummary();
+      if (_mapModule) _mapModule.refreshMaharashtraMap();
+    });
+    await openRegistryModal('table');
   }
 }
 
@@ -331,6 +414,31 @@ function registerPWA() {
   }
 }
 
+function setupLazyMapObserver() {
+  const mapSec = document.getElementById('maharashtraMapSection');
+  if (!mapSec) return;
+  if ('IntersectionObserver' in window) {
+    const obs = new IntersectionObserver((entries) => {
+      if (entries.some(e => e.isIntersecting)) {
+        obs.disconnect();
+        getMapModule().then(m => m.initMaharashtraMap());
+      }
+    }, { rootMargin: '280px 0px' });
+    obs.observe(mapSec);
+  } else {
+    getMapModule().then(m => m.initMaharashtraMap());
+  }
+}
+
+function updateRegionCounts() {
+  const allDams = getDamList();
+  document.querySelectorAll('[data-region-count]').forEach(el => {
+    const reg = el.getAttribute('data-region-count');
+    const cnt = reg === 'ALL' ? allDams.length : allDams.filter(d => d.division === reg).length;
+    el.innerText = String(cnt);
+  });
+}
+
 async function initDashboard() {
   try {
     syncUnitButtonsUI();
@@ -340,6 +448,7 @@ async function initDashboard() {
     state.originalLatestSnapshot = JSON.parse(JSON.stringify(state.latestSnapshot));
 
     updateHeaderDateLabels();
+    updateRegionCounts();
 
     if (document.getElementById('totalRecordsBadge')) {
       document.getElementById('totalRecordsBadge').innerText = (state.latestSnapshot.total_dams || Object.keys(state.latestSnapshot.dams || {}).length).toLocaleString();
@@ -356,16 +465,15 @@ async function initDashboard() {
     populateDropdowns();
 
     const hash = window.location.hash || '';
+    selectRegionTab('ALL');
     if (hash.startsWith('#/dam/') || hash.startsWith('#/about') || hash === '#/explore' || hash === '#maharashtraMapSection') {
-      selectRegionTab('ALL');
       handleHashRouting();
-    } else {
-      selectRegionTab('ALL');
     }
 
     applyLanguageUI();
     renderCityWaterSection();
     registerPWA();
+    setupLazyMapObserver();
 
     await applyUrlQueryParams();
   } catch (err) {
@@ -417,13 +525,43 @@ function updateRegionTitles(regionName) {
     'ALL': 'महाराष्ट्रातील सर्व प्रमुख धरणे',
   };
 
+  const mapTitlesEn = {
+    'Pune': 'Pune Division Reservoir & Water Gradient Map',
+    'Kokan': 'Konkan & Mumbai Reservoir & Water Gradient Map',
+    'Nashik': 'Nashik Division Reservoir & Water Gradient Map',
+    'Chhatrapati Sambhajinagar': 'Marathwada Reservoir & Water Gradient Map',
+    'Amravati': 'Amravati Division Reservoir & Water Gradient Map',
+    'Nagpur': 'Nagpur Division Reservoir & Water Gradient Map',
+    'ALL': 'Maharashtra Reservoir & Water Gradient Map',
+  };
+  const mapTitlesMr = {
+    'Pune': 'पुणे विभाग धरणे व पाणीसाठा नकाशा',
+    'Kokan': 'कोकण व मुंबई धरणे व पाणीसाठा नकाशा',
+    'Nashik': 'नाशिक विभाग धरणे व पाणीसाठा नकाशा',
+    'Chhatrapati Sambhajinagar': 'मराठवाडा धरणे व पाणीसाठा नकाशा',
+    'Amravati': 'अमरावती विभाग धरणे व पाणीसाठा नकाशा',
+    'Nagpur': 'नागपूर विभाग धरणे व पाणीसाठा नकाशा',
+    'ALL': 'महाराष्ट्र धरणे व पाणीसाठा नकाशा (हिटमॅप)',
+  };
+
   const headlineMap = isMarathi() ? headlinesMr : headlinesEn;
   const gridMap = isMarathi() ? gridTitlesMr : gridTitlesEn;
+  const mapTitleMap = isMarathi() ? mapTitlesMr : mapTitlesEn;
 
   const hEl = document.getElementById('heroHeadlineQuestion');
   if (hEl) hEl.innerText = headlineMap[regionName] || headlineMap['ALL'];
   const gEl = document.getElementById('cardsGridTitle');
   if (gEl) gEl.innerText = gridMap[regionName] || gridMap['ALL'];
+  const mEl = document.getElementById('mhMapTitle');
+  if (mEl) mEl.innerText = mapTitleMap[regionName] || mapTitleMap['ALL'];
+
+  const activeBadge = document.getElementById('activeRegionBadge');
+  if (activeBadge) {
+    const cnt = getRegionDams(regionName).length;
+    activeBadge.innerText = isMarathi()
+      ? `${trDiv(regionName)} · ${cnt} धरणे`
+      : `${trDiv(regionName)} · ${cnt} dams`;
+  }
 }
 
 function selectRegionTab(regionName) {
@@ -443,12 +581,6 @@ function selectRegionTab(regionName) {
     if (!hasDist) distEl.value = 'ALL';
   }
 
-  const isAllMh = regionName === 'ALL';
-  const clustersSec = document.getElementById('clustersSection');
-  if (clustersSec) clustersSec.style.display = isAllMh ? '' : 'none';
-  const moversSec = document.getElementById('alertsMoversSection');
-  if (moversSec) moversSec.style.display = isAllMh ? '' : 'none';
-
   state.regionCompareDivsMode = false;
   const cmpDivBtn = document.getElementById('regionCompareDivsBtn');
   if (cmpDivBtn) cmpDivBtn.classList.remove('active');
@@ -456,8 +588,11 @@ function selectRegionTab(regionName) {
   updateHeroAnalytics(regionName);
   renderRegionAggregateChart(state.currentRegionTrendDays);
   renderDamCards(regionName);
-  renderVolumeChart();
-  filterTable();
+  renderCityWaterSection();
+  if (state.activeRegistryTab === 'volume' && document.getElementById('registryModal')?.style.display === 'flex') {
+    renderVolumeChart();
+  }
+  filterTable(updateRegistryTriggerSummary);
   if (_mapModule) _mapModule.refreshMaharashtraMap();
 }
 
@@ -539,50 +674,64 @@ function updateHeroAnalytics(regionName) {
   const mmdd = curBatchDate.length >= 10 ? curBatchDate.slice(5, 10) : '';
   const maxYear = Math.max(2026, curYear);
   const years = [];
-  for (let y = 2024; y <= maxYear; y++) years.push(y);
+  for (let y = 2023; y <= maxYear; y++) years.push(y);
 
   ['regionSeasonalOverlayBtn', 'dpSeasonalOverlayBtn'].forEach(id => {
     const btn = document.getElementById(id);
     if (btn) btn.innerText = isMarathi() ? `2022–${maxYear} तुलना` : `2022–${maxYear} Overlay`;
   });
 
+  const shortExactDate = (isoDate) => {
+    if (!isoDate || isoDate.length < 10) return isoDate || '—';
+    const [yy, mm, dd] = isoDate.split('-').map(Number);
+    const dObj = new Date(yy, mm - 1, dd);
+    return dObj.toLocaleDateString(isMarathi() ? 'mr-IN' : 'en-GB', { day: 'numeric', month: 'short' }) + ` '${String(yy).slice(-2)}`;
+  };
+
+  const fullExactDate = (isoDate) => formatDateDisplay(isoDate);
+
   const dateFormatted = formatDateDisplay(curBatchDate);
   const yoySub = document.getElementById('yoyCardSub');
   if (yoySub) {
+    const firstIso = mmdd ? `${years[0]}-${mmdd}` : String(years[0]);
     yoySub.innerText = isMarathi()
-      ? `समान दिनांकाची तुलना (${years[0]}–${years[years.length - 1]}, ${dateFormatted})`
-      : `Same-date comparison (${years[0]}–${years[years.length - 1]}, ${dateFormatted})`;
+      ? `अचूक समान दिनांक तुलना (${fullExactDate(firstIso)} – ${dateFormatted})`
+      : `Exact same-date comparison (${fullExactDate(firstIso)} – ${dateFormatted})`;
   }
 
-  const renderYoyDom = (yearValMap) => {
+  const renderYoyDom = (yearEntryMap) => {
     const barsEl = document.getElementById('yoyBarsContainer');
     const statsEl = document.getElementById('yoyBottomStats');
     if (barsEl) {
       barsEl.innerHTML = years.map(y => {
-        const val = yearValMap[y];
+        const entry = yearEntryMap[y];
+        const val = entry ? entry.pct : null;
+        const exactDateIso = entry?.date || (mmdd ? `${y}-${mmdd}` : String(y));
         const hasVal = val !== null && val !== undefined && !Number.isNaN(Number(val));
         const pctH = hasVal ? Math.min(100, Math.max(0, Number(val))) : 0;
         const cls = y === curYear ? 'bar-yoy-current' : 'bar-yoy-past';
+        const tip = hasVal ? `${fullExactDate(exactDateIso)}: ${Number(val).toFixed(1)}%` : `${fullExactDate(exactDateIso)}: N/A`;
         return `
           <div class="bar-column" style="opacity: ${hasVal ? '1' : '0.35'};">
             <div class="bar-track">
-              <div class="bar-fill ${cls}" style="height: ${pctH.toFixed(1)}%;" title="${y}: ${hasVal ? Number(val).toFixed(1) + '%' : 'N/A'}"></div>
+              <div class="bar-fill ${cls}" style="height: ${pctH.toFixed(1)}%;" title="${tip}"></div>
             </div>
-            <span class="bar-x-label">${y}</span>
+            <span class="bar-x-label">${shortExactDate(exactDateIso)}</span>
           </div>
         `;
       }).join('');
     }
     if (statsEl) {
       statsEl.innerHTML = years.map(y => {
-        const val = yearValMap[y];
+        const entry = yearEntryMap[y];
+        const val = entry ? entry.pct : null;
+        const exactDateIso = entry?.date || (mmdd ? `${y}-${mmdd}` : String(y));
         const hasVal = val !== null && val !== undefined && !Number.isNaN(Number(val));
         const isCur = y === curYear;
         const colorStyle = isCur ? 'style="color: var(--primary-blue);"' : 'style="color: var(--text-muted);"';
-        const lbl = isCur ? dateFormatted.toUpperCase() : String(y);
         return `
           <div class="yoy-stat-item">
-            <span class="yoy-label">${lbl}</span>
+            <span class="yoy-label">${fullExactDate(exactDateIso)}</span>
             <span class="yoy-num" ${colorStyle}>${hasVal ? Number(val).toFixed(1) + '%' : '—'}</span>
           </div>
         `;
@@ -590,23 +739,25 @@ function updateHeroAnalytics(regionName) {
     }
   };
 
-  const initialMap = { [curYear]: overallPct };
-  if (lastYearPct != null) initialMap[curYear - 1] = lastYearPct;
+  const initialMap = { [curYear]: { pct: overallPct, date: curBatchDate } };
+  if (lastYearPct != null && mmdd) initialMap[curYear - 1] = { pct: lastYearPct, date: `${curYear - 1}-${mmdd}` };
 
   const yoyFootnote = document.getElementById('yoyFootnoteText');
   if (yoyFootnote) {
     const scopeLabel = regionName === 'ALL' ? (isMarathi() ? 'संपूर्ण महाराष्ट्र' : 'all Maharashtra') : trDiv(regionName);
     yoyFootnote.innerText = isMarathi()
-      ? `${scopeLabel} मधील ${regionDams.length} प्रमुख धरणांचा क्षमतेनुसार साठा (${years[0]}–${years[years.length - 1]}).`
-      : `Capacity-weighted same-date storage (${years[0]}–${years[years.length - 1]}) across ${regionDams.length} major reservoirs in ${scopeLabel}.`;
+      ? `${scopeLabel} मधील ${regionDams.length} प्रमुख धरणांचा अचूक समान दिनांकाचा साठा (${years[0]}–${years[years.length - 1]}).`
+      : `Capacity-weighted exact-date storage (${years[0]}–${years[years.length - 1]}) across ${regionDams.length} major reservoirs in ${scopeLabel}.`;
   }
 
   const token = ++state.yoyRenderToken;
 
-  const applyYoYAndAdvisory = (yearValMap) => {
-    renderYoyDom(yearValMap);
+  const applyYoYAndAdvisory = (yearEntryMap) => {
+    renderYoyDom(yearEntryMap);
 
-    const prevPctVal = yearValMap[curYear - 1];
+    const prevEntry = yearEntryMap[curYear - 1];
+    const prevPctVal = prevEntry ? prevEntry.pct : null;
+    const prevDateLabel = prevEntry?.date ? fullExactDate(prevEntry.date) : String(curYear - 1);
     const hasPrev = prevPctVal !== null && prevPctVal !== undefined && !Number.isNaN(Number(prevPctVal));
     const prevPctNum = hasPrev ? Number(prevPctVal) : null;
     const prevRoundStr = hasPrev ? prevPctNum.toFixed(1) : null;
@@ -624,12 +775,12 @@ function updateHeroAnalytics(regionName) {
         heroYoyLine.style.display = 'block';
 
         if (isMarathi()) {
-          let cmpTxt = 'मागील वर्षाएवढाच';
-          if (Math.abs(diffPts) >= 0.1) cmpTxt = diffPts < 0 ? `मागील वर्षीपेक्षा ${absPtsStr} गुणांनी कमी` : `मागील वर्षीपेक्षा ${absPtsStr} गुणांनी जास्त`;
+          let cmpTxt = `${prevDateLabel} इतकाच`;
+          if (Math.abs(diffPts) >= 0.1) cmpTxt = diffPts < 0 ? `${prevDateLabel} पेक्षा ${absPtsStr} गुणांनी कमी` : `${prevDateLabel} पेक्षा ${absPtsStr} गुणांनी जास्त`;
           heroYoyLine.innerText = `${curRoundStr}% साठा (${status.label}) · ${cmpTxt}`;
         } else {
-          let cmpTxt = 'same as last year';
-          if (Math.abs(diffPts) >= 0.1) cmpTxt = diffPts < 0 ? `${absPtsStr} points lower than last year` : `${absPtsStr} points higher than last year`;
+          let cmpTxt = `same as ${prevDateLabel}`;
+          if (Math.abs(diffPts) >= 0.1) cmpTxt = diffPts < 0 ? `${absPtsStr} points lower than ${prevDateLabel}` : `${absPtsStr} points higher than ${prevDateLabel}`;
           heroYoyLine.innerText = `${curRoundStr}% full (${status.label}), ${cmpTxt}`;
         }
       } else {
@@ -651,7 +802,7 @@ function updateHeroAnalytics(regionName) {
         let yoyPart = '';
         if (hasPrev) {
           const dirWord = diffPts < -0.05 ? `${absPtsStr} गुणांनी कमी` : (diffPts > 0.05 ? `${absPtsStr} गुणांनी जास्त` : 'जवळपास समान');
-          yoyPart = ` — मागील वर्षीच्या <strong>${prevRoundStr}%</strong> पेक्षा <strong>${dirWord}</strong>.`;
+          yoyPart = ` — ${prevDateLabel} च्या <strong>${prevRoundStr}%</strong> पेक्षा <strong>${dirWord}</strong>.`;
         }
         advisoryMain.innerHTML = `${regionNamePretty} मधील धरणांमध्ये आज <strong>${curRoundStr}% उपयुक्त साठा</strong> (${status.label})${yoyPart}`;
       } else {
@@ -659,8 +810,8 @@ function updateHeroAnalytics(regionName) {
         if (hasPrev) {
           const dirWord = diffPts < -0.05 ? `${absPtsStr} points lower` : (diffPts > 0.05 ? `${absPtsStr} points higher` : 'about the same as');
           yoyPart = diffPts >= -0.05 && diffPts <= 0.05
-            ? `, ${dirWord} last year’s <strong>${prevRoundStr}%</strong>.`
-            : `, <strong>${dirWord}</strong> than last year’s <strong>${prevRoundStr}%</strong>.`;
+            ? `, ${dirWord} ${prevDateLabel}’s <strong>${prevRoundStr}%</strong>.`
+            : `, <strong>${dirWord}</strong> than ${prevDateLabel}’s <strong>${prevRoundStr}%</strong>.`;
         }
         advisoryMain.innerHTML = `${regionNamePretty}’s reservoirs are <strong>${curRoundStr}% full</strong> (${status.label})${yoyPart}`;
       }
@@ -668,12 +819,12 @@ function updateHeroAnalytics(regionName) {
     if (advisorySub) {
       let advice;
       if (isMarathi()) {
-        if (diffPts !== null && diffPts <= -10) advice = `सध्याचा साठा ५०% पेक्षा जास्त असला तरी मागील वर्षीपेक्षा ${absPtsStr} गुणांनी मोठी घट झाली आहे. पाण्याचा काटकसरीने वापर करा.`;
+        if (diffPts !== null && diffPts <= -10) advice = `सध्याचा साठा ५०% पेक्षा जास्त असला तरी ${prevDateLabel} पेक्षा ${absPtsStr} गुणांनी मोठी घट झाली आहे. पाण्याचा काटकसरीने वापर करा.`;
         else if (overallPct < 25) advice = 'क्षमता लक्षात घेता पाणीसाठा कमी आहे. स्थानिक प्रशासन व जलसंपदा विभागाच्या पाणीबचत सूचनांचे पालन करा.';
         else if (overallPct < 50) advice = 'पाणीसाठा मध्यम आहे. स्थानिक पाणीपुरवठा वेळापत्रक व सिंचन आवर्तनांवर लक्ष ठेवा.';
         else advice = 'प्रमुख धरणांमध्ये पाणीसाठा समाधानकारक आहे. पाण्याचा जबाबदारीने व काटकसरीने वापर करा.';
       } else {
-        if (diffPts !== null && diffPts <= -10) advice = `Storage is in the ${status.label.toLowerCase()} band, but sits ${absPtsStr} points below last year (${prevRoundStr}%). Plan water use conservatively.`;
+        if (diffPts !== null && diffPts <= -10) advice = `Storage is in the ${status.label.toLowerCase()} band, but sits ${absPtsStr} points below ${prevDateLabel} (${prevRoundStr}%). Plan water use conservatively.`;
         else if (overallPct < 25) advice = 'Storage levels are low compared with capacity. Follow water conservation guidance from local municipal and irrigation authorities.';
         else if (overallPct < 50) advice = 'Storage is moderate. Monitor local municipal water updates and seasonal irrigation rotations.';
         else advice = 'Storage levels are healthy across major reservoirs. Practice responsible water use.';
@@ -686,11 +837,11 @@ function updateHeroAnalytics(regionName) {
     const series = (rt && (rt[regionName] || rt.ALL)) || [];
     const resolved = {};
     years.forEach(y => {
-      if (y === curYear) resolved[y] = overallPct;
+      if (y === curYear) resolved[y] = { pct: overallPct, date: curBatchDate };
       else {
-        const found = findSameDateYearPct(series, y, mmdd);
+        const found = findSameDateYearEntry(series, y, mmdd);
         if (found !== null) resolved[y] = found;
-        else if (y === curYear - 1 && lastYearPct != null) resolved[y] = lastYearPct;
+        else if (y === curYear - 1 && lastYearPct != null) resolved[y] = { pct: lastYearPct, date: mmdd ? `${y}-${mmdd}` : String(y) };
       }
     });
     return resolved;
@@ -1089,15 +1240,22 @@ async function applyUrlQueryParams() {
     const jBtn = document.getElementById('regionJuneHistoryBtn');
     toggleRegionJuneHistory(jBtn);
   }
-  if (mapMode || macro || dist) {
-    await openExplorePage(false);
-    if (mapMode && ['pins', 'gradient', 'choropleth'].includes(mapMode)) {
-      const m = await getMapModule();
-      const btn = document.getElementById(mapMode === 'gradient' ? 'mapModeGradientBtn' : (mapMode === 'choropleth' ? 'mapModeChoroplethBtn' : 'mapModePinsBtn'));
-      await m.setMaharashtraMapMode(mapMode, btn);
-    }
-    filterTable();
-    if (_mapModule) _mapModule.refreshMaharashtraMap();
+  if (mapMode && ['pins', 'gradient', 'choropleth'].includes(mapMode)) {
+    const m = await getMapModule();
+    await m.initMaharashtraMap();
+    const btn = document.getElementById(mapMode === 'gradient' ? 'mapModeGradientBtn' : (mapMode === 'choropleth' ? 'mapModeChoroplethBtn' : 'mapModePinsBtn'));
+    await m.setMaharashtraMapMode(mapMode, btn);
+    document.getElementById('maharashtraMapSection')?.scrollIntoView({ behavior: 'smooth' });
+  }
+  if (macro || dist) {
+    filterTable(() => {
+      updateRegistryTriggerSummary();
+      if (_mapModule) _mapModule.refreshMaharashtraMap();
+    });
+    await openRegistryModal('table');
+  }
+  if (params.get('registry') === '1') {
+    await openRegistryModal(params.get('regtab') || 'table');
   }
   if (cmp) {
     state.compareSlugs = cmp.split(',').map(s => s.trim()).filter(Boolean).slice(0, 4);
@@ -1143,6 +1301,10 @@ Object.assign(window, {
   retryMapRender,
   navigateToOverview,
   openExplorePage,
+  openRegistryModal,
+  closeRegistryModal,
+  switchRegistryModalTab,
+  clearRegistryFilters,
   openDamPage,
   openAboutPage,
   filterByBreadcrumbDistrict,
@@ -1158,7 +1320,10 @@ Object.assign(window, {
   copyCityShareText,
   setCardsSort,
   setCardsViewMode,
-  filterTable: () => filterTable(() => { if (_mapModule) _mapModule.refreshMaharashtraMap(); }),
+  filterTable: () => filterTable(() => {
+    updateRegistryTriggerSummary();
+    if (_mapModule) _mapModule.refreshMaharashtraMap();
+  }),
   changePage,
   exportTableToCSV,
   exportTableToJSON,
@@ -1179,7 +1344,7 @@ Object.assign(window, {
   closeDataApiModal,
   openClusterComparison,
   setMoversWindow,
-  applyThresholdQuickFilter: (mode) => openExplorePage(true).then(() => applyThresholdQuickFilter(mode)),
+  applyThresholdQuickFilter: (mode) => openRegistryModal('table').then(() => { applyThresholdQuickFilter(mode); updateRegistryTriggerSummary(); }),
   onDateSyncSelected,
   resetDateSync,
   copyShareableDashboardUrl: () => { closeMobileNavMenu(); copyShareableDashboardUrl(); },
@@ -1205,7 +1370,12 @@ document.addEventListener('keydown', (e) => {
     else openQuickSearchModal();
     return;
   }
-  if (e.key === 'Escape') closeQuickSearchModal();
+  if (e.key === 'Escape') {
+    closeQuickSearchModal();
+    closeRegistryModal();
+    closeCompareModal();
+    closeDataApiModal();
+  }
 });
 
 document.addEventListener('DOMContentLoaded', () => {

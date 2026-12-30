@@ -199,7 +199,6 @@ export function applyThresholdQuickFilter(mode) {
   state.filteredRecords.sort((a, b) => mode === 'spill' ? b.pct - a.pct : a.pct - b.pct);
   state.currentPage = 1;
   renderTable();
-  document.querySelector('.table-panel')?.scrollIntoView({ behavior: 'smooth' });
 }
 
 export function exportTableToCSV() {

@@ -52,13 +52,21 @@ export const state = {
   activeMoversWindow: '24h',
   currentCardsSortBy: 'storage',
   currentCardsSortDir: 'desc',
-  currentCardsViewMode: 'minimum',
+  currentCardsViewMode: 'collapsed',
   CARDS_MINIMUM_LIMIT: 12,
   activeUnit: (typeof localStorage !== 'undefined' && ['TMC', 'MCM', 'ML'].includes(localStorage.getItem('dam_unit')))
     ? localStorage.getItem('dam_unit')
     : 'TMC',
   highlightedCompareIdx: null,
   selectedCityId: (typeof localStorage !== 'undefined' && localStorage.getItem('selected_city_id')) || 'pune',
+  selectedDistrictByDiv: (() => {
+    try {
+      return typeof localStorage !== 'undefined' ? JSON.parse(localStorage.getItem('selected_district_by_div') || '{}') : {};
+    } catch (e) {
+      return {};
+    }
+  })(),
+  activeRegistryTab: 'table',
   regionJuneHistoryMode: false,
   damJuneHistoryMode: false,
 };

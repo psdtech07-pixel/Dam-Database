@@ -1,12 +1,13 @@
 /**
- * "My City's Water" Selector & Bilingual WhatsApp Share Card Module
+ * "My City's Water" (All Maharashtra) / "My District's Water" (Per Division)
+ * + Dedicated Bilingual WhatsApp Share Card Module
  */
 
 import {
-  state, escapeHtml, getStatusDetails, formatDateDisplay,
+  state, escapeHtml, getRegionDams, getStatusDetails, formatDateDisplay,
   formatVolumeNumber, formatVolumeAlts
 } from './state.js';
-import { isMarathi, tr, getDisplayDamName } from './i18n.js';
+import { isMarathi, tr, trDiv, trDist, getDisplayDamName } from './i18n.js';
 
 export const CITY_SUPPLY_PRESETS = [
   { id: 'pune', name_en: 'Pune', name_mr: 'पुणे', slugs: ['khadakwasla', 'panshet', 'varasgaon', 'temghar'] },
@@ -26,6 +27,10 @@ export const CITY_SUPPLY_PRESETS = [
   { id: 'akola', name_en: 'Akola', name_mr: 'अकोला', slugs: ['katepurna'] },
 ];
 
+function isDivisionMode() {
+  return Boolean(state.currentActiveRegion && state.currentActiveRegion !== 'ALL');
+}
+
 export function getSavedCityId() {
   if (typeof window !== 'undefined') {
     const q = new URLSearchParams(window.location.search).get('city');
@@ -38,10 +43,39 @@ export function getSavedCityId() {
   return 'pune';
 }
 
-export function setSelectedCity(cityId) {
-  const valid = CITY_SUPPLY_PRESETS.some(c => c.id === cityId) ? cityId : 'pune';
-  state.selectedCityId = valid;
-  if (typeof localStorage !== 'undefined') localStorage.setItem('selected_city_id', valid);
+export function getDivisionDistricts(regionName) {
+  const dams = getRegionDams(regionName);
+  const byDist = new Map();
+  dams.forEach(d => {
+    if (!d.district) return;
+    if (!byDist.has(d.district)) byDist.set(d.district, []);
+    byDist.get(d.district).push(d);
+  });
+  return Array.from(byDist.keys()).sort((a, b) => a.localeCompare(b));
+}
+
+function getActiveDistrictForDivision(regionName) {
+  const districts = getDivisionDistricts(regionName);
+  if (!districts.length) return '';
+  const saved = state.selectedDistrictByDiv?.[regionName];
+  if (saved && districts.includes(saved)) return saved;
+  // Prefer district matching division name if present (e.g. Pune, Nashik, Nagpur, Amravati)
+  if (districts.includes(regionName)) return regionName;
+  return districts[0];
+}
+
+export function setSelectedCity(value) {
+  if (isDivisionMode()) {
+    const div = state.currentActiveRegion;
+    state.selectedDistrictByDiv = { ...(state.selectedDistrictByDiv || {}), [div]: value };
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('selected_district_by_div', JSON.stringify(state.selectedDistrictByDiv));
+    }
+  } else {
+    const valid = CITY_SUPPLY_PRESETS.some(c => c.id === value) ? value : 'pune';
+    state.selectedCityId = valid;
+    if (typeof localStorage !== 'undefined') localStorage.setItem('selected_city_id', valid);
+  }
   renderCityWaterSection();
 }
 
@@ -50,9 +84,35 @@ export function getCityDisplayName(city) {
 }
 
 export function computeCityWaterSummary(cityId = state.selectedCityId || getSavedCityId()) {
-  const city = CITY_SUPPLY_PRESETS.find(c => c.id === cityId) || CITY_SUPPLY_PRESETS[0];
-  const damMap = state.latestSnapshot?.dams || {};
-  const dams = city.slugs.map(s => damMap[s]).filter(Boolean);
+  const divMode = isDivisionMode();
+  let labelEn = '';
+  let labelMr = '';
+  let queryKey = '';
+  let dams = [];
+  let scopeSubtitle = '';
+
+  if (divMode) {
+    const div = state.currentActiveRegion;
+    const dist = getActiveDistrictForDivision(div);
+    labelEn = `${dist} District`;
+    labelMr = `${trDist(dist)} जिल्हा`;
+    queryKey = `region=${encodeURIComponent(div)}&district=${encodeURIComponent(dist)}`;
+    dams = getRegionDams(div).filter(d => d.district === dist)
+      .sort((a, b) => (Number(b.design_live_mcm) || 0) - (Number(a.design_live_mcm) || 0));
+    scopeSubtitle = isMarathi()
+      ? `${trDiv(div)} · ${dams.length} प्रमुख धरणे`
+      : `${trDiv(div)} · ${dams.length} monitored reservoir${dams.length === 1 ? '' : 's'}`;
+  } else {
+    const city = CITY_SUPPLY_PRESETS.find(c => c.id === cityId) || CITY_SUPPLY_PRESETS[0];
+    const damMap = state.latestSnapshot?.dams || {};
+    labelEn = city.name_en;
+    labelMr = city.name_mr;
+    queryKey = `city=${encodeURIComponent(city.id)}`;
+    dams = city.slugs.map(s => damMap[s]).filter(Boolean);
+    scopeSubtitle = isMarathi()
+      ? `${dams.length} पाणीपुरवठा धरणे`
+      : `${dams.length} supply reservoir${dams.length === 1 ? '' : 's'}`;
+  }
 
   let liveMCM = 0;
   let designMCM = 0;
@@ -77,18 +137,30 @@ export function computeCityWaterSummary(cityId = state.selectedCityId || getSave
   const reportIso = state.latestSnapshot?.batch_date || '';
   const reportDate = formatDateDisplay(reportIso);
 
-  return { city, dams, liveMCM, designMCM, pct, lastYearPct, diffPoints, status, reportDate };
+  return {
+    divMode,
+    displayName: isMarathi() ? labelMr : labelEn,
+    scopeSubtitle,
+    queryKey,
+    dams,
+    liveMCM,
+    designMCM,
+    pct,
+    lastYearPct,
+    diffPoints,
+    status,
+    reportDate,
+  };
 }
 
 export function buildCityWhatsAppShareText(summary) {
-  const cityName = getCityDisplayName(summary.city);
   const pctStr = `${summary.pct.toFixed(1)}%`;
   const ptsWord = tr('pointsWord');
   const damNames = summary.dams.map(d => getDisplayDamName(d)).join(', ');
   const storedStr = formatVolumeNumber(summary.liveMCM);
   const capStr = formatVolumeNumber(summary.designMCM);
   const shareUrl = typeof window !== 'undefined'
-    ? `${window.location.origin}${window.location.pathname}?city=${summary.city.id}`
+    ? `${window.location.origin}${window.location.pathname}?${summary.queryKey}`
     : '';
 
   let changeLine;
@@ -104,23 +176,24 @@ export function buildCityWhatsAppShareText(summary) {
   }
 
   if (isMarathi()) {
+    const prefix = summary.divMode ? 'माझ्या जिल्ह्याचा पाणीसाठा' : 'माझ्या शहराचा पाणीसाठा';
     return [
-      `माझ्या शहराचा पाणीसाठा — ${cityName}`,
+      `${prefix} — ${summary.displayName}`,
       `• एकत्रित साठा: ${pctStr} (${summary.status.label})`,
       `• मागील वर्षीशी तुलना: ${changeLine}`,
       `• उपलब्ध पाणी: ${storedStr} (क्षमता: ${capStr})`,
-      `• मुख्य धरणे: ${damNames}`,
+      `• प्रमुख धरणे: ${damNames}`,
       `• अहवाल दिनांक: ${summary.reportDate}`,
       shareUrl ? `थेट डॅशबोर्ड: ${shareUrl}` : ''
     ].filter(Boolean).join('\n');
   }
 
   return [
-    `${cityName} Water Storage Update`,
+    `${summary.displayName} Water Storage Update`,
     `• Combined Storage: ${pctStr} full (${summary.status.label})`,
     `• Year-on-Year Change: ${changeLine}`,
     `• Stored Water: ${storedStr} (Capacity: ${capStr})`,
-    `• Supply Dams: ${damNames}`,
+    `• Reservoirs: ${damNames}`,
     `• Report Date: ${summary.reportDate}`,
     shareUrl ? `Live Dashboard: ${shareUrl}` : ''
   ].filter(Boolean).join('\n');
@@ -128,13 +201,34 @@ export function buildCityWhatsAppShareText(summary) {
 
 export function populateCityWaterSelect() {
   const sel = document.getElementById('myCitySelect');
+  const titleEl = document.getElementById('myCityHeading');
+  const subEl = document.getElementById('myCitySubtext');
+  const lblEl = document.getElementById('myCitySelectLabel');
+
+  const divMode = isDivisionMode();
+  if (titleEl) titleEl.innerText = tr(divMode ? 'myDistrictTitle' : 'myCityTitle');
+  if (subEl) subEl.innerText = tr(divMode ? 'myDistrictSub' : 'myCitySub');
+  if (lblEl) lblEl.innerText = tr(divMode ? 'myDistrictSelectLabel' : 'myCitySelectLabel');
+
   if (!sel) return;
-  const currentId = state.selectedCityId || getSavedCityId();
-  state.selectedCityId = currentId;
-  sel.innerHTML = CITY_SUPPLY_PRESETS.map(c =>
-    `<option value="${c.id}" ${c.id === currentId ? 'selected' : ''}>${escapeHtml(getCityDisplayName(c))}</option>`
-  ).join('');
-  sel.value = currentId;
+  if (divMode) {
+    const div = state.currentActiveRegion;
+    const districts = getDivisionDistricts(div);
+    const activeDist = getActiveDistrictForDivision(div);
+    sel.innerHTML = districts.map(dist => {
+      const cnt = getRegionDams(div).filter(d => d.district === dist).length;
+      const dLabel = `${trDist(dist)} (${cnt})`;
+      return `<option value="${escapeHtml(dist)}" ${dist === activeDist ? 'selected' : ''}>${escapeHtml(dLabel)}</option>`;
+    }).join('');
+    sel.value = activeDist;
+  } else {
+    const currentId = state.selectedCityId || getSavedCityId();
+    state.selectedCityId = currentId;
+    sel.innerHTML = CITY_SUPPLY_PRESETS.map(c =>
+      `<option value="${c.id}" ${c.id === currentId ? 'selected' : ''}>${escapeHtml(getCityDisplayName(c))}</option>`
+    ).join('');
+    sel.value = currentId;
+  }
 }
 
 export function renderCityWaterSection() {
@@ -145,8 +239,7 @@ export function renderCityWaterSection() {
   if (!bodyEl || !state.latestSnapshot) return;
 
   const summary = computeCityWaterSummary(state.selectedCityId);
-  const { city, dams, liveMCM, designMCM, pct, diffPoints, status, reportDate } = summary;
-  const cityName = getCityDisplayName(city);
+  const { displayName, scopeSubtitle, dams, liveMCM, designMCM, pct, diffPoints, status, reportDate } = summary;
   const ptsWord = tr('pointsWord');
 
   let yoyLine;
@@ -171,8 +264,8 @@ export function renderCityWaterSection() {
   bodyEl.innerHTML = `
     <div class="city-metric-head">
       <div>
-        <h3 class="city-card-title">${escapeHtml(cityName)}</h3>
-        <span class="city-report-date">${isMarathi() ? 'अहवाल दिनांक:' : 'Report date:'} ${escapeHtml(reportDate)}</span>
+        <h3 class="city-card-title">${escapeHtml(displayName)}</h3>
+        <span class="city-report-date">${escapeHtml(scopeSubtitle)} · ${isMarathi() ? 'दिनांक:' : 'Report:'} ${escapeHtml(reportDate)}</span>
       </div>
       <div class="city-pct-wrap">
         <span class="city-big-pct" style="color:${status.color};">${pct.toFixed(1)}%</span>
@@ -187,17 +280,13 @@ export function renderCityWaterSection() {
       <span><strong>${escapeHtml(formatVolumeNumber(liveMCM))}</strong> / ${escapeHtml(formatVolumeNumber(designMCM))}</span>
       <span class="city-vol-alts">${escapeHtml(formatVolumeAlts(liveMCM))}</span>
     </div>
-    <div class="city-dams-label">${isMarathi() ? 'पुरवठा धरणे:' : 'Combined supply dams:'}</div>
+    <div class="city-dams-label">${isMarathi() ? 'समाविष्ट धरणे:' : 'Included reservoirs:'}</div>
     <div class="cluster-members">${chipsHtml}</div>
   `;
 
   const msg = buildCityWhatsAppShareText(summary);
-  if (sharePreviewEl) {
-    sharePreviewEl.innerText = msg;
-  }
-  if (waLinkEl) {
-    waLinkEl.href = `https://wa.me/?text=${encodeURIComponent(msg)}`;
-  }
+  if (sharePreviewEl) sharePreviewEl.innerText = msg;
+  if (waLinkEl) waLinkEl.href = `https://wa.me/?text=${encodeURIComponent(msg)}`;
 }
 
 export function copyCityShareText() {

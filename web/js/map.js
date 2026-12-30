@@ -258,6 +258,7 @@ export async function refreshMaharashtraMap() {
           if (sel && Array.from(sel.options).some(o => o.value === dname)) {
             sel.value = dname;
             if (typeof window.filterTable === 'function') window.filterTable();
+            if (typeof window.openRegistryModal === 'function') window.openRegistryModal('table');
             refreshMaharashtraMap();
           }
         });

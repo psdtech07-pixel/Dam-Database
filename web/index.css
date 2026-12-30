@@ -1258,6 +1258,8 @@ body {
 .search-input-wrap svg {
   position: absolute;
   left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
   color: var(--text-faint);
   pointer-events: none;
 }
@@ -4257,39 +4259,264 @@ body, p, li { font-size: 1rem; }
   box-shadow: none;
 }
 
-/* Desktop vs Phone Home Layout Grid (#12 & #13) */
+/* ============================================================================
+   V21 DASHBOARD ORDER (1 -> 12), INDEPENDENT HEADER ACTIONS, DARK DEFAULT,
+   IMPROVED REGION SELECTOR, REGISTRY POPUP MODAL & REFINED UI/UX
+   ============================================================================ */
+
+body.modal-open {
+  overflow: hidden;
+}
+
+/* 1. Header: Search + Theme Toggle ALWAYS visible independently of Menu */
+.navbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  padding: 14px 20px;
+}
+
+.brand {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.brand-title {
+  white-space: nowrap;
+}
+
+.header-always-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  order: 2;
+}
+
+.nav-controls {
+  order: 3;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.mobile-menu-btn {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 9999px;
+  background-color: var(--bg-surface-subtle);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-main);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.mobile-menu-btn:hover {
+  border-color: var(--primary-blue);
+  background-color: var(--bg-surface-hover);
+}
+
+@media (max-width: 768px) {
+  .brand-title {
+    white-space: normal;
+  }
+  .mobile-menu-btn {
+    display: inline-flex;
+    min-width: 44px;
+    padding: 8px 10px;
+    justify-content: center;
+  }
+  .nav-controls {
+    display: none;
+    width: 100%;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-subtle);
+    justify-content: flex-start;
+  }
+  .nav-controls.mobile-open {
+    display: flex;
+  }
+  .nav-search-label,
+  .nav-search-kbd,
+  .mobile-menu-label {
+    display: none;
+  }
+  .nav-search-btn {
+    min-width: 44px;
+    padding: 8px 10px;
+    justify-content: center;
+  }
+  .brand {
+    flex: 1 1 auto;
+  }
+}
+
+/* 2. Improved Region Selector Card */
+.region-selector-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 16px 20px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.region-selector-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.region-selector-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.region-eyebrow {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.region-active-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  background-color: var(--primary-blue-bg);
+  color: var(--primary-blue);
+  border: 1px solid var(--border-strong);
+}
+
+[data-theme="dark"] .region-active-pill {
+  border-color: rgba(56, 189, 248, 0.35);
+}
+
+.region-nav {
+  margin-bottom: 0;
+  display: block;
+}
+
+.region-tabs-scroll {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 0;
+}
+
+.region-tab {
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  background-color: var(--bg-surface-subtle);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-main);
+  box-shadow: none;
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+.region-tab:hover {
+  border-color: var(--primary-blue);
+  background-color: var(--bg-surface-hover);
+}
+
+.region-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  padding: 1px 7px;
+  border-radius: 9999px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  background-color: rgba(148, 163, 184, 0.18);
+  color: var(--text-muted);
+}
+
+.region-tab.active .region-count-badge {
+  background-color: rgba(255, 255, 255, 0.22);
+  color: inherit;
+}
+
+[data-theme="dark"] .region-tab.active .region-count-badge {
+  background-color: rgba(15, 23, 42, 0.22);
+  color: #0f172a;
+}
+
+.home-region-select-group {
+  display: none;
+  width: 100%;
+}
+
+.home-region-select-group .region-dropdown-select {
+  width: 100%;
+}
+
+/* Main Dashboard Order (1 -> 12) */
 .home-layout {
   display: grid;
-  grid-template-columns: minmax(340px, 0.92fr) minmax(0, 1.38fr);
-  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
   align-items: start;
 }
 
 #homeTopControls { grid-column: 1 / -1; grid-row: 1; }
-#homeHeroPctSection { grid-column: 1; grid-row: 2; margin-bottom: 0; }
-#regionTrendSection { grid-column: 2; grid-row: 2; margin-bottom: 0; }
-#homeSearchBarSection { grid-column: 1 / -1; grid-row: 3; }
-#reservoirsGridSection { grid-column: 1 / -1; grid-row: 4; margin-bottom: 0; }
-#yoyCompareSection { grid-column: 1; grid-row: 5; margin-bottom: 0; }
-#advisorySection { grid-column: 2; grid-row: 5; margin-bottom: 0; }
-#homeExploreBanner { grid-column: 1 / -1; grid-row: 6; margin-bottom: var(--space-3); }
-#cityWaterSection { grid-column: 1 / -1; grid-row: 7; margin-bottom: var(--space-3); }
+#homeHeadlineRow { grid-column: 1 / -1; grid-row: 2; margin-bottom: -4px; }
+#homeHeroPctSection { grid-column: 1; grid-row: 3; margin-bottom: 0; }
+#yoyCompareSection { grid-column: 2; grid-row: 3; margin-bottom: 0; }
+#maharashtraMapSection { grid-column: 1 / -1; grid-row: 4; margin-bottom: 0; }
+#regionTrendSection { grid-column: 1 / -1; grid-row: 5; margin-bottom: 0; }
+#registryTriggerSection { grid-column: 1 / -1; grid-row: 6; margin-bottom: 0; }
+#cityWaterSection { grid-column: 1 / -1; grid-row: 7; margin-bottom: 0; }
+#whatsappShareSection { grid-column: 1 / -1; grid-row: 8; margin-bottom: 0; }
+#reservoirsGridSection { grid-column: 1 / -1; grid-row: 9; margin-bottom: 0; }
+#advisorySection { grid-column: 1 / -1; grid-row: 10; margin-bottom: 12px; }
+
+#homeHeroPctSection .hero-card,
+#yoyCompareSection .hero-card {
+  height: 100%;
+}
 
 @media (max-width: 1023px) {
   .home-layout {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: 16px;
   }
-  #homeTopControls { order: 1; }
-  #homeHeroPctSection { order: 2; width: 100%; }
-  #yoyCompareSection { order: 3; width: 100%; }
-  #homeSearchBarSection { order: 4; width: 100%; }
-  #reservoirsGridSection { order: 5; width: 100%; }
+  #homeTopControls { order: 1; width: 100%; }
+  #homeHeadlineRow { order: 2; width: 100%; margin-bottom: 0; }
+  #homeHeroPctSection { order: 3; width: 100%; }
+  #yoyCompareSection { order: 4; width: 100%; }
+  #maharashtraMapSection { order: 5; width: 100%; }
   #regionTrendSection { order: 6; width: 100%; }
-  #homeExploreBanner { order: 7; width: 100%; }
+  #registryTriggerSection { order: 7; width: 100%; }
   #cityWaterSection { order: 8; width: 100%; }
-  #advisorySection { order: 9; width: 100%; }
+  #whatsappShareSection { order: 9; width: 100%; }
+  #reservoirsGridSection { order: 10; width: 100%; }
+  #advisorySection { order: 11; width: 100%; }
 
   .home-region-select-group {
     display: flex;
@@ -4297,8 +4524,302 @@ body, p, li { font-size: 1rem; }
   .home-update-chip {
     display: inline-flex;
   }
-  .region-nav {
+  .region-selector-card .region-nav {
     display: none;
+  }
+}
+
+/* 4. Exact-Date YoY Bars (accommodates 2023-2026+ cleanly) */
+.bars-container {
+  gap: 14px;
+  padding: 0 12px 0 38px;
+}
+
+.bar-x-label {
+  font-size: 0.8125rem;
+}
+
+.yoy-bottom-stats {
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 10px;
+}
+
+/* 7. Filters & Full Registry Trigger Bar + Modal Popup */
+.registry-trigger-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 20px 24px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.registry-trigger-info {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.registry-trigger-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.registry-modal-backdrop {
+  padding: 16px;
+  align-items: center;
+  justify-content: center;
+  z-index: 1200;
+}
+
+.registry-modal-dialog {
+  width: min(1320px, 96vw);
+  max-height: 92vh;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.registry-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  flex-shrink: 0;
+}
+
+.registry-modal-header h3 {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--text-main);
+  margin: 0;
+}
+
+.registry-modal-header p {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  margin: 2px 0 0 0;
+}
+
+.btn-registry-close {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface-subtle);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.btn-registry-close:hover {
+  background-color: var(--accent-red-bg);
+  color: var(--accent-red-text);
+  border-color: var(--accent-red);
+}
+
+.registry-modal-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 8px;
+  padding: 12px 24px;
+  background-color: var(--bg-page);
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.registry-modal-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.reg-tab-btn {
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.reg-tab-btn:hover {
+  color: var(--text-main);
+  border-color: var(--primary-blue);
+}
+
+.reg-tab-btn.active {
+  background-color: var(--primary-blue);
+  color: #ffffff;
+  border-color: var(--primary-blue);
+}
+
+[data-theme="dark"] .reg-tab-btn.active {
+  background-color: #38bdf8;
+  color: #0f172a;
+  border-color: #38bdf8;
+}
+
+.registry-modal-body {
+  padding: 20px 24px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.registry-modal-body .filter-panel {
+  margin-bottom: 16px;
+  padding: 16px;
+  background-color: var(--bg-page);
+}
+
+.registry-modal-body .filter-row {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.registry-modal-body .filter-col.search-col {
+  grid-column: 1 / -1;
+}
+
+.registry-modal-body .search-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.registry-modal-body .search-input-wrap .btn-ghost {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.registry-modal-body .data-table th,
+.registry-modal-body .data-table td {
+  padding: 8px 8px;
+  font-size: 0.8rem;
+}
+
+.registry-modal-body .data-table th {
+  white-space: normal;
+  line-height: 1.25;
+}
+
+.registry-modal-body .data-table td:nth-child(3),
+.registry-modal-body .data-table td:nth-child(4),
+.registry-modal-body .data-table td:nth-child(5) {
+  white-space: normal;
+  line-height: 1.25;
+  max-width: 140px;
+}
+
+.registry-modal-body .data-table td:nth-child(1) {
+  white-space: normal;
+  min-width: 155px;
+  max-width: 220px;
+}
+
+.registry-modal-body .data-table .btn-compare-row,
+.registry-modal-body .data-table .btn-action-link {
+  padding: 5px 8px;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+/* 9. Standalone WhatsApp Share Card top row */
+.wa-card-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.wa-share-card .wa-share-preview {
+  margin-bottom: 0;
+}
+
+@media (max-width: 900px) {
+  .registry-modal-body .filter-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .registry-modal-tabs {
+    flex-wrap: nowrap;
+    padding: 8px 12px;
+  }
+  .registry-modal-body .filter-row {
+    grid-template-columns: 1fr;
+  }
+  .registry-modal-body .search-input-wrap {
+    flex-wrap: wrap;
+  }
+  .registry-modal-body .search-input-wrap svg {
+    top: 22px;
+    transform: translateY(-50%);
+  }
+  .registry-modal-body .search-input-wrap .filter-input {
+    width: 100%;
+    flex: 1 1 100%;
+    padding-left: 34px;
+  }
+  .registry-modal-body .search-input-wrap .btn-ghost {
+    width: 100%;
+    justify-content: center;
+  }
+  .registry-trigger-card {
+    padding: 16px;
+  }
+  .registry-modal-backdrop {
+    padding: 8px;
+  }
+  .registry-modal-dialog {
+    width: 98vw;
+    max-height: 94vh;
+  }
+  .registry-modal-header {
+    padding: 12px 16px;
+  }
+  .registry-modal-body {
+    padding: 12px;
+  }
+  .yoy-bottom-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .bars-container {
+    gap: 8px;
+    padding: 0 4px 0 32px;
+  }
+  .bar-x-label {
+    font-size: 0.72rem;
   }
 }
 

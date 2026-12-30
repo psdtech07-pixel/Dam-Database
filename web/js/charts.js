@@ -33,7 +33,7 @@ export function hasActiveCharts() {
   return Boolean(regionAggregateChartInstance || volumeChartInstance || damDetailChartInstance);
 }
 
-export function findSameDateYearPct(series, targetYear, mmdd) {
+export function findSameDateYearEntry(series, targetYear, mmdd) {
   if (!Array.isArray(series) || !series.length || !mmdd) return null;
   const byDate = {};
   series.forEach(p => { if (p && p.d) byDate[p.d] = p.p; });
@@ -44,9 +44,16 @@ export function findSameDateYearPct(series, targetYear, mmdd) {
   for (const off of [0, -1, 1, -2, 2, -3, 3]) {
     const dt = new Date(Date.UTC(targetYear, mm - 1, dd + off));
     const iso = dt.toISOString().slice(0, 10);
-    if (byDate[iso] !== undefined && byDate[iso] !== null) return Number(byDate[iso]);
+    if (byDate[iso] !== undefined && byDate[iso] !== null) {
+      return { pct: Number(byDate[iso]), date: iso, exact: off === 0 };
+    }
   }
   return null;
+}
+
+export function findSameDateYearPct(series, targetYear, mmdd) {
+  const entry = findSameDateYearEntry(series, targetYear, mmdd);
+  return entry ? entry.pct : null;
 }
 
 export function buildSeasonalDatasetsFromSeries(points) {
