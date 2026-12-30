@@ -6,10 +6,8 @@
   <title>Maharashtra Dam Water Storage | Live Reservoir Analytics & Historical Levels</title>
   <meta name="description" content="Live and historical water storage monitoring dashboard for Maharashtra dams and reservoirs including Khadakwasla, Panshet, Varasgaon, Temghar, Pavana, Mulshi, Koyna, Ujjani, and Jayakwadi. Daily reports sourced from Maharashtra WRD.">
   
-  <!-- Modern Clean Typography: Inter & Plus Jakarta Sans -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Newsreader:ital,wght@0,600;1,600&display=swap" rel="stylesheet">
+  <!-- Locally Hosted Noto Sans & Noto Sans Devanagari Typography -->
+  <link rel="stylesheet" href="vendor/fonts/noto.css?v=20.0">
 
   <!-- Favicon & Touch Icons -->
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -18,16 +16,24 @@
   <link rel="manifest" href="manifest.json">
   <link rel="alternate" type="application/rss+xml" title="Maharashtra Dam Storage Alerts" href="data/feed.xml">
 
-  <!-- Leaflet 1.9.4 CSS & JS with Verified SRI -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+  <!-- Pre-paint theme initialization to prevent light/dark flash -->
+  <script>
+    (function(){
+      var t = new URLSearchParams(location.search).get('theme');
+      if (t !== 'dark' && t !== 'light') {
+        t = localStorage.getItem('theme') || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      }
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
 
-  <!-- Chart.js -->
-  <!-- Pinned Chart.js CDN with Subresource Integrity (SRI) -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" integrity="sha384-Sse/HDqcypGpyTDpvZOJNnG0TT3feGQUkF9H+mnRvic+LjR+K1NhTt8f51KIQ3v3" crossorigin="anonymous"></script>
+  <!-- Locally Hosted Leaflet 1.9.4 CSS & JS + Chart.js 4.4.6 -->
+  <link rel="stylesheet" href="vendor/leaflet.css?v=20.0">
+  <script src="vendor/leaflet.js?v=20.0"></script>
+  <script src="vendor/chart.umd.min.js?v=20.0"></script>
 
-  <!-- Clean Civic Stylesheet (mumbailakewaterlevel.in Style + Dark Mode) -->
-  <link rel="stylesheet" href="index.css?v=16.0">
+  <!-- Clean Civic Stylesheet -->
+  <link rel="stylesheet" href="index.css?v=20.0">
 </head>
 <body>
   <div class="site-wrapper">
@@ -39,12 +45,17 @@
           <img src="logo.png" alt="Maharashtra Dam Water Storage Logo" width="38" height="38">
         </div>
         <div class="brand-text">
-          <h1 class="brand-title" data-i18n="brandTitle">Maharashtra Dam Water Storage</h1>
+          <h1 class="brand-title"><span class="brand-title-full" data-i18n="brandTitle">Maharashtra Dam Water Storage</span><span class="brand-title-short" data-i18n="brandShort">MH Dams</span></h1>
           <p class="brand-subtitle" id="navbarSubtitle">Loading report date... • Maharashtra WRD</p>
         </div>
       </div>
 
-      <div class="nav-controls">
+      <div class="mobile-compact-actions">
+        <button id="mobileLangBtn" type="button" class="nav-link-btn" onclick="toggleLanguage()" title="Switch English / मराठी">मराठी</button>
+        <button id="mobileMenuBtn" type="button" class="mobile-menu-btn" onclick="toggleMobileNavMenu()" aria-expanded="false" aria-controls="mainNavControls">☰ <span data-i18n="menuBtn">Menu</span></button>
+      </div>
+
+      <div class="nav-controls" id="mainNavControls">
         <!-- Quick Dam Search Button -->
         <button id="navSearchBtn" class="nav-search-btn" onclick="openQuickSearchModal()" title="Search 138 Maharashtra reservoirs (Ctrl+K)" aria-label="Search reservoirs">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -53,6 +64,11 @@
           </svg>
           <span class="nav-search-label" data-i18n="searchLabel">Search</span>
           <kbd class="nav-search-kbd">⌘K</kbd>
+        </button>
+
+        <!-- Explore Data View Link -->
+        <button class="nav-link-btn" data-i18n="exploreNavBtn" onclick="openExplorePage()" title="Maps, water gradient heatmap, basin filters & full registry">
+          Explore Data
         </button>
 
         <!-- About Page Nav Link -->
@@ -117,280 +133,337 @@
       </div>
     </header>
 
-    <!-- Source attribution banner -->
-    <div class="banner-notice">
-      <span class="notice-title" data-i18n="noticeTitle">Using Maharashtra WRD daily bulletin</span>
-      <p data-i18n="noticeBody">Official dam storage records sourced daily from Maharashtra Water Resources Department 08:00 AM bulletin. Updates regularly.</p>
-    </div>
+    <!-- Single grey source attribution bar -->
+    <p class="banner-notice" data-i18n="noticeLine">Data sourced daily at 08:00 AM IST from Maharashtra Water Resources Department (WRD) bulletins.</p>
 
     <!-- ======================================================================
-         VIEW 1: REGIONAL OVERVIEW DASHBOARD (Default)
+         VIEW 1: REGIONAL OVERVIEW DASHBOARD (Default Home)
          ====================================================================== -->
     <main id="overviewView" class="page-view active">
-      
-      <!-- Region Navigation Tab Bar -->
-      <nav class="region-nav" aria-label="Revenue Region Filters">
+      <div class="home-layout">
+
+        <!-- HOME BLOCK 1: Region Dropdown / Tabs + Update Freshness + Headline -->
+        <section id="homeTopControls" class="home-top-controls">
+          <div class="home-region-date-bar">
+            <div class="home-region-select-group">
+              <label for="regionSelectDropdown" class="region-dropdown-label" data-i18n="homeRegionLabel">Region:</label>
+              <select id="regionSelectDropdown" class="region-dropdown-select" onchange="selectRegionTab(this.value)">
+                <option value="ALL" data-i18n="tabAll">All Maharashtra</option>
+                <option value="Pune" data-i18n="tabPune">Pune Region</option>
+                <option value="Kokan" data-i18n="tabKokan">Konkan / Mumbai</option>
+                <option value="Nashik" data-i18n="tabNashik">Nashik Region</option>
+                <option value="Chhatrapati Sambhajinagar" data-i18n="tabSambhajinagar">Sambhajinagar</option>
+                <option value="Amravati" data-i18n="tabAmravati">Amravati Region</option>
+                <option value="Nagpur" data-i18n="tabNagpur">Nagpur Region</option>
+              </select>
+            </div>
+            <div class="home-update-chip" id="homeUpdateChip">
+              <span class="sync-dot"></span>
+              <span id="homeUpdatedDateText">—</span>
+            </div>
+          </div>
+
+          <nav class="region-nav" aria-label="Revenue Region Filters">
+            <div class="region-tabs-scroll">
+              <button class="region-tab active" data-region="ALL" onclick="selectRegionTab('ALL', this)" data-i18n="tabAll">All Maharashtra</button>
+              <button class="region-tab" data-region="Pune" onclick="selectRegionTab('Pune', this)" data-i18n="tabPune">Pune Region</button>
+              <button class="region-tab" data-region="Kokan" onclick="selectRegionTab('Kokan', this)" data-i18n="tabKokan">Konkan / Mumbai</button>
+              <button class="region-tab" data-region="Nashik" onclick="selectRegionTab('Nashik', this)" data-i18n="tabNashik">Nashik Region</button>
+              <button class="region-tab" data-region="Chhatrapati Sambhajinagar" onclick="selectRegionTab('Chhatrapati Sambhajinagar', this)" data-i18n="tabSambhajinagar">Sambhajinagar</button>
+              <button class="region-tab" data-region="Amravati" onclick="selectRegionTab('Amravati', this)" data-i18n="tabAmravati">Amravati Region</button>
+              <button class="region-tab" data-region="Nagpur" onclick="selectRegionTab('Nagpur', this)" data-i18n="tabNagpur">Nagpur Region</button>
+            </div>
+          </nav>
+
+          <div class="hero-header-text">
+            <h2 class="hero-headline" id="heroHeadlineQuestion">How full are Maharashtra’s reservoirs today?</h2>
+            <p class="hero-subtext" data-i18n="heroSubtext">One clear number for the state or division, then each reservoir, explained in plain language.</p>
+            <div class="hero-quick-links">
+              <a href="#reservoirsGridSection" class="quick-link" data-i18n="linkEachReservoir">See each reservoir ↓</a>
+              <a href="javascript:void(0)" onclick="openQuickSearchModal()" class="quick-link" data-i18n="linkSearchDams">Search all dams</a>
+              <a href="javascript:void(0)" onclick="openExplorePage()" class="quick-link" data-i18n="linkExploreData">Explore data →</a>
+            </div>
+          </div>
+        </section>
+
+        <!-- HOME BLOCK 2: LARGE PERCENTAGE (~56px), STATUS, CHANGE & TMC/MCM/ML UNIT TOGGLE -->
+        <section id="homeHeroPctSection" class="dashboard-section">
+          <div class="hero-card gauge-card">
+            <div class="hero-pct-top-row">
+              <div class="card-eyebrow" style="margin-bottom:0;text-align:left;" data-i18n="totalStorageEyebrow">TOTAL RESERVOIR STORAGE</div>
+              <div class="unit-switcher" id="heroUnitSwitcher" role="group" aria-label="Volume unit">
+                <button type="button" class="unit-btn active" data-unit="TMC" onclick="setActiveUnit('TMC')">TMC</button>
+                <button type="button" class="unit-btn" data-unit="MCM" onclick="setActiveUnit('MCM')">MCM</button>
+                <button type="button" class="unit-btn" data-unit="ML" onclick="setActiveUnit('ML')">ML</button>
+              </div>
+            </div>
+
+            <div class="hero-main-stat-block">
+              <div class="hero-big-pct-row">
+                <span class="hero-main-pct" id="heroPctNumber">—%</span>
+                <span class="ring-status-pill" id="heroStatusPill">Loading...</span>
+              </div>
+              <div class="hero-progress-track">
+                <div class="hero-progress-fill" id="heroProgressFill" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <!-- Explicit YoY Change Status beside fill level -->
+            <div class="hero-yoy-status-line" id="heroYoyStatusLine" style="display: none;"></div>
+
+            <!-- Daily delta change pill -->
+            <div class="gauge-delta-pill" id="heroDeltaPill">
+              <span id="heroDeltaText">—</span>
+            </div>
+
+            <!-- 2 Columns: Stored vs Total Capacity (TMC default) -->
+            <div class="gauge-stats-row">
+              <div class="g-stat-col">
+                <span class="g-stat-label" data-i18n="storedLabel">STORED</span>
+                <span class="g-stat-val" id="heroStoredPrimary">— TMC</span>
+                <span class="g-stat-sub" id="heroStoredSecondary">— MCM · — ML</span>
+              </div>
+              <div class="g-stat-col">
+                <span class="g-stat-label" data-i18n="totalCapacityLabel">TOTAL CAPACITY</span>
+                <span class="g-stat-val" id="heroCapacityPrimary">— TMC</span>
+                <span class="g-stat-sub" id="heroCapacitySecondary">— MCM · — ML</span>
+              </div>
+            </div>
+
+            <div class="gauge-footnote" data-i18n-html="gaugeFootnoteHtml">
+              <strong>TMC</strong> (Thousand Million Cubic Feet) · 1 TMC = 28.317 MCM = 28,317 ML. % full = useful water now compared with live capacity.
+            </div>
+          </div>
+        </section>
+
+        <!-- HOME BLOCK 3: HOW DOES THIS YEAR COMPARE (YOY CHANGE CHART) -->
+        <section id="yoyCompareSection" class="dashboard-section">
+          <div class="hero-card yoy-card">
+            <div class="yoy-card-header">
+              <div class="yoy-icon-box">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <line x1="18" y1="20" x2="18" y2="10"></line>
+                  <line x1="12" y1="20" x2="12" y2="4"></line>
+                  <line x1="6" y1="20" x2="6" y2="14"></line>
+                </svg>
+              </div>
+              <div>
+                <h3 class="yoy-card-title" data-i18n="yoyTitle">How does this year compare?</h3>
+                <p class="yoy-card-sub" id="yoyCardSub">Same-date multi-year storage (2024–2026)</p>
+              </div>
+            </div>
+
+            <div class="yoy-chart-area">
+              <div class="grid-line" style="bottom: 100%;"><span>100%</span></div>
+              <div class="grid-line" style="bottom: 75%;"><span>75%</span></div>
+              <div class="grid-line" style="bottom: 50%;"><span>50%</span></div>
+              <div class="grid-line" style="bottom: 25%;"><span>25%</span></div>
+              <div class="grid-line" style="bottom: 0%;"><span>0%</span></div>
+              <div class="bars-container" id="yoyBarsContainer"></div>
+            </div>
+
+            <div class="yoy-bottom-stats" id="yoyBottomStats"></div>
+
+            <div class="yoy-footnote" id="yoyFootnoteText">
+              Capacity-weighted YoY from WRD bulletins.
+            </div>
+          </div>
+        </section>
+
+        <!-- HOME BLOCK 4: QUICK SEARCH BAR -->
+        <section id="homeSearchBarSection" class="home-search-strip">
+          <button type="button" class="home-search-btn-wide" onclick="openQuickSearchModal()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <span data-i18n="homeSearchPlaceholder">Search any of 138 dams by name, district, or river...</span>
+          </button>
+        </section>
+
+        <!-- HOME BLOCK 5: 30-DAY STORAGE TREND (Desktop top-right beside %; mobile after dams) -->
+        <section class="dashboard-section" id="regionTrendSection">
+          <div class="dam-chart-panel">
+            <div class="dam-chart-header">
+              <div>
+                <h3 class="chart-title" id="regionTrendHeading">Water Storage Trends for <span id="regionTrendTitleName">Maharashtra</span></h3>
+                <p class="chart-sub" id="regionTrendSub">Capacity-weighted daily storage fill level (%) &amp; multi-year seasonal comparison</p>
+              </div>
+              <div class="chart-controls">
+                <div class="range-buttons">
+                  <button type="button" class="range-btn region-range-btn active" data-i18n="btn30d" onclick="setRegionTrendDays(30, this)">30D</button>
+                  <button type="button" class="range-btn region-range-btn" data-i18n="btn90d" onclick="setRegionTrendDays(90, this)">90D</button>
+                  <button type="button" class="range-btn region-range-btn" data-i18n="btn1y" onclick="setRegionTrendDays(365, this)">1Y</button>
+                  <button type="button" class="range-btn region-range-btn" data-i18n="btnAll" onclick="setRegionTrendDays('all', this)">All</button>
+                  <button type="button" class="range-btn" id="regionSeasonalOverlayBtn" onclick="toggleRegionSeasonalOverlay(this)">2022–2026 Overlay</button>
+                  <button type="button" class="range-btn" id="regionJuneHistoryBtn" data-i18n="btnJuneHistory" onclick="toggleRegionJuneHistory(this)">History to June</button>
+                  <button type="button" class="range-btn" id="regionCompareDivsBtn" data-i18n="btnAllDivisions" onclick="toggleRegionCompareDivisions(this)">All Divisions</button>
+                </div>
+              </div>
+            </div>
+            <p class="june-history-disclaimer" id="regionJuneDisclaimer" data-i18n="juneHistoryNotice" style="display: none;">
+              Historical water levels from past years through 30 June — this is past record history, not a forecast.
+            </p>
+            <div class="chart-container" style="height: 290px;">
+              <canvas id="regionAggregateChart"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- HOME BLOCK 6: MY REGION'S DAMS -->
+        <section class="dashboard-section" id="reservoirsGridSection">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title" id="cardsGridTitle">All Maharashtra Major Reservoirs</h2>
+              <p class="section-desc" id="cardsGridSubheading" data-i18n="cardsGridSubheading">Click any reservoir to view full vital stats, history, specifications, and photo</p>
+            </div>
+
+            <div class="reservoirs-controls">
+              <div class="range-buttons" role="group" aria-label="Sort reservoirs">
+                <button type="button" class="range-btn cards-sort-btn active" id="sortCardsStorageBtn" onclick="setCardsSort('storage', this)">Storage ↓</button>
+                <button type="button" class="range-btn cards-sort-btn" id="sortCardsPctBtn" onclick="setCardsSort('pct', this)">Live %</button>
+                <button type="button" class="range-btn cards-sort-btn" id="sortCardsNameBtn" onclick="setCardsSort('name', this)">Name</button>
+              </div>
+
+              <div class="range-buttons" role="group" aria-label="Reservoir cards view mode">
+                <button type="button" class="range-btn cards-view-btn" id="viewCardsCollapsedBtn" onclick="setCardsViewMode('collapsed', this)">Collapsed</button>
+                <button type="button" class="range-btn cards-view-btn active" id="viewCardsMinimumBtn" onclick="setCardsViewMode('minimum', this)">Minimum</button>
+                <button type="button" class="range-btn cards-view-btn" id="viewCardsAllBtn" onclick="setCardsViewMode('all', this)">All</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="damCardsCollapsedBanner" class="cards-collapsed-banner" style="display: none;">
+            <span id="damCardsCollapsedText">Reservoir cards collapsed.</span>
+            <div class="cards-collapsed-actions">
+              <button type="button" class="btn-ghost" data-i18n="showMinBtn12" onclick="setCardsViewMode('minimum')">Show Minimum (12)</button>
+              <button type="button" class="btn-ghost" data-i18n="showAllBtnPlain" onclick="setCardsViewMode('all')">Show All</button>
+            </div>
+          </div>
+
+          <div class="reservoirs-grid" id="damCardsGrid">
+            <!-- Rendered dynamically by app.js -->
+          </div>
+
+          <div id="damCardsFooterBar" class="cards-grid-footer" style="display: none;">
+            <span id="damCardsFooterStatus">Showing 12 reservoirs</span>
+            <div class="cards-collapsed-actions">
+              <button type="button" class="btn-ghost" id="damCardsExpandAllBtn" onclick="setCardsViewMode('all')">Show All</button>
+              <button type="button" class="btn-ghost" data-i18n="collapseViewBtn" onclick="setCardsViewMode('collapsed')">Collapse View</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- HOME BLOCK 7: ADVISORY ("WHAT IT MEANS TODAY") -->
+        <section class="advisory-section" id="advisorySection">
+          <h3 class="advisory-heading" data-i18n="advisoryHeading">What it means today</h3>
+          <p class="advisory-subheading" data-i18n="advisorySubheading">How comfortable storage looks today, and how to read the colour bands.</p>
+
+          <div class="advisory-callout-card" id="advisoryCallout">
+            <p class="advisory-main-text" id="advisoryMainText">
+              Loading regional reservoir telemetry...
+            </p>
+            <p class="advisory-sub-text" id="advisorySubText">
+              Fetching water storage advisory and historical baselines...
+            </p>
+          </div>
+
+          <div class="color-bands-legend">
+            <span class="bands-title" data-i18n="bandsTitle">WHAT THE COLOURS MEAN (HOW FULL)</span>
+            <div class="bands-list">
+              <span class="band-item" data-i18n-html="bandCriticalHtml"><span class="dot dot-critical"></span> <strong>Critical</strong> &lt;10%</span>
+              <span class="band-item" data-i18n-html="bandLowHtml"><span class="dot dot-low"></span> <strong>Low</strong> 10–25%</span>
+              <span class="band-item" data-i18n-html="bandModerateHtml"><span class="dot dot-moderate"></span> <strong>Moderate</strong> 25–50%</span>
+              <span class="band-item" data-i18n-html="bandHealthyHtml"><span class="dot dot-healthy"></span> <strong>Healthy</strong> ≥50%</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- HOME BLOCK 8: LINK TO EXPLORE DATA VIEW -->
+        <section id="homeExploreBanner" class="home-explore-cta">
+          <div>
+            <h3 data-i18n="homeExploreTitle">Maps, Water Gradient, Filters &amp; Full Registry</h3>
+            <p data-i18n="homeExploreDesc">Explore district choropleths, 3,081 statewide reservoirs, city supply clusters, movers watch, and CSV/JSON downloads.</p>
+          </div>
+          <button type="button" class="btn-primary-hero" data-i18n="homeExploreCta" onclick="openExplorePage()">Explore Data →</button>
+        </section>
+
+        <!-- HOME BLOCK 9: MY CITY'S WATER + WHATSAPP SHARE CARD -->
+        <section id="cityWaterSection" class="dashboard-section">
+          <div class="section-header" style="margin-bottom: 16px;">
+            <div>
+              <h2 class="section-title" data-i18n="myCityTitle">My City’s Water</h2>
+              <p class="section-desc" data-i18n="myCitySub">Combined live storage of the dams supplying your city</p>
+            </div>
+            <div class="city-selector-wrap">
+              <label for="myCitySelect" class="region-dropdown-label" data-i18n="myCitySelectLabel">Choose City</label>
+              <select id="myCitySelect" class="region-dropdown-select" onchange="setSelectedCity(this.value)"></select>
+            </div>
+          </div>
+
+          <div class="city-water-grid">
+            <div class="city-water-card" id="cityWaterCardBody">
+              <!-- Populated by city_water.js -->
+            </div>
+
+            <div class="wa-share-card">
+              <div class="wa-card-header" data-i18n="waCardHeader">WhatsApp Share Card</div>
+              <pre class="wa-share-preview" id="cityShareCardPreview">—</pre>
+              <div class="wa-share-actions">
+                <a id="cityWhatsappShareLink" href="https://wa.me/" target="_blank" rel="noopener noreferrer" class="wa-share-btn" data-i18n="cityWaShareBtn">Share on WhatsApp</a>
+                <button type="button" id="cityCopyShareBtn" class="btn-ghost" data-i18n="cityCopyShareBtn" onclick="copyCityShareText()">Copy Message</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- ======================================================================
+         VIEW 1B: EXPLORE DATA VIEW (Maps, Clusters, Movers, Volume, Filters, Registry)
+         ====================================================================== -->
+    <main id="exploreView" class="page-view" style="display: none;">
+      <nav class="dam-breadcrumbs" aria-label="Breadcrumb">
+        <a href="javascript:void(0)" data-i18n="aboutCrumbHome" onclick="navigateToOverview()">Overview Dashboard</a>
+        <span class="crumb-separator">/</span>
+        <span class="crumb-active" data-i18n="exploreCrumbCurrent">Explore Data</span>
+      </nav>
+
+      <div class="hero-header-text">
+        <h2 class="hero-headline" data-i18n="explorePageTitle">Explore Reservoir Data &amp; Maps</h2>
+        <p class="hero-subtext" data-i18n="explorePageSub">Interactive Maharashtra water gradient map, city supply clusters, basin filters, and downloadable open datasets.</p>
+      </div>
+
+      <nav class="region-nav" aria-label="Explore Region Filters" style="display:block;">
         <div class="region-tabs-scroll">
-          <button class="region-tab active" data-region="ALL" onclick="selectRegionTab('ALL', this)">
-            <span class="region-badge">🗺️</span> <span data-i18n="tabAll">All Maharashtra</span>
-          </button>
-          <button class="region-tab" data-region="Pune" onclick="selectRegionTab('Pune', this)">
-            <span class="region-badge">📍</span> <span data-i18n="tabPune">Pune Region</span>
-          </button>
-          <button class="region-tab" data-region="Kokan" onclick="selectRegionTab('Kokan', this)">
-            <span class="region-badge">🌊</span> <span data-i18n="tabKokan">Konkan / Mumbai</span>
-          </button>
-          <button class="region-tab" data-region="Nashik" onclick="selectRegionTab('Nashik', this)">
-            <span class="region-badge">⛰️</span> <span data-i18n="tabNashik">Nashik Region</span>
-          </button>
-          <button class="region-tab" data-region="Chhatrapati Sambhajinagar" onclick="selectRegionTab('Chhatrapati Sambhajinagar', this)">
-            <span class="region-badge">🏛️</span> <span data-i18n="tabSambhajinagar">Sambhajinagar</span>
-          </button>
-          <button class="region-tab" data-region="Amravati" onclick="selectRegionTab('Amravati', this)">
-            <span class="region-badge">🌾</span> <span data-i18n="tabAmravati">Amravati Region</span>
-          </button>
-          <button class="region-tab" data-region="Nagpur" onclick="selectRegionTab('Nagpur', this)">
-            <span class="region-badge">🌳</span> <span data-i18n="tabNagpur">Nagpur Region</span>
-          </button>
+          <button class="region-tab active" data-region="ALL" onclick="selectRegionTab('ALL', this)" data-i18n="tabAll">All Maharashtra</button>
+          <button class="region-tab" data-region="Pune" onclick="selectRegionTab('Pune', this)" data-i18n="tabPune">Pune Region</button>
+          <button class="region-tab" data-region="Kokan" onclick="selectRegionTab('Kokan', this)" data-i18n="tabKokan">Konkan / Mumbai</button>
+          <button class="region-tab" data-region="Nashik" onclick="selectRegionTab('Nashik', this)" data-i18n="tabNashik">Nashik Region</button>
+          <button class="region-tab" data-region="Chhatrapati Sambhajinagar" onclick="selectRegionTab('Chhatrapati Sambhajinagar', this)" data-i18n="tabSambhajinagar">Sambhajinagar</button>
+          <button class="region-tab" data-region="Amravati" onclick="selectRegionTab('Amravati', this)" data-i18n="tabAmravati">Amravati Region</button>
+          <button class="region-tab" data-region="Nagpur" onclick="selectRegionTab('Nagpur', this)" data-i18n="tabNagpur">Nagpur Region</button>
         </div>
       </nav>
 
-      <!-- Main Headline Question -->
-      <div class="hero-header-text">
-        <h2 class="hero-headline" id="heroHeadlineQuestion">How full are Maharashtra’s reservoirs today?</h2>
-        <p class="hero-subtext" data-i18n="heroSubtext">One clear number for the state or division, then each reservoir, explained in plain language.</p>
-        <div class="hero-quick-links">
-          <a href="#damCardsGrid" class="quick-link" data-i18n="linkEachReservoir">See each reservoir ↓</a>
-          <a href="javascript:void(0)" onclick="openQuickSearchModal()" class="quick-link" data-i18n="linkSearchDams">Search all dams 🔍</a>
-          <a href="javascript:void(0)" onclick="selectRegionTab('Pune')" class="quick-link" data-i18n="linkPuneRegion">Pune Region →</a>
-        </div>
-      </div>
-
-      <!-- ====================================================================
-           HERO SECTION: CIRCULAR GAUGE + YOY BAR COMPARISON (From Image 1)
-           ==================================================================== -->
-      <section class="hero-analytics-grid">
-        
-        <!-- CARD 1: CIRCULAR RING GAUGE (TOTAL STORAGE) -->
-        <div class="hero-card gauge-card">
-          <div class="card-eyebrow" data-i18n="totalStorageEyebrow">TOTAL RESERVOIR STORAGE</div>
-          
-          <div class="gauge-ring-wrap">
-            <svg class="ring-svg" viewBox="0 0 160 160">
-              <!-- Background Circle Track -->
-              <circle class="ring-bg" cx="80" cy="80" r="62"></circle>
-              <!-- Colored Progress Arc -->
-              <circle class="ring-progress" id="heroRingProgress" cx="80" cy="80" r="62"
-                stroke-dasharray="389.5"
-                stroke-dashoffset="77.9">
-              </circle>
-            </svg>
-            <div class="ring-center-content">
-              <span class="ring-pct-number" id="heroPctNumber">—%</span>
-              <span class="ring-status-pill" id="heroStatusPill">Loading...</span>
-            </div>
-          </div>
-
-          <!-- Explicit YoY Change Status beside fill level -->
-          <div class="hero-yoy-status-line" id="heroYoyStatusLine" style="display: none;"></div>
-
-          <!-- Delta change pill -->
-          <div class="gauge-delta-pill" id="heroDeltaPill">
-            <span id="heroDeltaText">—</span>
-          </div>
-
-          <!-- 2 Columns: Stored vs Total Capacity -->
-          <div class="gauge-stats-row">
-            <div class="g-stat-col">
-              <span class="g-stat-label" data-i18n="storedLabel">STORED</span>
-              <span class="g-stat-val" id="heroStoredML">— ML</span>
-              <span class="g-stat-sub" id="heroStoredMCM">— MCM</span>
-            </div>
-            <div class="g-stat-col">
-              <span class="g-stat-label" data-i18n="totalCapacityLabel">TOTAL CAPACITY</span>
-              <span class="g-stat-val" id="heroCapacityML">— ML</span>
-              <span class="g-stat-sub" id="heroCapacityMCM">— MCM</span>
-            </div>
-          </div>
-
-          <div class="gauge-footnote" data-i18n-html="gaugeFootnoteHtml">
-            <strong>ML</strong> <span class="help-bubble" title="1 Million Litres = 10 Lakh Litres">?</span> · % full = useful water now compared with the dam’s live capacity
-          </div>
-        </div>
-
-        <!-- CARD 2: YEAR-ON-YEAR VERTICAL COMPARISON GRAPH (From Image 1) -->
-        <div class="hero-card yoy-card">
-          <div class="yoy-card-header">
-            <div class="yoy-icon-box">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <line x1="18" y1="20" x2="18" y2="10"></line>
-                <line x1="12" y1="20" x2="12" y2="4"></line>
-                <line x1="6" y1="20" x2="6" y2="14"></line>
-              </svg>
-            </div>
-            <div>
-              <h3 class="yoy-card-title" data-i18n="yoyTitle">How does this year compare?</h3>
-              <p class="yoy-card-sub" id="yoyCardSub">Same-date multi-year storage (2024–2026)</p>
-            </div>
-          </div>
-
-          <!-- Vertical Comparison Bar Chart -->
-          <div class="yoy-chart-area">
-            <!-- Dashed Grid Reference Lines -->
-            <div class="grid-line" style="bottom: 100%;"><span>100%</span></div>
-            <div class="grid-line" style="bottom: 75%;"><span>75%</span></div>
-            <div class="grid-line" style="bottom: 50%;"><span>50%</span></div>
-            <div class="grid-line" style="bottom: 25%;"><span>25%</span></div>
-            <div class="grid-line" style="bottom: 0%;"><span>0%</span></div>
-
-            <!-- Multi-Year Vertical Bars (2024, 2025, 2026; 2027+ added automatically after 1 Jan) -->
-            <div class="bars-container" id="yoyBarsContainer"></div>
-          </div>
-
-          <!-- Comparison Bottom Numbers -->
-          <div class="yoy-bottom-stats" id="yoyBottomStats"></div>
-
-          <div class="yoy-footnote" id="yoyFootnoteText">
-            Capacity-weighted YoY from WRD bulletins.
-          </div>
-        </div>
-
-      </section>
-
-      <!-- ====================================================================
-           ADVISORY BOX: "WHAT IT MEANS TODAY" (From Image 1)
-           ==================================================================== -->
-      <section class="advisory-section">
-        <h3 class="advisory-heading" data-i18n="advisoryHeading">What it means today</h3>
-        <p class="advisory-subheading" data-i18n="advisorySubheading">How comfortable storage looks today, and how to read the colour bands.</p>
-
-        <div class="advisory-callout-card" id="advisoryCallout">
-          <p class="advisory-main-text" id="advisoryMainText">
-            Loading regional reservoir telemetry...
-          </p>
-          <p class="advisory-sub-text" id="advisorySubText">
-            Fetching water storage advisory and historical baselines...
-          </p>
-        </div>
-
-        <!-- Color bands legend definition -->
-        <div class="color-bands-legend">
-          <span class="bands-title" data-i18n="bandsTitle">WHAT THE COLOURS MEAN (HOW FULL)</span>
-          <div class="bands-list">
-            <span class="band-item" data-i18n-html="bandCriticalHtml"><span class="dot dot-critical"></span> <strong>Critical</strong> &lt;10%</span>
-            <span class="band-item" data-i18n-html="bandLowHtml"><span class="dot dot-low"></span> <strong>Low</strong> 10–25%</span>
-            <span class="band-item" data-i18n-html="bandModerateHtml"><span class="dot dot-moderate"></span> <strong>Moderate</strong> 25–50%</span>
-            <span class="band-item" data-i18n-html="bandHealthyHtml"><span class="dot dot-healthy"></span> <strong>Healthy</strong> ≥50%</span>
-          </div>
-        </div>
-      </section>
-
-      <!-- ====================================================================
-           REGION / MAHARASHTRA WATER STORAGE TRENDS PANEL
-           ==================================================================== -->
-      <section class="dashboard-section" id="regionTrendSection">
-        <div class="dam-chart-panel">
-          <div class="dam-chart-header">
-            <div>
-              <h3 class="chart-title" id="regionTrendHeading">Water Storage Trends for <span id="regionTrendTitleName">Maharashtra</span></h3>
-              <p class="chart-sub" id="regionTrendSub">Capacity-weighted daily storage fill level (%) &amp; multi-year seasonal comparison</p>
-            </div>
-            <div class="chart-controls">
-              <div class="range-buttons">
-                <button type="button" class="range-btn region-range-btn active" data-i18n="btn30d" onclick="setRegionTrendDays(30, this)">30D</button>
-                <button type="button" class="range-btn region-range-btn" data-i18n="btn90d" onclick="setRegionTrendDays(90, this)">90D</button>
-                <button type="button" class="range-btn region-range-btn" data-i18n="btn1y" onclick="setRegionTrendDays(365, this)">1Y</button>
-                <button type="button" class="range-btn region-range-btn" data-i18n="btnAll" onclick="setRegionTrendDays('all', this)">All</button>
-                <button type="button" class="range-btn" id="regionSeasonalOverlayBtn" onclick="toggleRegionSeasonalOverlay(this)">2022–2026 Overlay</button>
-                <button type="button" class="range-btn" id="regionCompareDivsBtn" data-i18n="btnAllDivisions" onclick="toggleRegionCompareDivisions(this)">All Divisions</button>
-              </div>
-            </div>
-          </div>
-          <div class="chart-container" style="height: 290px;">
-            <canvas id="regionAggregateChart"></canvas>
-          </div>
-        </div>
-      </section>
-
-      <!-- ====================================================================
-           VOLUME BREAKDOWN CHART (Right below Trends)
-           ==================================================================== -->
-      <section class="dashboard-section" id="volumeBreakdownSection">
-        <div class="chart-panel">
-          <div class="chart-panel-header">
-            <div>
-              <h3 class="chart-title" data-i18n="volumeTitle">Volume Breakdown</h3>
-              <p class="chart-sub" data-i18n="volumeSub">Stored Live MCM vs Remaining Live Capacity</p>
-            </div>
-          </div>
-
-          <div class="chart-container">
-            <canvas id="volumeChart"></canvas>
-          </div>
-        </div>
-      </section>
-
-      <!-- ====================================================================
-           CITY & REGIONAL WATER SUPPLY CLUSTERS + MOVERS & ALERTS (ALL MH ONLY)
-           ==================================================================== -->
-      <section class="dashboard-section" id="clustersSection">
-        <div class="section-header">
-          <div>
-            <h2 class="section-title" id="clustersTitle">City & Regional Water Supply Clusters</h2>
-            <p class="section-desc" id="clustersSub">Combined live useful storage across key urban and regional dam networks</p>
-          </div>
-        </div>
-        <div class="clusters-grid" id="clustersGrid"></div>
-      </section>
-
-      <section class="dashboard-section" id="alertsMoversSection">
-        <div class="movers-panel">
-          <div class="movers-header">
-            <div>
-              <h3 class="chart-title" id="alertsMoversTitle" data-i18n="alertsTitle">Fastest Movers & Reservoir Watch</h3>
-              <p class="chart-sub" data-i18n="alertsSub">Top gaining & depleting dams plus spill / scarcity threshold alerts</p>
-            </div>
-            <div class="movers-controls">
-              <button type="button" class="alert-pill spill" onclick="applyThresholdQuickFilter('spill')">🌊 <span id="spillWatchCount">0 Dams ≥95%</span></button>
-              <button type="button" class="alert-pill scarcity" onclick="applyThresholdQuickFilter('scarcity')">⚠️ <span id="scarcityWatchCount">0 Dams ≤20%</span></button>
-              <div class="range-buttons">
-                <button class="range-btn movers-win-btn active" data-i18n="win24h" onclick="setMoversWindow('24h', this)">24H</button>
-                <button class="range-btn movers-win-btn" data-i18n="win7d" onclick="setMoversWindow('7d', this)">7D</button>
-              </div>
-            </div>
-          </div>
-          <div class="movers-columns">
-            <div class="movers-col">
-              <span class="movers-col-label gain" data-i18n="topGaining">▲ Top Gaining</span>
-              <div class="movers-pills" id="moversGainersList"></div>
-            </div>
-            <div class="movers-col">
-              <span class="movers-col-label drop" data-i18n="topDepleting">▼ Top Depleting</span>
-              <div class="movers-pills" id="moversLosersList"></div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ====================================================================
-           INTERACTIVE MAHARASHTRA MAP & WATER GRADIENT HEATMAP
-           ==================================================================== -->
+      <!-- INTERACTIVE MAHARASHTRA MAP & WATER GRADIENT HEATMAP -->
       <section class="dashboard-section" id="maharashtraMapSection">
         <div class="map-panel">
           <div class="map-panel-header">
             <div>
-              <h2 class="section-title" id="mhMapTitle">Maharashtra Reservoir & Water Gradient Map</h2>
-              <p class="section-desc" id="mhMapSub">Switch between individual dams, whole-state interpolated water gradient, and district choropleth</p>
+              <h2 class="section-title" id="mhMapTitle" data-i18n="mapTitle">Maharashtra Reservoir & Water Gradient Map</h2>
+              <p class="section-desc" id="mhMapSub" data-i18n="mapSub">Switch between individual dams, whole-state interpolated water gradient, and district choropleth</p>
             </div>
             <div class="map-toolbar">
               <div class="range-buttons">
-                <button type="button" class="range-btn scope-btn active" id="scopeMajorBtn" onclick="setDatasetScope('major', this)">Major Dams (138)</button>
-                <button type="button" class="range-btn scope-btn" id="scopeAllBtn" onclick="setDatasetScope('all', this)">All Reservoirs (3,081)</button>
+                <button type="button" class="range-btn scope-btn active" id="scopeMajorBtn" data-i18n="majorBtn" onclick="setDatasetScope('major', this)">Major Dams (138)</button>
+                <button type="button" class="range-btn scope-btn" id="scopeAllBtn" data-i18n="allResBtn" onclick="setDatasetScope('all', this)">All Reservoirs (3,081)</button>
               </div>
               <div class="range-buttons">
-                <button type="button" class="range-btn map-mode-btn active" id="mapModePinsBtn" onclick="setMaharashtraMapMode('pins', this)">Reservoir Pins</button>
-                <button type="button" class="range-btn map-mode-btn" id="mapModeGradientBtn" onclick="setMaharashtraMapMode('gradient', this)">Water Gradient (Heatmap)</button>
-                <button type="button" class="range-btn map-mode-btn" id="mapModeChoroplethBtn" onclick="setMaharashtraMapMode('choropleth', this)">District Gradient</button>
+                <button type="button" class="range-btn map-mode-btn active" id="mapModePinsBtn" data-i18n="pinsBtn" onclick="setMaharashtraMapMode('pins', this)">Reservoir Pins</button>
+                <button type="button" class="range-btn map-mode-btn" id="mapModeGradientBtn" data-i18n="gradientBtn" onclick="setMaharashtraMapMode('gradient', this)">Water Gradient (Heatmap)</button>
+                <button type="button" class="range-btn map-mode-btn" id="mapModeChoroplethBtn" data-i18n="choroplethBtn" onclick="setMaharashtraMapMode('choropleth', this)">District Gradient</button>
               </div>
             </div>
           </div>
@@ -411,56 +484,69 @@
         </div>
       </section>
 
-      <!-- ====================================================================
-           RESERVOIRS GRID (Clicking redirects to dedicated dam page!)
-           ==================================================================== -->
-      <section class="dashboard-section" id="reservoirsGridSection">
+      <!-- CITY & REGIONAL WATER SUPPLY CLUSTERS + MOVERS & ALERTS (ALL MH ONLY) -->
+      <section class="dashboard-section" id="clustersSection">
         <div class="section-header">
           <div>
-            <h2 class="section-title" id="cardsGridTitle">All Maharashtra Major Reservoirs</h2>
-            <p class="section-desc" id="cardsGridSubheading" data-i18n="cardsGridSubheading">Click any reservoir to view full vital stats, history, specifications, and photo</p>
+            <h2 class="section-title" id="clustersTitle" data-i18n="clustersTitle">City & Regional Water Supply Clusters</h2>
+            <p class="section-desc" id="clustersSub" data-i18n="clustersSub">Combined live useful storage across key urban and regional dam networks</p>
           </div>
+        </div>
+        <div class="clusters-grid" id="clustersGrid"></div>
+      </section>
 
-          <div class="reservoirs-controls">
-            <div class="range-buttons" role="group" aria-label="Sort reservoirs">
-              <button type="button" class="range-btn cards-sort-btn active" id="sortCardsStorageBtn" onclick="setCardsSort('storage', this)">Storage ↓</button>
-              <button type="button" class="range-btn cards-sort-btn" id="sortCardsPctBtn" onclick="setCardsSort('pct', this)">Live %</button>
-              <button type="button" class="range-btn cards-sort-btn" id="sortCardsNameBtn" onclick="setCardsSort('name', this)">Name</button>
+      <section class="dashboard-section" id="alertsMoversSection">
+        <div class="movers-panel">
+          <div class="movers-header">
+            <div>
+              <h3 class="chart-title" id="alertsMoversTitle" data-i18n="alertsTitle">Fastest Movers & Reservoir Watch</h3>
+              <p class="chart-sub" data-i18n="alertsSub">Top gaining & depleting dams plus spill / scarcity threshold alerts</p>
             </div>
-
-            <div class="range-buttons" role="group" aria-label="Reservoir cards view mode">
-              <button type="button" class="range-btn cards-view-btn" id="viewCardsCollapsedBtn" onclick="setCardsViewMode('collapsed', this)">Collapsed</button>
-              <button type="button" class="range-btn cards-view-btn active" id="viewCardsMinimumBtn" onclick="setCardsViewMode('minimum', this)">Minimum</button>
-              <button type="button" class="range-btn cards-view-btn" id="viewCardsAllBtn" onclick="setCardsViewMode('all', this)">All</button>
+            <div class="movers-controls">
+              <button type="button" class="alert-pill spill" onclick="applyThresholdQuickFilter('spill')"><span id="spillWatchCount">0 Dams ≥95%</span></button>
+              <button type="button" class="alert-pill scarcity" onclick="applyThresholdQuickFilter('scarcity')"><span id="scarcityWatchCount">0 Dams ≤20%</span></button>
+              <div class="range-buttons">
+                <button class="range-btn movers-win-btn active" data-i18n="win24h" onclick="setMoversWindow('24h', this)">24H</button>
+                <button class="range-btn movers-win-btn" data-i18n="win7d" onclick="setMoversWindow('7d', this)">7D</button>
+              </div>
             </div>
           </div>
-        </div>
-
-        <div id="damCardsCollapsedBanner" class="cards-collapsed-banner" style="display: none;">
-          <span id="damCardsCollapsedText">Reservoir cards collapsed.</span>
-          <div class="cards-collapsed-actions">
-            <button type="button" class="btn-ghost" data-i18n="showMinBtn12" onclick="setCardsViewMode('minimum')">Show Minimum (12)</button>
-            <button type="button" class="btn-ghost" data-i18n="showAllBtnPlain" onclick="setCardsViewMode('all')">Show All</button>
-          </div>
-        </div>
-
-        <div class="reservoirs-grid" id="damCardsGrid">
-          <!-- Rendered dynamically by app.js -->
-        </div>
-
-        <div id="damCardsFooterBar" class="cards-grid-footer" style="display: none;">
-          <span id="damCardsFooterStatus">Showing 12 reservoirs</span>
-          <div class="cards-collapsed-actions">
-            <button type="button" class="btn-ghost" id="damCardsExpandAllBtn" onclick="setCardsViewMode('all')">Show All</button>
-            <button type="button" class="btn-ghost" data-i18n="collapseViewBtn" onclick="setCardsViewMode('collapsed')">Collapse View</button>
+          <div class="movers-columns">
+            <div class="movers-col">
+              <span class="movers-col-label gain" data-i18n="topGaining">▲ Top Gaining</span>
+              <div class="movers-pills" id="moversGainersList"></div>
+            </div>
+            <div class="movers-col">
+              <span class="movers-col-label drop" data-i18n="topDepleting">▼ Top Depleting</span>
+              <div class="movers-pills" id="moversLosersList"></div>
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- ====================================================================
-           SEARCH & FILTER CONTROLS & DATA TABLE
-           ==================================================================== -->
-      <section class="dashboard-section">
+      <!-- VOLUME BREAKDOWN CHART -->
+      <section class="dashboard-section" id="volumeBreakdownSection">
+        <div class="chart-panel">
+          <div class="chart-panel-header">
+            <div>
+              <h3 class="chart-title" data-i18n="volumeTitle">Volume Breakdown</h3>
+              <p class="chart-sub" data-i18n="volumeSub">Stored Useful Water vs Remaining Live Capacity</p>
+            </div>
+            <div class="unit-switcher" id="exploreUnitSwitcher" role="group" aria-label="Volume unit">
+              <button type="button" class="unit-btn active" data-unit="TMC" onclick="setActiveUnit('TMC')">TMC</button>
+              <button type="button" class="unit-btn" data-unit="MCM" onclick="setActiveUnit('MCM')">MCM</button>
+              <button type="button" class="unit-btn" data-unit="ML" onclick="setActiveUnit('ML')">ML</button>
+            </div>
+          </div>
+
+          <div class="chart-container">
+            <canvas id="volumeChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- SEARCH & FILTER CONTROLS & DATA TABLE -->
+      <section class="dashboard-section" id="registryFilterSection">
         <div class="filter-panel">
           <div class="filter-row">
             <div class="filter-col">
@@ -536,19 +622,18 @@
               <thead>
                 <tr>
                   <th data-i18n="thDamName">Dam Name</th>
+                  <th class="text-center" data-i18n="thStorageLevel">% Full</th>
                   <th data-i18n="thDivision">Division</th>
                   <th data-i18n="thDistrict">District</th>
                   <th data-i18n="thRiverBasin">River Basin</th>
-                  <th class="text-right" data-i18n="thLiveMCM">Live Storage (MCM)</th>
                   <th class="text-right" data-i18n="thLiveTMC">Live Storage (TMC)</th>
-                  <th class="text-right" data-i18n="thDesignMCM">Design Live (MCM)</th>
-                  <th class="text-center" data-i18n="thStorageLevel">Storage Level</th>
+                  <th class="text-right" data-i18n="thLiveMCM">Live Storage (MCM)</th>
+                  <th class="text-right" data-i18n="thDesignTMC">Design Live (TMC)</th>
                   <th class="text-right" data-i18n="thLastYearPct">Last Year %</th>
                   <th class="text-center" data-i18n="thAction">Action</th>
                 </tr>
               </thead>
               <tbody id="tableBody">
-                <!-- Populated dynamically by app.js -->
               </tbody>
             </table>
           </div>
@@ -594,6 +679,11 @@
         </div>
       </section>
 
+      <div class="bottom-back-action">
+        <button class="btn-return-overview" data-i18n="dpReturnBtn" onclick="navigateToOverview()">
+          ← Return to Regional Overview Dashboard
+        </button>
+      </div>
     </main>
 
 
@@ -617,6 +707,9 @@
         <div class="dam-page-subtitle" id="dpSubtitle">Haveli · Major · Maharashtra WRD live storage</div>
       </div>
 
+      <!-- Plain Opening Summary Sentence -->
+      <p class="dam-plain-summary" id="dpPlainSummary"></p>
+
       <!-- Color bands legend definition -->
       <div class="color-bands-legend detail-legend">
         <span class="bands-title" data-i18n="bandsTitle">WHAT THE COLOURS MEAN (HOW FULL)</span>
@@ -628,12 +721,17 @@
         </div>
       </div>
 
-      <!-- PRIMARY RESERVOIR STORAGE CARD (Image 3 exact clone) -->
+      <!-- PRIMARY RESERVOIR STORAGE CARD -->
       <div class="dam-main-metric-card" id="dpMainCard">
         <div class="metric-card-top">
           <div class="metric-title-group">
             <span class="metric-dam-name" id="dpCardDamName">Khadakwasla</span>
             <span class="wrd-source-badge">MAHARASHTRA WRD</span>
+            <div class="unit-switcher" id="detailUnitSwitcher" role="group" aria-label="Volume unit">
+              <button type="button" class="unit-btn active" data-unit="TMC" onclick="setActiveUnit('TMC')">TMC</button>
+              <button type="button" class="unit-btn" data-unit="MCM" onclick="setActiveUnit('MCM')">MCM</button>
+              <button type="button" class="unit-btn" data-unit="ML" onclick="setActiveUnit('ML')">ML</button>
+            </div>
           </div>
           <span class="metric-big-pct" id="dpCardPct">67.43%</span>
         </div>
@@ -647,26 +745,26 @@
         <div class="metric-stats-grid">
           <div class="stat-col">
             <span class="stat-label" data-i18n="storedLabel">STORED</span>
-            <span class="stat-val" id="dpCardStoredML">37,700 ML</span>
-            <span class="stat-sub" id="dpCardStoredMCM">37.7 MCM · 1.33 TMC</span>
+            <span class="stat-val" id="dpCardStoredML">1.33 TMC</span>
+            <span class="stat-sub" id="dpCardStoredMCM">37.7 MCM · 37,700 ML</span>
           </div>
 
           <div class="stat-col">
             <span class="stat-label" data-i18n="dpCapacityLabel">CAPACITY</span>
-            <span class="stat-val" id="dpCardCapacityML">55,902 ML</span>
-            <span class="stat-sub" id="dpCardCapacityMCM">55.902 MCM · 1.97 TMC</span>
+            <span class="stat-val" id="dpCardCapacityML">1.97 TMC</span>
+            <span class="stat-sub" id="dpCardCapacityMCM">55.9 MCM · 55,902 ML</span>
           </div>
 
           <div class="stat-col">
             <span class="stat-label" data-i18n="dpTodayLabel">TODAY’S STORAGE</span>
             <span class="stat-val stat-pct" id="dpCardTodayPct">67.43%</span>
-            <span class="stat-sub" id="dpCardRemainingMCM">18.2 MCM to fill</span>
+            <span class="stat-sub" id="dpCardRemainingMCM">0.64 TMC to fill</span>
           </div>
 
           <div class="stat-col">
             <span class="stat-label" data-i18n="dpLastYearLabel">SAME DAY LAST YEAR</span>
             <span class="stat-val" id="dpCardLastYearPct">46.65%</span>
-            <span class="stat-sub stat-yoy" id="dpCardYoYpp">+20.78 pp (Higher YoY)</span>
+            <span class="stat-sub stat-yoy" id="dpCardYoYpp">+20.78 points (Higher YoY)</span>
           </div>
         </div>
 
@@ -808,8 +906,12 @@
             <button class="range-btn" data-i18n="btn1y" onclick="setDamDetailChartDays(365, this)">1Y</button>
             <button class="range-btn" data-i18n="btnAll" onclick="setDamDetailChartDays('all', this)">All</button>
             <button class="range-btn" id="dpSeasonalOverlayBtn" onclick="toggleDamSeasonalOverlay(this)">2022–2026 Overlay</button>
+            <button class="range-btn" id="dpJuneHistoryBtn" data-i18n="btnJuneHistory" onclick="toggleDamJuneHistory(this)">History to June</button>
           </div>
         </div>
+        <p class="june-history-disclaimer" id="dpJuneDisclaimer" data-i18n="juneHistoryNotice" style="display: none;">
+          Historical water levels from past years through 30 June — this is past record history, not a forecast.
+        </p>
         <div class="chart-container" style="height: 280px;">
           <canvas id="damDetailTrendChart"></canvas>
         </div>
@@ -841,9 +943,9 @@
       
       <!-- Top Breadcrumbs -->
       <nav class="dam-breadcrumbs" aria-label="Breadcrumb">
-        <a href="javascript:void(0)" onclick="navigateToOverview()">Overview Dashboard</a>
+        <a href="javascript:void(0)" data-i18n="aboutCrumbHome" onclick="navigateToOverview()">Overview Dashboard</a>
         <span class="crumb-separator">/</span>
-        <span class="crumb-active">About the Platform</span>
+        <span class="crumb-active" data-i18n="aboutCrumbCurrent">About the Platform</span>
       </nav>
 
       <!-- Section 1 – Introduction / Hero -->
@@ -860,270 +962,170 @@
         </div>
       </header>
 
-      <!-- Section 2 – From a Course Project to a Public Platform -->
-      <section class="about-card-section" id="aboutEvolutionSection">
+      <!-- Section 1 (Data Source & Freshness FIRST) -->
+      <section class="about-card-section" id="aboutDataSourceSection">
         <div class="about-card-header">
-          <div class="about-icon-box">🌱</div>
           <div>
-            <h2 class="about-section-heading">From a Course Project to a Public Platform</h2>
-            <p class="about-section-sub">The journey from a university DBMS assignment to a statewide civic resource</p>
+            <h2 class="about-section-heading" data-i18n="aboutSourceTitle">Data Source, Freshness &amp; Archive Coverage</h2>
+            <p class="about-section-sub" data-i18n="aboutSourceSub">Verified daily ingestion from Maharashtra Water Resources Department (WRD) 08:00 AM bulletins &amp; Pravah-AI</p>
           </div>
+        </div>
+        <div class="about-freshness-strip">
+          <strong data-i18n="aboutFreshnessLabel">Latest Verified Report Date:</strong>
+          <span id="aboutFreshnessDate" class="badge-tag">—</span>
         </div>
         <div class="about-prose">
-          <p>
-            This website originally began as an academic project for the <strong>Database Management System (DBMS)</strong> course during undergraduate studies in <strong>Instrumentation and Control Engineering</strong> at <strong>Vishwakarma Institute of Technology (VIT), Pune</strong>.
-          </p>
-          <p>
-            The initial goal was to ground theoretical relational database concepts—such as schema normalisation (3NF), relational views, transaction processing, and referential integrity—in a genuine, real-world public data problem rather than a simulated classroom assignment.
-          </p>
-          <p>
-            Recognising that official water resources bulletins were distributed across daily PDF reports that made historical tracking and regional comparison difficult, the project expanded far beyond course requirements. It evolved into a complete, automated, statewide information platform that archives daily storage records and presents them openly for citizens, researchers, students, and civic communities.
+          <p data-i18n-html="aboutSourceDescHtml">
+            All figures come directly from daily Maharashtra WRD English storage bulletins and the public Pravah-AI reservoir API. Records are validated, deduplicated into a 3NF SQLite archive, and cross-checked without altering official readings.
           </p>
         </div>
 
-        <!-- Visual Progression Timeline -->
-        <div class="progression-timeline">
-          <div class="timeline-card">
-            <div class="timeline-step-badge">1</div>
-            <div class="timeline-text">
-              <h4>Academic Idea</h4>
-              <p>Applying fundamental DBMS concepts to real-world government water storage data.</p>
-            </div>
-          </div>
-          <div class="timeline-card">
-            <div class="timeline-step-badge">2</div>
-            <div class="timeline-text">
-              <h4>Database Project</h4>
-              <p>Designing a normalised relational database schema (3NF) to store dam water-storage records.</p>
-            </div>
-          </div>
-          <div class="timeline-card">
-            <div class="timeline-step-badge">3</div>
-            <div class="timeline-text">
-              <h4>Automated Data Platform</h4>
-              <p>Building automated scraping and scheduled pipelines to maintain continuous daily records.</p>
-            </div>
-          </div>
-          <div class="timeline-card">
-            <div class="timeline-step-badge">4</div>
-            <div class="timeline-text">
-              <h4>Public Dashboard</h4>
-              <p>Creating an interactive, accessible dashboard for citizens, students, and researchers.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Section 3 – Who Is This Platform For? -->
-      <section class="about-card-section">
-        <div class="about-card-header">
-          <div class="about-icon-box">👥</div>
-          <div>
-            <h2 class="about-section-heading">Who Is This Platform For?</h2>
-            <p class="about-section-sub">Designed to provide clear, reliable information for multiple audiences</p>
-          </div>
-        </div>
-        <div class="audience-grid">
-          <div class="audience-card">
-            <span class="aud-icon">🏘️</span>
-            <h4>Citizens and Residents</h4>
-            <p>Understand the water situation in your home district, follow reservoir levels throughout the year, and stay informed about municipal water security.</p>
-          </div>
-          <div class="audience-card">
-            <span class="aud-icon">🔬</span>
-            <h4>Hydrological Researchers & Analysts</h4>
-            <p>Access structured, multi-year time-series datasets to study storage cycles, monsoon patterns, climate variability, and water management dynamics.</p>
-          </div>
-          <div class="audience-card">
-            <span class="aud-icon">🎓</span>
-            <h4>Students and Educators</h4>
-            <p>Explore a real-world case study in relational database design, automated ETL pipelines, data normalisation (3NF), and civic data engineering.</p>
-          </div>
-          <div class="audience-card">
-            <span class="aud-icon">🌊</span>
-            <h4>Water-Resource Enthusiasts</h4>
-            <p>Track Maharashtra’s vital dams, explore river basins, and observe how regional water bodies respond to monsoon rains and seasonal demand.</p>
-          </div>
-          <div class="audience-card full-width">
-            <span class="aud-icon">💻</span>
-            <h4>Developers and Data Enthusiasts</h4>
-            <p>Review the open codebase, inspect data pipelines, explore lightweight edge serving via static JSON, or contribute to an open-source civic platform.</p>
-          </div>
-        </div>
-      </section>
-
-      <!-- Section 4 – What the Platform Offers -->
-      <section class="about-card-section">
-        <div class="about-card-header">
-          <div class="about-icon-box">⚡</div>
-          <div>
-            <h2 class="about-section-heading">What the Platform Offers</h2>
-            <p class="about-section-sub">Statewide reservoir monitoring and accessible analytics</p>
-          </div>
-        </div>
-        
-        <div class="offers-feature-list">
-          <div class="offer-item">
-            <span class="offer-bullet">💧</span>
-            <span><strong>Explore water-storage levels</strong> for 138 major dams across all 6 administrative divisions of Maharashtra.</span>
-          </div>
-          <div class="offer-item">
-            <span class="offer-bullet">📊</span>
-            <span><strong>Interactive visualisations:</strong> View live circular progress gauges, storage breakdown bars, and year-on-year comparisons.</span>
-          </div>
-          <div class="offer-item">
-            <span class="offer-bullet">🔍</span>
-            <span><strong>Quick Search:</strong> Find reservoirs instantly by name, district, or river basin using the Command Palette (Ctrl+K) or table filters.</span>
-          </div>
-          <div class="offer-item">
-            <span class="offer-bullet">🏛️</span>
-            <span><strong>Dedicated Reservoir Pages:</strong> Inspect historical storage trend charts, vital engineering specifications, and verified reservoir photography.</span>
-          </div>
-          <div class="offer-item">
-            <span class="offer-bullet">📅</span>
-            <span><strong>Verified Historical Archive:</strong> Access comprehensive daily records from <span id="aboutArchiveStart">3 May 2022</span> to present, with published bulletin dates classified in the report calendar.</span>
-          </div>
-        </div>
-
-        <!-- Clean Summary Statistics KPI Block -->
-        <div class="about-stats-grid" style="margin-top: 24px;">
+        <div class="about-stats-grid" style="margin-top: 24px; margin-bottom: 0;">
           <div class="about-stat-card">
             <span class="stat-number" id="aboutStatsDams">—</span>
-            <span class="stat-label">Dams & Reservoirs</span>
-            <span class="stat-desc">Major storage facilities across Maharashtra</span>
+            <span class="stat-label" data-i18n="kpiDamsLabel">Dams &amp; Reservoirs</span>
+            <span class="stat-desc" data-i18n="kpiDamsDesc">Major storage facilities across Maharashtra</span>
           </div>
           <div class="about-stat-card">
             <span class="stat-number" id="aboutStatsDivisions">—</span>
-            <span class="stat-label">Administrative Divisions</span>
-            <span class="stat-desc">Pune, Konkan, Nashik, Sambhajinagar, Amravati, Nagpur</span>
+            <span class="stat-label" data-i18n="kpiDivLabel">Administrative Divisions</span>
+            <span class="stat-desc" data-i18n="kpiDivDesc">Pune, Konkan, Nashik, Sambhajinagar, Amravati, Nagpur</span>
           </div>
           <div class="about-stat-card">
             <span class="stat-number" id="aboutStatsRecords">—</span>
-            <span class="stat-label">Historical Records</span>
-            <span class="stat-desc">Normalized daily relational storage observations</span>
+            <span class="stat-label" data-i18n="kpiRecLabel">Historical Records</span>
+            <span class="stat-desc" data-i18n="kpiRecDesc">Normalized daily relational storage observations</span>
           </div>
           <div class="about-stat-card">
             <span class="stat-number" id="aboutStatsDays">—</span>
-            <span class="stat-label">Daily Reporting Days</span>
+            <span class="stat-label" data-i18n="kpiDaysLabel">Daily Reporting Days</span>
             <span class="stat-desc" id="aboutStatsRange">Loading archive coverage...</span>
           </div>
         </div>
       </section>
 
-      <!-- Section 5 – About the Developer -->
-      <section class="about-card-section developer-card-section" id="aboutDeveloperSection">
+      <!-- Section 2 – What the Platform Offers -->
+      <section class="about-card-section">
         <div class="about-card-header">
-          <div class="about-icon-box">👨‍💻</div>
           <div>
-            <h2 class="about-section-heading">About the Developer</h2>
-            <p class="about-section-sub">Student engineering initiative bridging software, data, and public systems</p>
+            <h2 class="about-section-heading" data-i18n="offersTitle">What the Platform Offers</h2>
+            <p class="about-section-sub" data-i18n="offersSub">Statewide reservoir monitoring and accessible analytics</p>
           </div>
         </div>
-
-        <div class="developer-profile-card">
-          <div class="dev-header">
-            <div class="dev-avatar">PD</div>
-            <div class="dev-meta">
-              <h3 class="dev-name">Parth Sadanand Debadwar</h3>
-              <p class="dev-title">Second-Year (SY) B.Tech Student — Instrumentation and Control Engineering</p>
-              <p class="dev-institution">Vishwakarma Institute of Technology (VIT), Pune • Academic Period: 2025–2029</p>
-            </div>
+        
+        <div class="offers-feature-list">
+          <div class="offer-item">
+            <span data-i18n-html="off1Html"><strong>Explore water-storage levels</strong> for 138 major dams across all 6 administrative divisions of Maharashtra.</span>
           </div>
-
-          <div class="dev-bio">
-            <p>
-              I am <strong>Parth Sadanand Debadwar</strong>, an undergraduate engineering student at Vishwakarma Institute of Technology (VIT), Pune, studying Instrumentation and Control Engineering.
-            </p>
-            <p>
-              I am passionate about building practical, technology-driven solutions that connect software, data, hardware, and engineering systems. My interests span software development, database systems, embedded devices, robotics, the Internet of Things (IoT), automation, and Linux-based system engineering.
-            </p>
-            <p>
-              This platform reflects my enthusiasm for applying database management principles and full-stack software development to a meaningful public challenge—transforming official civic data into an open, accessible public resource.
-            </p>
+          <div class="offer-item">
+            <span data-i18n-html="off2Html"><strong>Interactive visualisations:</strong> View live circular progress gauges, storage breakdown bars, and year-on-year comparisons.</span>
           </div>
-
-          <div class="dev-interests-block">
-            <span class="interests-label">Areas of Interest:</span>
-            <div class="dev-tags">
-              <span class="dev-tag">Software Development</span>
-              <span class="dev-tag">Database Systems (3NF / SQL)</span>
-              <span class="dev-tag">Embedded Systems</span>
-              <span class="dev-tag">Robotics</span>
-              <span class="dev-tag">Internet of Things (IoT)</span>
-              <span class="dev-tag">Automation</span>
-              <span class="dev-tag">Linux & Open Source</span>
-            </div>
+          <div class="offer-item">
+            <span data-i18n-html="off3Html"><strong>Quick Search:</strong> Find reservoirs instantly by name, district, or river basin using the Command Palette (Ctrl+K) or table filters.</span>
           </div>
-
-          <div class="dev-links-row">
-            <a href="https://github.com/psdtech07-pixel/Dam-Database" target="_blank" rel="noopener noreferrer" class="dev-btn github-btn">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
-              </svg>
-              GitHub Profile & Projects
-            </a>
-            <a href="https://www.linkedin.com/in/parth-debadwar-005205377" target="_blank" rel="noopener noreferrer" class="dev-btn linkedin-btn">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/>
-              </svg>
-              LinkedIn Profile
-            </a>
+          <div class="offer-item">
+            <span data-i18n-html="off4Html"><strong>Dedicated Reservoir Pages:</strong> Inspect historical storage trend charts, vital engineering specifications, and verified reservoir photography.</span>
+          </div>
+          <div class="offer-item">
+            <span data-i18n-html="off5Html"><strong>Verified Historical Archive:</strong> Access comprehensive daily records from <span id="aboutArchiveStart">3 May 2022</span> to present, with published bulletin dates classified in the report calendar.</span>
           </div>
         </div>
       </section>
 
-      <!-- Section 6 – More Projects by the Developer -->
-      <section class="about-card-section" id="developerProjectsSection">
+      <!-- Section 3 – From a Course Project to a Public Platform -->
+      <section class="about-card-section" id="aboutEvolutionSection">
         <div class="about-card-header">
-          <div class="about-icon-box">🚀</div>
           <div>
-            <h2 class="about-section-heading">More Projects by the Developer</h2>
-            <p class="about-section-sub">Explore other interactive software and electronics projects</p>
-          </div>
-        </div>
-
-        <div class="projects-grid">
-          <!-- Project 1: Moodify Aura -->
-          <div class="project-showcase-card">
-            <div class="project-card-badge">Web Application · Audio AI</div>
-            <h3 class="project-card-title">Moodify Aura</h3>
-            <p class="project-card-desc">
-              A mood-based music recommendation platform that connects user emotions with suitable songs using audio analysis and intelligent playlists.
-            </p>
-            <div class="project-card-footer">
-              <a href="https://modify-s9hc.onrender.com/" target="_blank" rel="noopener noreferrer" class="project-visit-btn">
-                <span>Visit Project ↗</span>
-              </a>
-            </div>
-          </div>
-
-          <!-- Project 2: Arduino Masterclass -->
-          <div class="project-showcase-card">
-            <div class="project-card-badge">Hardware & IoT · Education</div>
-            <h3 class="project-card-title">Arduino Masterclass</h3>
-            <p class="project-card-desc">
-              A comprehensive beginner-friendly learning resource covering Arduino fundamentals, electronics basics, sensor integration, and microcontroller programming.
-            </p>
-            <div class="project-card-footer">
-              <a href="https://basics-of-arduino-eftdsakn0-psd-tech.vercel.app/" target="_blank" rel="noopener noreferrer" class="project-visit-btn">
-                <span>Visit Project ↗</span>
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Section 7 – Technical Documentation -->
-      <section class="about-card-section technical-doc-section">
-        <div class="about-card-header">
-          <div class="about-icon-box">📖</div>
-          <div>
-            <h2 class="about-section-heading">Technical Documentation & Architecture</h2>
-            <p class="about-section-sub">In-depth database schemas, ETL pipelines, and developer guides</p>
+            <h2 class="about-section-heading" data-i18n="aboutEvolTitle">From a Course Project to a Public Platform</h2>
+            <p class="about-section-sub" data-i18n="aboutEvolSub">The journey from a university DBMS assignment to a statewide civic resource</p>
           </div>
         </div>
         <div class="about-prose">
-          <p>
+          <p data-i18n-html="aboutEvolP1Html">
+            This website originally began as an academic project for the <strong>Database Management System (DBMS)</strong> course during undergraduate studies in <strong>Instrumentation and Control Engineering</strong> at <strong>Vishwakarma Institute of Technology (VIT), Pune</strong>.
+          </p>
+          <p data-i18n="aboutEvolP2">
+            The initial goal was to ground theoretical relational database concepts—such as schema normalisation (3NF), relational views, transaction processing, and referential integrity—in a genuine, real-world public data problem rather than a simulated classroom assignment.
+          </p>
+          <p data-i18n="aboutEvolP3">
+            Recognising that official water resources bulletins were distributed across daily PDF reports that made historical tracking and regional comparison difficult, the project expanded far beyond course requirements. It evolved into a complete, automated, statewide information platform that archives daily storage records and presents them openly for citizens, researchers, students, and civic communities.
+          </p>
+        </div>
+
+        <div class="progression-timeline">
+          <div class="timeline-card">
+            <div class="timeline-step-badge">1</div>
+            <div class="timeline-text">
+              <h4 data-i18n="tl1Title">Academic Idea</h4>
+              <p data-i18n="tl1Desc">Applying fundamental DBMS concepts to real-world government water storage data.</p>
+            </div>
+          </div>
+          <div class="timeline-card">
+            <div class="timeline-step-badge">2</div>
+            <div class="timeline-text">
+              <h4 data-i18n="tl2Title">Database Project</h4>
+              <p data-i18n="tl2Desc">Designing a normalised relational database schema (3NF) to store dam water-storage records.</p>
+            </div>
+          </div>
+          <div class="timeline-card">
+            <div class="timeline-step-badge">3</div>
+            <div class="timeline-text">
+              <h4 data-i18n="tl3Title">Automated Data Platform</h4>
+              <p data-i18n="tl3Desc">Building automated scraping and scheduled pipelines to maintain continuous daily records.</p>
+            </div>
+          </div>
+          <div class="timeline-card">
+            <div class="timeline-step-badge">4</div>
+            <div class="timeline-text">
+              <h4 data-i18n="tl4Title">Public Dashboard</h4>
+              <p data-i18n="tl4Desc">Creating an interactive, accessible dashboard for citizens, students, and researchers.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 4 – Who Is This Platform For? -->
+      <section class="about-card-section">
+        <div class="about-card-header">
+          <div>
+            <h2 class="about-section-heading" data-i18n="audTitle">Who Is This Platform For?</h2>
+            <p class="about-section-sub" data-i18n="audSub">Designed to provide clear, reliable information for multiple audiences</p>
+          </div>
+        </div>
+        <div class="audience-grid">
+          <div class="audience-card">
+            <h4 data-i18n="aud1Title">Citizens and Residents</h4>
+            <p data-i18n="aud1Desc">Understand the water situation in your home district, follow reservoir levels throughout the year, and stay informed about municipal water security.</p>
+          </div>
+          <div class="audience-card">
+            <h4 data-i18n="aud2Title">Hydrological Researchers &amp; Analysts</h4>
+            <p data-i18n="aud2Desc">Access structured, multi-year time-series datasets to study storage cycles, monsoon patterns, climate variability, and water management dynamics.</p>
+          </div>
+          <div class="audience-card">
+            <h4 data-i18n="aud3Title">Students and Educators</h4>
+            <p data-i18n="aud3Desc">Explore a real-world case study in relational database design, automated ETL pipelines, data normalisation (3NF), and civic data engineering.</p>
+          </div>
+          <div class="audience-card">
+            <h4 data-i18n="aud4Title">Water-Resource Enthusiasts</h4>
+            <p data-i18n="aud4Desc">Track Maharashtra’s vital dams, explore river basins, and observe how regional water bodies respond to monsoon rains and seasonal demand.</p>
+          </div>
+          <div class="audience-card full-width">
+            <h4 data-i18n="aud5Title">Developers and Data Enthusiasts</h4>
+            <p data-i18n="aud5Desc">Review the open codebase, inspect data pipelines, explore lightweight edge serving via static JSON, or contribute to an open-source civic platform.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 5 – Technical Documentation -->
+      <section class="about-card-section technical-doc-section">
+        <div class="about-card-header">
+          <div>
+            <h2 class="about-section-heading" data-i18n="techDocTitle">Technical Documentation &amp; Architecture</h2>
+            <p class="about-section-sub" data-i18n="techDocSub">In-depth database schemas, ETL pipelines, and developer guides</p>
+          </div>
+        </div>
+        <div class="about-prose">
+          <p data-i18n="techDocBody">
             Interested in the database architecture, schema design, relational normalisation (3NF), or the automated data ingestion pipeline? Full technical documentation is available on GitHub.
           </p>
         </div>
@@ -1132,14 +1134,113 @@
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
               <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
             </svg>
-            View Documentation on GitHub
+            <span data-i18n="techDocBtn">View Documentation on GitHub</span>
           </a>
+        </div>
+      </section>
+
+      <!-- Section 6 – About the Developer (LAST) -->
+      <section class="about-card-section developer-card-section" id="aboutDeveloperSection">
+        <div class="about-card-header">
+          <div>
+            <h2 class="about-section-heading" data-i18n="aboutDevTitle">About the Developer</h2>
+            <p class="about-section-sub" data-i18n="aboutDevSub">Student engineering initiative bridging software, data, and public systems</p>
+          </div>
+        </div>
+
+        <div class="developer-profile-card">
+          <div class="dev-header">
+            <div class="dev-avatar">PD</div>
+            <div class="dev-meta">
+              <h3 class="dev-name" data-i18n="aboutDevName">Parth Sadanand Debadwar</h3>
+              <p class="dev-title" data-i18n="aboutDevRole">Second-Year (SY) B.Tech Student — Instrumentation and Control Engineering</p>
+              <p class="dev-institution" data-i18n="aboutDevInst">Vishwakarma Institute of Technology (VIT), Pune • Academic Period: 2025–2029</p>
+            </div>
+          </div>
+
+          <div class="dev-bio">
+            <p data-i18n-html="aboutDevBio1Html">
+              I am <strong>Parth Sadanand Debadwar</strong>, an undergraduate engineering student at Vishwakarma Institute of Technology (VIT), Pune, studying Instrumentation and Control Engineering.
+            </p>
+            <p data-i18n="aboutDevBio2">
+              I am passionate about building practical, technology-driven solutions that connect software, data, hardware, and engineering systems. My interests span software development, database systems, embedded devices, robotics, the Internet of Things (IoT), automation, and Linux-based system engineering.
+            </p>
+            <p data-i18n="aboutDevBio3">
+              This platform reflects my enthusiasm for applying database management principles and full-stack software development to a meaningful public challenge—transforming official civic data into an open, accessible public resource.
+            </p>
+          </div>
+
+          <div class="dev-interests-block">
+            <span class="interests-label" data-i18n="aboutDevInterests">Areas of Interest:</span>
+            <div class="dev-tags">
+              <span class="dev-tag">Software Development</span>
+              <span class="dev-tag">Database Systems (3NF / SQL)</span>
+              <span class="dev-tag">Embedded Systems</span>
+              <span class="dev-tag">Robotics</span>
+              <span class="dev-tag">Internet of Things (IoT)</span>
+              <span class="dev-tag">Automation</span>
+              <span class="dev-tag">Linux &amp; Open Source</span>
+            </div>
+          </div>
+
+          <div class="dev-links-row">
+            <a href="https://github.com/psdtech07-pixel/Dam-Database" target="_blank" rel="noopener noreferrer" class="dev-btn github-btn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+              </svg>
+              <span data-i18n="aboutDevGithub">GitHub Profile &amp; Projects</span>
+            </a>
+            <a href="https://www.linkedin.com/in/parth-debadwar-005205377" target="_blank" rel="noopener noreferrer" class="dev-btn linkedin-btn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/>
+              </svg>
+              <span data-i18n="aboutDevLinkedin">LinkedIn Profile</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 7 – More Projects by the Developer (LAST) -->
+      <section class="about-card-section" id="developerProjectsSection">
+        <div class="about-card-header">
+          <div>
+            <h2 class="about-section-heading" data-i18n="moreProjTitle">More Projects by the Developer</h2>
+            <p class="about-section-sub" data-i18n="moreProjSub">Explore other interactive software and electronics projects</p>
+          </div>
+        </div>
+
+        <div class="projects-grid">
+          <div class="project-showcase-card">
+            <div class="project-card-badge">Web Application · Audio AI</div>
+            <h3 class="project-card-title">Moodify Aura</h3>
+            <p class="project-card-desc" data-i18n="projMoodDesc">
+              A mood-based music recommendation platform that connects user emotions with suitable songs using audio analysis and intelligent playlists.
+            </p>
+            <div class="project-card-footer">
+              <a href="https://modify-s9hc.onrender.com/" target="_blank" rel="noopener noreferrer" class="project-visit-btn">
+                <span data-i18n="projVisit">Visit Project ↗</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="project-showcase-card">
+            <div class="project-card-badge">Hardware &amp; IoT · Education</div>
+            <h3 class="project-card-title">Arduino Masterclass</h3>
+            <p class="project-card-desc" data-i18n="projArdDesc">
+              A comprehensive beginner-friendly learning resource covering Arduino fundamentals, electronics basics, sensor integration, and microcontroller programming.
+            </p>
+            <div class="project-card-footer">
+              <a href="https://basics-of-arduino-eftdsakn0-psd-tech.vercel.app/" target="_blank" rel="noopener noreferrer" class="project-visit-btn">
+                <span data-i18n="projVisit">Visit Project ↗</span>
+              </a>
+            </div>
+          </div>
         </div>
       </section>
 
       <!-- Return button -->
       <div class="bottom-back-action">
-        <button class="btn-return-overview" onclick="navigateToOverview()">
+        <button class="btn-return-overview" data-i18n="dpReturnBtn" onclick="navigateToOverview()">
           ← Return to Regional Overview Dashboard
         </button>
       </div>
@@ -1263,16 +1364,17 @@
           <option value="" data-i18n="cmpAddOpt">+ Add reservoir to compare...</option>
         </select>
       </div>
-      <div class="chart-container" style="height:260px;margin:12px 0;">
+      <p class="cmp-legend-hint" data-i18n="cmpLegendHint">Tip: Tap any dam name in the legend below to highlight its line and dim the rest.</p>
+      <div class="chart-container" style="height:260px;margin:8px 0 12px 0;">
         <canvas id="compareTrendChart"></canvas>
       </div>
       <div class="table-container">
         <table class="data-table">
           <thead>
             <tr>
-              <th data-i18n="cmpThDam">Dam</th><th data-i18n="cmpThDist">District</th><th class="text-right" data-i18n="cmpThLive">Live (MCM)</th>
-              <th class="text-right" data-i18n="cmpThCap">Capacity (MCM)</th><th class="text-center" data-i18n="cmpThPct">% Full</th>
-              <th class="text-right" data-i18n="cmpThLastYr">Last Year %</th><th class="text-right" data-i18n="cmpTh7d">7D Δ</th>
+              <th data-i18n="cmpThDam">Dam</th><th data-i18n="cmpThDist">District</th><th class="text-right" data-i18n="cmpThLive">Live Storage</th>
+              <th class="text-right" data-i18n="cmpThCap">Capacity</th><th class="text-center" data-i18n="cmpThPct">% Full</th>
+              <th class="text-right" data-i18n="cmpThLastYr">Last Year %</th><th class="text-right" data-i18n="cmpTh7d">7D Δ (points)</th>
             </tr>
           </thead>
           <tbody id="compareTableBody"></tbody>
@@ -1303,9 +1405,7 @@
     </div>
   </div>
 
-  <!-- Dashboard JavaScript Logic -->
-  <script src="i18n.js?v=16.0"></script>
-  <script src="app.js?v=16.0"></script>
-  <script src="features.js?v=16.0"></script>
+  <!-- Dashboard ES Modules -->
+  <script type="module" src="js/app.js?v=20.0"></script>
 </body>
 </html>
