@@ -258,7 +258,8 @@ export async function refreshMaharashtraMap() {
           if (sel && Array.from(sel.options).some(o => o.value === dname)) {
             sel.value = dname;
             if (typeof window.filterTable === 'function') window.filterTable();
-            if (typeof window.openRegistryModal === 'function') window.openRegistryModal('table');
+            if (typeof window.setDamsViewMode === 'function') window.setDamsViewMode('table');
+            if (typeof window.switchHomeTab === 'function') window.switchHomeTab('dams');
             refreshMaharashtraMap();
           }
         });
@@ -542,6 +543,14 @@ export function refreshMapsForTheme() {
     if (state.currentDamSlug && state.latestSnapshot?.dams?.[state.currentDamSlug]) {
       renderDamDetailLocationMap(state.latestSnapshot.dams[state.currentDamSlug]);
     }
+  }
+}
+
+export function invalidateMaharashtraMapSize() {
+  if (mhMap) {
+    setTimeout(() => {
+      mhMap.invalidateSize();
+    }, 60);
   }
 }
 

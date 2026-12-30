@@ -7,7 +7,7 @@
   <meta name="description" content="Live and historical water storage monitoring dashboard for Maharashtra dams and reservoirs including Khadakwasla, Panshet, Varasgaon, Temghar, Pavana, Mulshi, Koyna, Ujjani, and Jayakwadi. Daily reports sourced from Maharashtra WRD.">
   
   <!-- Locally Hosted Noto Sans & Noto Sans Devanagari Typography -->
-  <link rel="stylesheet" href="vendor/fonts/noto.css?v=21.0">
+  <link rel="stylesheet" href="vendor/fonts/noto.css?v=22.0">
 
   <!-- Favicon & Touch Icons -->
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -28,134 +28,74 @@
   </script>
 
   <!-- Locally Hosted Leaflet 1.9.4 CSS & JS + Chart.js 4.4.6 -->
-  <link rel="stylesheet" href="vendor/leaflet.css?v=21.0">
-  <script src="vendor/leaflet.js?v=21.0"></script>
-  <script src="vendor/chart.umd.min.js?v=21.0"></script>
+  <link rel="stylesheet" href="vendor/leaflet.css?v=22.0">
+  <script src="vendor/leaflet.js?v=22.0"></script>
+  <script src="vendor/chart.umd.min.js?v=22.0"></script>
 
   <!-- Clean Civic Stylesheet -->
-  <link rel="stylesheet" href="index.css?v=21.0">
+  <link rel="stylesheet" href="index.css?v=22.0">
 </head>
 <body>
-  <div class="site-wrapper">
-    
-    <!-- 1. HEADER: Search & Dark/Light toggle ALWAYS independent of Menu -->
-    <header class="navbar">
-      <div class="brand" onclick="navigateToOverview()" style="cursor: pointer;">
-        <div class="brand-crest">
-          <img src="logo.png" alt="Maharashtra Dam Water Storage Logo" width="38" height="38">
-        </div>
-        <div class="brand-text">
-          <h1 class="brand-title"><span class="brand-title-full" data-i18n="brandTitle">Maharashtra Dam Water Storage</span><span class="brand-title-short" data-i18n="brandShort">MH Dams</span></h1>
-          <p class="brand-subtitle" id="navbarSubtitle">Loading report date... • Maharashtra WRD</p>
-        </div>
-      </div>
-
-      <!-- Persistent quick actions (Search + Dark/Light toggle ALWAYS visible, outside Menu) -->
-      <div class="header-always-actions">
-        <button id="navSearchBtn" type="button" class="nav-search-btn" onclick="openQuickSearchModal()" title="Search 138 Maharashtra reservoirs (Ctrl+K)" aria-label="Search reservoirs">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-          <span class="nav-search-label" data-i18n="searchLabel">Search</span>
-          <kbd class="nav-search-kbd">⌘K</kbd>
-        </button>
-
-        <button id="themeToggleBtn" type="button" class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Dark/Light Mode" aria-label="Toggle theme">
-          <svg class="sun-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="5"></circle>
-            <line x1="12" y1="1" x2="12" y2="3"></line>
-            <line x1="12" y1="21" x2="12" y2="23"></line>
-            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-            <line x1="1" y1="12" x2="3" y2="12"></line>
-            <line x1="21" y1="12" x2="23" y2="12"></line>
-            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-          </svg>
-          <svg class="moon-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-          </svg>
-        </button>
-
-        <button id="mobileMenuBtn" type="button" class="mobile-menu-btn" onclick="toggleMobileNavMenu()" aria-expanded="false" aria-controls="mainNavControls" aria-label="Toggle navigation menu">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <line x1="3" y1="6" x2="21" y2="6"></line>
-            <line x1="3" y1="12" x2="21" y2="12"></line>
-            <line x1="3" y1="18" x2="21" y2="18"></line>
-          </svg>
-          <span class="mobile-menu-label" data-i18n="menuBtn">Menu</span>
-        </button>
-      </div>
-
-      <!-- Collapsible secondary controls drawer (mobile) / inline links (desktop) -->
-      <div class="nav-controls" id="mainNavControls">
-        <button type="button" class="nav-link-btn" data-i18n="openRegistryBtn" onclick="openRegistryModal('table')" title="Open Filters & Full Dam Registry popup">
-          Filters &amp; Registry
-        </button>
-
-        <button type="button" class="nav-link-btn" data-i18n="aboutBtn" onclick="openAboutPage('project')" title="About the project & database architecture">
-          About
-        </button>
-
-        <button type="button" class="nav-link-btn" onclick="openCompareModal()" title="Compare 2–4 dams side by side">
-          <span data-i18n="compareBtn">Compare</span> <span id="compareCountBadge" class="nav-badge-count" style="display:none;">0</span>
-        </button>
-
-        <button type="button" class="nav-link-btn" data-i18n="dataApiBtn" onclick="openDataApiModal()" title="Open Data JSON API & RSS Downloads">
-          Data / API
-        </button>
-
-        <button id="langToggleBtn" type="button" class="nav-link-btn" onclick="toggleLanguage()" title="Switch English / मराठी">
-          मराठी
-        </button>
-
-        <button id="shareViewBtn" type="button" class="nav-link-btn" data-i18n="shareViewBtn" onclick="copyShareableDashboardUrl()" title="Copy shareable link with active filters & map mode">
-          Share View
-        </button>
-
-        <div class="date-sync-pill" id="headerDateSync" title="Select a historical date from 2022 to present">
-          <span class="sync-dot"></span>
-          <span id="lastUpdatedText">Loading...</span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-            <line x1="16" y1="2" x2="16" y2="6"/>
-            <line x1="8" y1="2" x2="8" y2="6"/>
-            <line x1="3" y1="10" x2="21" y2="10"/>
-          </svg>
-          <input type="date" id="syncDatePicker" title="Historical date picker" onchange="onDateSyncSelected(this.value)">
-        </div>
-
-        <button id="resetDateSyncBtn" type="button" class="btn-ghost" data-i18n="resetDateBtn" style="display:none;" onclick="resetDateSync()" title="Return to latest live data">
-          ↺ Latest Live
-        </button>
-      </div>
-    </header>
-
-    <!-- Single grey source attribution bar -->
-    <p class="banner-notice" data-i18n="noticeLine">Data sourced daily at 08:00 AM IST from Maharashtra Water Resources Department (WRD) bulletins.</p>
+  <div class="app-shell" id="appShell">
 
     <!-- ======================================================================
-         VIEW 1: MAIN DASHBOARD (Ordered 1 → 12)
+         PERMANENT STICKY CHROME: HEADER + REGION SELECTOR (or DAM BACK BAR)
          ====================================================================== -->
-    <main id="overviewView" class="page-view active">
-      <div class="home-layout">
+    <div class="top-sticky-chrome">
+      <header class="navbar">
+        <div class="brand" onclick="navigateToOverview()" style="cursor: pointer;">
+          <div class="brand-crest">
+            <img src="logo.png" alt="Maharashtra Dam Water Storage Logo" width="36" height="36">
+          </div>
+          <div class="brand-text">
+            <h1 class="brand-title"><span class="brand-title-full" data-i18n="brandTitle">Maharashtra Dam Water Storage</span><span class="brand-title-short" data-i18n="brandShort">MH Dams</span></h1>
+            <p class="brand-subtitle" id="navbarSubtitle">Loading report date... • Maharashtra WRD</p>
+          </div>
+        </div>
 
-        <!-- 2. SELECT REGION OPTION (Improved control card with dam counts & freshness) -->
-        <section id="homeTopControls" class="region-selector-card">
-          <div class="region-selector-head">
-            <div class="region-selector-title-row">
-              <span class="region-eyebrow" data-i18n="homeRegionLabel">Select Region</span>
-              <span class="region-active-pill" id="activeRegionBadge">—</span>
-            </div>
-            <div class="home-update-chip" id="homeUpdateChip">
-              <span class="sync-dot"></span>
-              <span id="homeUpdatedDateText">—</span>
-            </div>
+        <div class="header-always-actions">
+          <button id="navSearchBtn" type="button" class="nav-search-btn" onclick="openQuickSearchModal()" title="Search 138 Maharashtra reservoirs (Ctrl+K)" aria-label="Search reservoirs">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <span class="nav-search-label" data-i18n="searchLabel">Search</span>
+            <kbd class="nav-search-kbd">⌘K</kbd>
+          </button>
+
+          <button id="langToggleBtn" type="button" class="nav-lang-btn" onclick="toggleLanguage()" title="Switch English / मराठी" aria-label="Toggle language">
+            मराठी
+          </button>
+
+          <button id="themeToggleBtn" type="button" class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Dark/Light Mode" aria-label="Toggle theme">
+            <svg class="sun-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+            <svg class="moon-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Permanent Region Selector Strip (part of header chrome on Home / About) -->
+      <div id="globalRegionStrip" class="global-region-strip">
+        <div class="region-strip-inner">
+          <div class="region-strip-meta">
+            <span class="region-eyebrow" data-i18n="homeRegionLabel">Select Region</span>
+            <span class="region-active-pill" id="activeRegionBadge">—</span>
           </div>
 
-          <!-- Styled dropdown for mobile & compact screens -->
-          <div class="home-region-select-group">
+          <!-- Mobile: compact 1-row dropdown -->
+          <div class="region-strip-mobile-select">
             <select id="regionSelectDropdown" class="region-dropdown-select" aria-label="Select Region" onchange="selectRegionTab(this.value)">
               <option value="ALL" data-i18n="tabAll">All Maharashtra</option>
               <option value="Pune" data-i18n="tabPune">Pune Region</option>
@@ -167,7 +107,7 @@
             </select>
           </div>
 
-          <!-- Segmented region pills with live dam count badges on desktop -->
+          <!-- Desktop: compact single-row chips -->
           <nav class="region-nav" aria-label="Revenue Region Filters">
             <div class="region-tabs-scroll">
               <button type="button" class="region-tab active" data-region="ALL" onclick="selectRegionTab('ALL')">
@@ -200,15 +140,147 @@
               </button>
             </div>
           </nav>
-        </section>
 
-        <!-- Headline directly above 3 & 4 -->
+          <div class="region-strip-date">
+            <div class="date-sync-pill" id="headerDateSync" title="Select a historical date from 2022 to present">
+              <span class="sync-dot"></span>
+              <span id="lastUpdatedText">Loading...</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                <line x1="16" y1="2" x2="16" y2="6"/>
+                <line x1="8" y1="2" x2="8" y2="6"/>
+                <line x1="3" y1="10" x2="21" y2="10"/>
+              </svg>
+              <input type="date" id="syncDatePicker" title="Historical date picker" onchange="onDateSyncSelected(this.value)">
+            </div>
+            <button id="resetDateSyncBtn" type="button" class="btn-ghost" data-i18n="resetDateBtn" style="display:none;" onclick="resetDateSync()" title="Return to latest live data">
+              ↺ Latest Live
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contextual Dam Back Bar (replaces Region Selector when viewing a dam) -->
+      <div id="damBackStrip" class="dam-back-strip" style="display: none;">
+        <div class="dam-back-inner">
+          <button type="button" class="dam-back-btn" onclick="navigateToOverview()" aria-label="Back to Overview">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+            <span id="damBackLabel" data-i18n="backToRegion">Back</span>
+          </button>
+          <span class="dam-back-current" id="damBackCurrentName">—</span>
+          <div class="home-update-chip" id="homeUpdateChip">
+            <span class="sync-dot"></span>
+            <span id="homeUpdatedDateText">—</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         APP BODY: DESKTOP LEFT SIDEBAR + MAIN FEED (WITH FOOTER)
+         ====================================================================== -->
+    <div class="app-body-grid">
+
+      <!-- Desktop Collapsible Left Sidebar -->
+      <aside id="appSidebar" class="app-sidebar" aria-label="Primary Navigation">
+        <div class="sidebar-sticky-inner">
+          <!-- Home Feed 5 tabs -->
+          <nav id="sidebarHomeNav" class="sidebar-nav-group" aria-label="Home Feed Tabs">
+            <button type="button" class="sidebar-nav-item active" data-hometab="overview" onclick="switchHomeTab('overview')" aria-current="page">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+              <span class="sidebar-item-label" data-i18n="navOverview">Overview</span>
+            </button>
+            <button type="button" class="sidebar-nav-item" data-hometab="map" onclick="switchHomeTab('map')">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+              <span class="sidebar-item-label" data-i18n="navMapTrend">Map &amp; Trend</span>
+            </button>
+            <button type="button" class="sidebar-nav-item" data-hometab="dams" onclick="switchHomeTab('dams')">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+              <span class="sidebar-item-label" data-i18n="navDams">Dams</span>
+            </button>
+            <button type="button" class="sidebar-nav-item" data-hometab="my-water" onclick="switchHomeTab('my-water')">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+              <span class="sidebar-item-label" data-i18n="navMyWater">My Water</span>
+            </button>
+            <button type="button" class="sidebar-nav-item" data-hometab="more" onclick="switchHomeTab('more')">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+              <span class="sidebar-item-label" data-i18n="navMore">More</span>
+            </button>
+          </nav>
+
+          <!-- Dam Feed 4 tabs (shown only inside #damDetailView) -->
+          <nav id="sidebarDamNav" class="sidebar-nav-group" aria-label="Dam Feed Tabs" style="display: none;">
+            <span class="sidebar-group-label" data-i18n="sidebarDamFeedLabel">Reservoir View</span>
+            <button type="button" class="sidebar-nav-item active" data-damtab="summary" onclick="switchDamTab('summary')">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+              <span class="sidebar-item-label" data-i18n="damTabSummary">Summary</span>
+            </button>
+            <button type="button" class="sidebar-nav-item" data-damtab="map" onclick="switchDamTab('map')">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+              <span class="sidebar-item-label" data-i18n="damTabMapTrend">Map &amp; Trend</span>
+            </button>
+            <button type="button" class="sidebar-nav-item" data-damtab="specs" onclick="switchDamTab('specs')">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              <span class="sidebar-item-label" data-i18n="damTabSpecs">Specs</span>
+            </button>
+            <button type="button" class="sidebar-nav-item" data-damtab="nearby" onclick="switchDamTab('nearby')">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              <span class="sidebar-item-label" data-i18n="damTabNearby">Nearby</span>
+            </button>
+          </nav>
+
+          <!-- Sidebar Bottom Utility Group -->
+          <div class="sidebar-utilities">
+            <span class="sidebar-group-label" data-i18n="sidebarUtilitiesLabel">Tools &amp; Info</span>
+            <button type="button" class="sidebar-nav-item sidebar-util-item" onclick="openCompareModal()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+              <span class="sidebar-item-label" data-i18n="compareBtn">Compare</span>
+              <span id="compareCountBadge" class="nav-badge-count" style="display:none;">0</span>
+            </button>
+            <button type="button" class="sidebar-nav-item sidebar-util-item" onclick="openDataApiModal()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+              <span class="sidebar-item-label" data-i18n="dataApiBtn">Data / API</span>
+            </button>
+            <button type="button" class="sidebar-nav-item sidebar-util-item" onclick="openAboutPage('project')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              <span class="sidebar-item-label" data-i18n="aboutBtn">About</span>
+            </button>
+            <button type="button" id="shareViewBtn" class="sidebar-nav-item sidebar-util-item" onclick="copyShareableDashboardUrl()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+              <span class="sidebar-item-label" data-i18n="shareViewBtn">Share View</span>
+            </button>
+
+            <button type="button" id="sidebarCollapseBtn" class="sidebar-collapse-btn" onclick="toggleSidebarCollapse()" aria-label="Collapse sidebar">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+              <span class="sidebar-item-label" id="sidebarCollapseLabel" data-i18n="collapseSidebar">Collapse</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Feed Scroll Column -->
+      <div class="app-main-column">
+        <p class="banner-notice" data-i18n="noticeLine">Data sourced daily at 08:00 AM IST from Maharashtra Water Resources Department (WRD) bulletins.</p>
+
+        <!-- ==================================================================
+             VIEW 1: HOME FEED (5 Focused Tabs)
+             ================================================================== -->
+        <main id="overviewView" class="page-view active">
+          <div class="home-layout">
+
+            <!-- TAB 1: OVERVIEW (Hero % + YoY 2023-2026 + What it means today) -->
+            <div id="homeTabOverview" class="feed-tab-panel active">
+              <!-- Headline directly above 3 & 4 -->
         <div id="homeHeadlineRow" class="hero-header-text">
           <h2 class="hero-headline" id="heroHeadlineQuestion">How full are Maharashtra’s reservoirs today?</h2>
           <p class="hero-subtext" data-i18n="heroSubtext">One clear number for the state or division, then each reservoir, explained in plain language.</p>
         </div>
 
-        <!-- 3. HOW FULL ARE MAHARASHTRA'S (OR DIVISION'S) RESERVOIRS TODAY? -->
+        
+              <div class="overview-hero-pair">
+                <!-- 3. HOW FULL ARE MAHARASHTRA'S (OR DIVISION'S) RESERVOIRS TODAY? -->
         <section id="homeHeroPctSection" class="dashboard-section">
           <div class="hero-card gauge-card">
             <div class="hero-pct-top-row">
@@ -255,7 +327,8 @@
           </div>
         </section>
 
-        <!-- 4. HOW DOES THIS YEAR COMPARE? (2023–present exact same-date comparison) -->
+        
+                <!-- 4. HOW DOES THIS YEAR COMPARE? (2023–present exact same-date comparison) -->
         <section id="yoyCompareSection" class="dashboard-section">
           <div class="hero-card yoy-card">
             <div class="yoy-card-header">
@@ -289,7 +362,39 @@
           </div>
         </section>
 
-        <!-- 5. MAHARASHTRA (OR DIVISION) RESERVOIR & WATER GRADIENT MAP -->
+        
+              </div>
+              <!-- 11. WHAT IT MEANS TODAY -->
+        <section class="advisory-section" id="advisorySection">
+          <h3 class="advisory-heading" data-i18n="advisoryHeading">What it means today</h3>
+          <p class="advisory-subheading" data-i18n="advisorySubheading">How comfortable storage looks today, and how to read the colour bands.</p>
+
+          <div class="advisory-callout-card" id="advisoryCallout">
+            <p class="advisory-main-text" id="advisoryMainText">
+              Loading regional reservoir telemetry...
+            </p>
+            <p class="advisory-sub-text" id="advisorySubText">
+              Fetching water storage advisory and historical baselines...
+            </p>
+          </div>
+
+          <div class="color-bands-legend">
+            <span class="bands-title" data-i18n="bandsTitle">WHAT THE COLOURS MEAN (HOW FULL)</span>
+            <div class="bands-list">
+              <span class="band-item" data-i18n-html="bandCriticalHtml"><span class="dot dot-critical"></span> <strong>Critical</strong> &lt;10%</span>
+              <span class="band-item" data-i18n-html="bandLowHtml"><span class="dot dot-low"></span> <strong>Low</strong> 10–25%</span>
+              <span class="band-item" data-i18n-html="bandModerateHtml"><span class="dot dot-moderate"></span> <strong>Moderate</strong> 25–50%</span>
+              <span class="band-item" data-i18n-html="bandHealthyHtml"><span class="dot dot-healthy"></span> <strong>Healthy</strong> ≥50%</span>
+            </div>
+          </div>
+        </section>
+
+
+            </div>
+
+            <!-- TAB 2: MAP & TREND -->
+            <div id="homeTabMap" class="feed-tab-panel" style="display: none;">
+              <!-- 5. MAHARASHTRA (OR DIVISION) RESERVOIR & WATER GRADIENT MAP -->
         <section class="dashboard-section" id="maharashtraMapSection">
           <div class="map-panel">
             <div class="map-panel-header">
@@ -326,7 +431,8 @@
           </div>
         </section>
 
-        <!-- 6. WATER STORAGE TRENDS FOR MAHARASHTRA (OR DIVISION) -->
+        
+              <!-- 6. WATER STORAGE TRENDS FOR MAHARASHTRA (OR DIVISION) -->
         <section class="dashboard-section" id="regionTrendSection">
           <div class="dam-chart-panel">
             <div class="dam-chart-header">
@@ -355,62 +461,126 @@
           </div>
         </section>
 
-        <!-- 7. FILTERS & FULL REGISTRY (Opens popup modal with visible close button) -->
-        <section id="registryTriggerSection" class="dashboard-section">
-          <div class="registry-trigger-card">
-            <div class="registry-trigger-info">
-              <h2 class="section-title" data-i18n="registryBarTitle">Filters &amp; Full Registry</h2>
-              <p class="section-desc" id="registryTriggerSummary" data-i18n="registryBarSub">Search, filter by basin/district/status, inspect clusters &amp; movers, or export CSV/JSON.</p>
+        
             </div>
-            <div class="registry-trigger-actions">
-              <button type="button" class="btn-primary-hero" onclick="openRegistryModal('table')">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
-                </svg>
-                <span data-i18n="openRegistryBtn">Open Filters &amp; Registry</span>
-              </button>
-              <button type="button" class="btn-export" data-i18n="exportCsvBtn" onclick="exportTableToCSV()">Export CSV</button>
-              <button type="button" class="btn-export" data-i18n="exportJsonBtn" onclick="exportTableToJSON()">Export JSON</button>
+
+            <!-- TAB 3: DAMS (Inline Filters + Table/Cards Toggle + Exports) -->
+            <div id="homeTabDams" class="feed-tab-panel" style="display: none;">
+              <div class="dams-tab-header">
+                <div>
+                  <h2 class="section-title" data-i18n="damsPageTitle">Maharashtra Dams &amp; Filters</h2>
+                  <p class="section-desc" id="registryTriggerSummary" data-i18n="damsPageSub">Filter by basin, district, or status, then inspect as Table or Visual Cards.</p>
+                </div>
+                <div class="dams-mode-toggle" role="group" aria-label="Dams display mode">
+                  <button type="button" class="dams-mode-btn active" id="damsModeTableBtn" onclick="setDamsViewMode('table')" data-i18n="damsViewTable">Table</button>
+                  <button type="button" class="dams-mode-btn" id="damsModeCardsBtn" onclick="setDamsViewMode('cards')" data-i18n="damsViewCards">Cards</button>
+                </div>
+              </div>
+
+              <div id="damsTableViewWrap">
+                <div class="filter-panel">
+            <div class="filter-row">
+              <div class="filter-col">
+                <label for="macroBasinFilter" data-i18n="filterMacroBasin">Macro Basin</label>
+                <select id="macroBasinFilter" class="filter-select" onchange="filterTable()">
+                  <option value="ALL">All Macro Basins</option>
+                </select>
+              </div>
+
+              <div class="filter-col">
+                <label for="basinSelectFilter" data-i18n="filterSubBasin">Sub-Basin</label>
+                <select id="basinSelectFilter" class="filter-select" onchange="filterTable()">
+                  <option value="ALL">All Sub-Basins</option>
+                </select>
+              </div>
+
+              <div class="filter-col">
+                <label for="districtSelectFilter" data-i18n="filterDistrict">District</label>
+                <select id="districtSelectFilter" class="filter-select" onchange="filterTable()">
+                  <option value="ALL">All Districts</option>
+                </select>
+              </div>
+
+              <div class="filter-col">
+                <label for="statusSelectFilter" data-i18n="filterStatus">Storage Status</label>
+                <select id="statusSelectFilter" class="filter-select" onchange="filterTable()">
+                  <option value="ALL" data-i18n="filterStatusAll">All Levels</option>
+                  <option value="HEALTHY" data-i18n="filterStatusHealthy">Healthy (≥50%)</option>
+                  <option value="MODERATE" data-i18n="filterStatusModerate">Moderate (25–50%)</option>
+                  <option value="LOW" data-i18n="filterStatusLow">Low (10–25%)</option>
+                  <option value="CRITICAL" data-i18n="filterStatusCritical">Critical (&lt;10%)</option>
+                </select>
+              </div>
+
+              <div class="filter-col search-col">
+                <label for="tableSearchInput" data-i18n="filterSearchLabel">Search Dams</label>
+                <div class="search-input-wrap">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                  <input type="search" id="tableSearchInput" class="filter-input" data-i18n-placeholder="filterSearchPlaceholder" placeholder="Search dam name, district, or marathi..." oninput="filterTable()" onkeydown="if(event.key==='Enter') filterTable()">
+                  <button type="button" class="btn-ghost" data-i18n="clearFiltersBtn" onclick="clearRegistryFilters()">Reset Filters</button>
+                </div>
+              </div>
             </div>
           </div>
-        </section>
 
-        <!-- 8. MY CITY'S WATER (Maharashtra) / MY DISTRICT'S WATER (Division) -->
-        <section id="cityWaterSection" class="dashboard-section">
-          <div class="section-header" style="margin-bottom: 12px;">
-            <div>
-              <h2 class="section-title" id="myCityHeading" data-i18n="myCityTitle">My City’s Water</h2>
-              <p class="section-desc" id="myCitySubtext" data-i18n="myCitySub">Combined live storage of the dams supplying your city</p>
-            </div>
-            <div class="city-selector-wrap">
-              <label for="myCitySelect" id="myCitySelectLabel" class="region-dropdown-label" data-i18n="myCitySelectLabel">Choose City</label>
-              <select id="myCitySelect" class="region-dropdown-select" onchange="setSelectedCity(this.value)"></select>
-            </div>
-          </div>
-
-          <div class="city-water-card" id="cityWaterCardBody">
-            <!-- Populated by city_water.js -->
-          </div>
-        </section>
-
-        <!-- 9. WHATSAPP SHARE CARD -->
-        <section id="whatsappShareSection" class="dashboard-section">
-          <div class="wa-share-card">
-            <div class="wa-card-top-row">
+          <div class="table-panel">
+            <div class="table-panel-header">
               <div>
-                <h2 class="section-title" data-i18n="waCardHeader">WhatsApp Share Card</h2>
-                <p class="section-desc" data-i18n="waCardSub">Ready-to-share daily summary in English or Marathi</p>
+                <h3 class="table-title" data-i18n="registryTitle">Maharashtra Dam Registry</h3>
+                <p class="table-sub"><span id="totalRecordsBadge">—</span> <span data-i18n="registrySubSuffix">reservoirs monitored in Maharashtra</span></p>
               </div>
-              <div class="wa-share-actions">
-                <a id="cityWhatsappShareLink" href="https://wa.me/" target="_blank" rel="noopener noreferrer" class="wa-share-btn" data-i18n="cityWaShareBtn">Share on WhatsApp</a>
-                <button type="button" id="cityCopyShareBtn" class="btn-ghost" data-i18n="cityCopyShareBtn" onclick="copyCityShareText()">Copy Message</button>
+
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn-export" data-i18n="exportJsonBtn" onclick="exportTableToJSON()" title="Download filtered JSON">
+                  Export JSON
+                </button>
+                <button type="button" class="btn-export" onclick="exportTableToCSV()" title="Download CSV spreadsheet">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                  </svg>
+                  <span data-i18n="exportCsvBtn">Export CSV</span>
+                </button>
               </div>
             </div>
-            <pre class="wa-share-preview" id="cityShareCardPreview">—</pre>
-          </div>
-        </section>
 
-        <!-- 10. ALL MAHARASHTRA MAJOR RESERVOIRS (Collapsed by default) -->
+            <div class="table-container">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="thDamName">Dam Name</th>
+                    <th class="text-center" data-i18n="thStorageLevel">% Full</th>
+                    <th data-i18n="thDivision">Division</th>
+                    <th data-i18n="thDistrict">District</th>
+                    <th data-i18n="thRiverBasin">River Basin</th>
+                    <th class="text-right" data-i18n="thLiveTMC">Live Storage (TMC)</th>
+                    <th class="text-right" data-i18n="thLiveMCM">Live Storage (MCM)</th>
+                    <th class="text-right" data-i18n="thDesignTMC">Design Live (TMC)</th>
+                    <th class="text-right" data-i18n="thLastYearPct">Last Year %</th>
+                    <th class="text-center" data-i18n="thAction">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+              </table>
+            </div>
+
+            <div class="table-pagination">
+              <div class="pagination-count" id="recordsCountText">Showing 0-0 of 0 records</div>
+              <div class="pagination-nav">
+                <button type="button" class="btn-page" id="prevPageBtn" data-i18n="prevBtn" onclick="changePage(-1)">← Previous</button>
+                <span class="page-indicator" id="pageIndicator">Page 1 of 1</span>
+                <button type="button" class="btn-page" id="nextPageBtn" data-i18n="nextBtn" onclick="changePage(1)">Next →</button>
+              </div>
+            </div>
+          </div>
+              </div>
+
+              <div id="damsCardsViewWrap" style="display: none;">
+                <!-- 10. ALL MAHARASHTRA MAJOR RESERVOIRS (Collapsed by default) -->
         <section class="dashboard-section" id="reservoirsGridSection">
           <div class="section-header">
             <div>
@@ -452,41 +622,223 @@
           </div>
         </section>
 
-        <!-- 11. WHAT IT MEANS TODAY -->
-        <section class="advisory-section" id="advisorySection">
-          <h3 class="advisory-heading" data-i18n="advisoryHeading">What it means today</h3>
-          <p class="advisory-subheading" data-i18n="advisorySubheading">How comfortable storage looks today, and how to read the colour bands.</p>
+        
+              </div>
+            </div>
 
-          <div class="advisory-callout-card" id="advisoryCallout">
-            <p class="advisory-main-text" id="advisoryMainText">
-              Loading regional reservoir telemetry...
-            </p>
-            <p class="advisory-sub-text" id="advisorySubText">
-              Fetching water storage advisory and historical baselines...
-            </p>
+            <!-- TAB 4: MY WATER (City/District + WhatsApp Share Card) -->
+            <div id="homeTabMyWater" class="feed-tab-panel" style="display: none;">
+              <!-- 8. MY CITY'S WATER (Maharashtra) / MY DISTRICT'S WATER (Division) -->
+        <section id="cityWaterSection" class="dashboard-section">
+          <div class="section-header" style="margin-bottom: 12px;">
+            <div>
+              <h2 class="section-title" id="myCityHeading" data-i18n="myCityTitle">My City’s Water</h2>
+              <p class="section-desc" id="myCitySubtext" data-i18n="myCitySub">Combined live storage of the dams supplying your city</p>
+            </div>
+            <div class="city-selector-wrap">
+              <label for="myCitySelect" id="myCitySelectLabel" class="region-dropdown-label" data-i18n="myCitySelectLabel">Choose City</label>
+              <select id="myCitySelect" class="region-dropdown-select" onchange="setSelectedCity(this.value)"></select>
+            </div>
           </div>
 
-          <div class="color-bands-legend">
-            <span class="bands-title" data-i18n="bandsTitle">WHAT THE COLOURS MEAN (HOW FULL)</span>
-            <div class="bands-list">
-              <span class="band-item" data-i18n-html="bandCriticalHtml"><span class="dot dot-critical"></span> <strong>Critical</strong> &lt;10%</span>
-              <span class="band-item" data-i18n-html="bandLowHtml"><span class="dot dot-low"></span> <strong>Low</strong> 10–25%</span>
-              <span class="band-item" data-i18n-html="bandModerateHtml"><span class="dot dot-moderate"></span> <strong>Moderate</strong> 25–50%</span>
-              <span class="band-item" data-i18n-html="bandHealthyHtml"><span class="dot dot-healthy"></span> <strong>Healthy</strong> ≥50%</span>
-            </div>
+          <div class="city-water-card" id="cityWaterCardBody">
+            <!-- Populated by city_water.js -->
           </div>
         </section>
 
-      </div>
-    </main>
+        
+              <!-- 9. WHATSAPP SHARE CARD -->
+        <section id="whatsappShareSection" class="dashboard-section">
+          <div class="wa-share-card">
+            <div class="wa-card-top-row">
+              <div>
+                <h2 class="section-title" data-i18n="waCardHeader">WhatsApp Share Card</h2>
+                <p class="section-desc" data-i18n="waCardSub">Ready-to-share daily summary in English or Marathi</p>
+              </div>
+              <div class="wa-share-actions">
+                <a id="cityWhatsappShareLink" href="https://wa.me/" target="_blank" rel="noopener noreferrer" class="wa-share-btn" data-i18n="cityWaShareBtn">Share on WhatsApp</a>
+                <button type="button" id="cityCopyShareBtn" class="btn-ghost" data-i18n="cityCopyShareBtn" onclick="copyCityShareText()">Copy Message</button>
+              </div>
+            </div>
+            <pre class="wa-share-preview" id="cityShareCardPreview">—</pre>
+          </div>
+        </section>
 
-    <!-- ======================================================================
-         VIEW 2: DEDICATED DAM DETAIL PAGE (From Image 3)
-         ====================================================================== -->
-    <main id="damDetailView" class="page-view" style="display: none;">
-      
-      <!-- Top Breadcrumbs -->
-      <nav class="dam-breadcrumbs" aria-label="Breadcrumb">
+        
+            </div>
+
+            <!-- TAB 5: MORE (Compare, Clusters, Movers, Volume, Units, Data/API, About, Share) -->
+            <div id="homeTabMore" class="feed-tab-panel" style="display: none;">
+              <div class="more-hub-header">
+                <div>
+                  <h2 class="section-title" data-i18n="moreTitle">More Tools &amp; Resources</h2>
+                  <p class="section-desc" data-i18n="moreSub">Compare dams, inspect city clusters, movers, volume breakdown, units guide, and open data.</p>
+                </div>
+                <button type="button" id="moreBackBtn" class="btn-ghost" style="display: none;" data-i18n="moreBackBtn" onclick="openMorePanel('overview')">← All Tools</button>
+              </div>
+
+              <div id="moreHubGrid" class="more-hub-grid">
+                <button type="button" class="more-hub-card" onclick="openCompareModal()">
+                  <div class="more-hub-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
+                  <div class="more-hub-text">
+                    <strong data-i18n="compareBtn">Compare</strong>
+                    <span data-i18n="moreCompareDesc">Compare up to 4 dams side by side with 1-year trend overlays</span>
+                  </div>
+                </button>
+                <button type="button" class="more-hub-card" onclick="openMorePanel('clusters')">
+                  <div class="more-hub-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></div>
+                  <div class="more-hub-text">
+                    <strong data-i18n="regTabClusters">Supply Clusters</strong>
+                    <span data-i18n="moreClustersDesc">Combined storage across key urban and regional water supply networks</span>
+                  </div>
+                </button>
+                <button type="button" class="more-hub-card" onclick="openMorePanel('movers')">
+                  <div class="more-hub-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg></div>
+                  <div class="more-hub-text">
+                    <strong data-i18n="regTabMovers">Movers &amp; Watch</strong>
+                    <span data-i18n="moreMoversDesc">Top gaining &amp; depleting dams plus spill and scarcity alerts</span>
+                  </div>
+                </button>
+                <button type="button" class="more-hub-card" onclick="openMorePanel('volume')">
+                  <div class="more-hub-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></div>
+                  <div class="more-hub-text">
+                    <strong data-i18n="regTabVolume">Volume Breakdown</strong>
+                    <span data-i18n="moreVolumeDesc">Stored useful water vs remaining live capacity chart</span>
+                  </div>
+                </button>
+                <button type="button" class="more-hub-card" onclick="openMorePanel('units')">
+                  <div class="more-hub-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
+                  <div class="more-hub-text">
+                    <strong data-i18n="regTabUnits">Units Guide</strong>
+                    <span data-i18n="moreUnitsDesc">Understand TMC, MCM, ML conversions and storage formulas</span>
+                  </div>
+                </button>
+                <button type="button" class="more-hub-card" onclick="openDataApiModal()">
+                  <div class="more-hub-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></div>
+                  <div class="more-hub-text">
+                    <strong data-i18n="dataApiBtn">Data / API</strong>
+                    <span data-i18n="moreDataDesc">Free static JSON datasets, metadata, and RSS alerts feed</span>
+                  </div>
+                </button>
+                <button type="button" class="more-hub-card" onclick="openAboutPage('project')">
+                  <div class="more-hub-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+                  <div class="more-hub-text">
+                    <strong data-i18n="aboutBtn">About</strong>
+                    <span data-i18n="moreAboutDesc">Data source freshness, archive coverage, and project story</span>
+                  </div>
+                </button>
+                <button type="button" class="more-hub-card" onclick="copyShareableDashboardUrl()">
+                  <div class="more-hub-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></div>
+                  <div class="more-hub-text">
+                    <strong data-i18n="shareViewBtn">Share View</strong>
+                    <span data-i18n="moreShareDesc">Copy a shareable link keeping your active region and filters</span>
+                  </div>
+                </button>
+              </div>
+
+              <div id="morePanelClusters" class="more-subpanel" style="display: none;">
+                <section class="dashboard-section" id="clustersSection" style="margin-bottom: 0;">
+            <div class="section-header">
+              <div>
+                <h2 class="section-title" id="clustersTitle" data-i18n="clustersTitle">City &amp; Regional Water Supply Clusters</h2>
+                <p class="section-desc" id="clustersSub" data-i18n="clustersSub">Combined live useful storage across key urban and regional dam networks</p>
+              </div>
+            </div>
+            <div class="clusters-grid" id="clustersGrid"></div>
+          </section>
+              </div>
+              <div id="morePanelMovers" class="more-subpanel" style="display: none;">
+                <section class="dashboard-section" id="alertsMoversSection" style="margin-bottom: 0;">
+            <div class="movers-panel">
+              <div class="movers-header">
+                <div>
+                  <h3 class="chart-title" id="alertsMoversTitle" data-i18n="alertsTitle">Fastest Movers &amp; Reservoir Watch</h3>
+                  <p class="chart-sub" data-i18n="alertsSub">Top gaining &amp; depleting dams plus spill / scarcity threshold alerts</p>
+                </div>
+                <div class="movers-controls">
+                  <button type="button" class="alert-pill spill" onclick="applyThresholdQuickFilter('spill')"><span id="spillWatchCount">0 Dams ≥95%</span></button>
+                  <button type="button" class="alert-pill scarcity" onclick="applyThresholdQuickFilter('scarcity')"><span id="scarcityWatchCount">0 Dams ≤20%</span></button>
+                  <div class="range-buttons">
+                    <button type="button" class="range-btn movers-win-btn active" data-i18n="win24h" onclick="setMoversWindow('24h', this)">24H</button>
+                    <button type="button" class="range-btn movers-win-btn" data-i18n="win7d" onclick="setMoversWindow('7d', this)">7D</button>
+                  </div>
+                </div>
+              </div>
+              <div class="movers-columns">
+                <div class="movers-col">
+                  <span class="movers-col-label gain" data-i18n="topGaining">▲ Top Gaining</span>
+                  <div class="movers-pills" id="moversGainersList"></div>
+                </div>
+                <div class="movers-col">
+                  <span class="movers-col-label drop" data-i18n="topDepleting">▼ Top Depleting</span>
+                  <div class="movers-pills" id="moversLosersList"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+              </div>
+              <div id="morePanelVolume" class="more-subpanel" style="display: none;">
+                <section class="dashboard-section" id="volumeBreakdownSection" style="margin-bottom: 0;">
+            <div class="chart-panel">
+              <div class="chart-panel-header">
+                <div>
+                  <h3 class="chart-title" data-i18n="volumeTitle">Volume Breakdown</h3>
+                  <p class="chart-sub" data-i18n="volumeSub">Stored Useful Water vs Remaining Live Capacity</p>
+                </div>
+                <div class="unit-switcher" id="exploreUnitSwitcher" role="group" aria-label="Volume unit">
+                  <button type="button" class="unit-btn active" data-unit="TMC" onclick="setActiveUnit('TMC')">TMC</button>
+                  <button type="button" class="unit-btn" data-unit="MCM" onclick="setActiveUnit('MCM')">MCM</button>
+                  <button type="button" class="unit-btn" data-unit="ML" onclick="setActiveUnit('ML')">ML</button>
+                </div>
+              </div>
+              <div class="chart-container" style="height: 300px;">
+                <canvas id="volumeChart"></canvas>
+              </div>
+            </div>
+          </section>
+              </div>
+              <div id="morePanelUnits" class="more-subpanel" style="display: none;">
+                <section class="info-section" style="margin: 0; border: none; padding: 8px 0;">
+            <div class="info-grid">
+              <div class="info-box">
+                <h4 data-i18n="infoMetricsTitle">About Dam Storage Metrics</h4>
+                <p data-i18n-html="infoLiveHtml">
+                  <strong>Live Storage (Useful Content):</strong> The active volume of water above the lowest outlet / silt level available for municipal drinking, agricultural irrigation, and hydroelectric generation.
+                </p>
+                <p data-i18n-html="infoDeadHtml">
+                  <strong>Dead Storage:</strong> Water stored below the lowest sluice gates that cannot be drained by gravity, reserved for silt accumulation.
+                </p>
+                <p data-i18n-html="infoGrossHtml">
+                  <strong>Gross Storage:</strong> The entire volume of water stored in the reservoir (Live Storage + Dead Storage).
+                </p>
+              </div>
+
+              <div class="info-box">
+                <h4 data-i18n="infoUnitsTitle">Hydrological Units Conversion</h4>
+                <ul class="units-list">
+                  <li data-i18n-html="infoUnit1Html"><strong>1 MCM</strong> (Million Cubic Metres) = <strong>1,000 Million Litres</strong> = 100 Crore Litres</li>
+                  <li data-i18n-html="infoUnit2Html"><strong>1 TMC</strong> (Thousand Million Cubic Feet) = <strong>28.317 MCM</strong> = 2,831.7 Crore Litres</li>
+                  <li data-i18n-html="infoUnit3Html"><strong>1 MCM</strong> = <strong>0.035315 TMC</strong></li>
+                </ul>
+                <p class="source-credit" data-i18n-html="infoSourceHtml">
+                  <strong>Data Source:</strong> Maharashtra Water Resources Department (WRD) Daily Storage Bulletins, published daily at 08:00 AM IST.
+                </p>
+              </div>
+            </div>
+          </section>
+              </div>
+            </div>
+
+          </div>
+        </main>
+
+        <!-- ==================================================================
+             VIEW 2: DAM FEED (4 Focused Tabs)
+             ================================================================== -->
+        <main id="damDetailView" class="page-view" style="display: none;">
+          <!-- Dam Tab 1: Summary (Intro + Key Metrics + Dam Image) -->
+          <div id="damTabSummary" class="feed-tab-panel active">
+            <nav class="dam-breadcrumbs" aria-label="Breadcrumb">
         <a href="javascript:void(0)" data-i18n="breadHome" onclick="navigateToOverview()">Maharashtra dams by district</a>
         <span class="crumb-separator">/</span>
         <a href="javascript:void(0)" id="breadDistrictLink" onclick="filterByBreadcrumbDistrict()">District</a>
@@ -605,14 +957,65 @@
       <!-- ====================================================================
            DAM VITAL SPECS, PHOTO & ENCYCLOPEDIA INFO SECTION
            ==================================================================== -->
-      <div class="dam-encyclopedia-grid">
-        <!-- Dam Photo Card -->
+
+            <div class="dam-summary-photo-wrap">
+              <!-- Dam Photo Card -->
         <div class="dam-photo-card">
           <img id="dpImage" src="" alt="Dam photo" class="dam-hero-photo" onerror="this.src='data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22800%22%20height%3D%22500%22%20viewBox%3D%220%200%20800%20500%22%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20fill%3D%22%23e2e8f0%22%2F%3E%3Cpath%20d%3D%22M360%20210h80v80h-80z%22%20fill%3D%22%2394a3b8%22%2F%3E%3Cpolygon%20points%3D%22400%2C170%20340%2C210%20460%2C210%22%20fill%3D%22%2364748b%22%2F%3E%3Ctext%20x%3D%22400%22%20y%3D%22320%22%20font-family%3D%22system-ui%2C%20sans-serif%22%20font-size%3D%2218%22%20font-weight%3D%22500%22%20fill%3D%22%23475569%22%20text-anchor%3D%22middle%22%3EPhoto%20not%20available%3C%2Ftext%3E%3Ctext%20x%3D%22400%22%20y%3D%22345%22%20font-family%3D%22system-ui%2C%20sans-serif%22%20font-size%3D%2213%22%20fill%3D%22%2394a3b8%22%20text-anchor%3D%22middle%22%3EAwaiting%20verified%20reservoir%20photography%3C%2Ftext%3E%3C%2Fsvg%3E'">
           <div class="photo-caption" id="dpPhotoCaption">Reservoir Photo</div>
         </div>
+            </div>
+          </div>
 
-        <!-- Specifications & Overview Table -->
+          <!-- Dam Tab 2: Map & Trend -->
+          <div id="damTabMap" class="feed-tab-panel" style="display: none;">
+            <!-- Specific Dam Location Map in Maharashtra -->
+      <div class="dam-chart-panel" id="dpLocationMapCard">
+        <div class="dam-chart-header">
+          <div>
+            <h3 class="chart-title" id="dpLocationTitle">Reservoir Location in Maharashtra</h3>
+            <p class="chart-sub"><span id="dpMapCoordsText">—</span></p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <div class="range-buttons">
+              <button type="button" class="range-btn dp-map-zoom-btn active" data-i18n="dpZoomDistrict" onclick="setDamDetailMapZoom('district', this)">District Focus</button>
+              <button type="button" class="range-btn dp-map-zoom-btn" data-i18n="dpZoomState" onclick="setDamDetailMapZoom('state', this)">Whole Maharashtra</button>
+            </div>
+            <button type="button" class="btn-ghost" id="dpCopyCoordsBtn" data-i18n="dpCopyBtn" onclick="copyDamCoords()">Copy</button>
+            <a href="#" target="_blank" rel="noopener noreferrer" class="btn-ghost" id="dpGoogleMapsLink">Google Maps ↗</a>
+            <a href="#" target="_blank" rel="noopener noreferrer" class="btn-ghost" id="dpOsmLink">OSM ↗</a>
+          </div>
+        </div>
+        <div id="dpLocationMap" class="dp-location-map-canvas"></div>
+      </div>
+            <!-- Specific Dam Storage Trends Chart -->
+      <div class="dam-chart-panel">
+        <div class="dam-chart-header">
+          <div>
+            <h3 class="chart-title" id="dpChartHeading">Water Storage Trends for <span id="dpChartDamName">Khadakwasla</span></h3>
+            <p class="chart-sub" data-i18n="dpTrendSub">Historical daily storage fill level percentage & seasonal overlay</p>
+          </div>
+          <div class="range-buttons">
+            <button class="range-btn active" data-i18n="btn30d" onclick="setDamDetailChartDays(30, this)">30D</button>
+            <button class="range-btn" data-i18n="btn90d" onclick="setDamDetailChartDays(90, this)">90D</button>
+            <button class="range-btn" data-i18n="btn1y" onclick="setDamDetailChartDays(365, this)">1Y</button>
+            <button class="range-btn" data-i18n="btnAll" onclick="setDamDetailChartDays('all', this)">All</button>
+            <button class="range-btn" id="dpSeasonalOverlayBtn" onclick="toggleDamSeasonalOverlay(this)">2022–2026 Overlay</button>
+            <button class="range-btn" id="dpJuneHistoryBtn" data-i18n="btnJuneHistory" onclick="toggleDamJuneHistory(this)">History to June</button>
+          </div>
+        </div>
+        <p class="june-history-disclaimer" id="dpJuneDisclaimer" data-i18n="juneHistoryNotice" style="display: none;">
+          Historical water levels from past years through 30 June — this is past record history, not a forecast.
+        </p>
+        <div class="chart-container" style="height: 280px;">
+          <canvas id="damDetailTrendChart"></canvas>
+        </div>
+      </div>
+          </div>
+
+          <!-- Dam Tab 3: Specs -->
+          <div id="damTabSpecs" class="feed-tab-panel" style="display: none;">
+            <!-- Specifications & Overview Table -->
         <div class="dam-specs-card">
           <h3 class="specs-title" data-i18n="dpSpecsTitle">Dam Specifications & Vital Information</h3>
           <p class="dam-description-text" id="dpDescription" style="display: none;"></p>
@@ -664,75 +1067,30 @@
             </a>
           </div>
         </div>
-      </div>
+          </div>
 
-      <!-- Specific Dam Location Map in Maharashtra -->
-      <div class="dam-chart-panel" id="dpLocationMapCard">
-        <div class="dam-chart-header">
-          <div>
-            <h3 class="chart-title" id="dpLocationTitle">Reservoir Location in Maharashtra</h3>
-            <p class="chart-sub"><span id="dpMapCoordsText">—</span></p>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <div class="range-buttons">
-              <button type="button" class="range-btn dp-map-zoom-btn active" data-i18n="dpZoomDistrict" onclick="setDamDetailMapZoom('district', this)">District Focus</button>
-              <button type="button" class="range-btn dp-map-zoom-btn" data-i18n="dpZoomState" onclick="setDamDetailMapZoom('state', this)">Whole Maharashtra</button>
-            </div>
-            <button type="button" class="btn-ghost" id="dpCopyCoordsBtn" data-i18n="dpCopyBtn" onclick="copyDamCoords()">Copy</button>
-            <a href="#" target="_blank" rel="noopener noreferrer" class="btn-ghost" id="dpGoogleMapsLink">Google Maps ↗</a>
-            <a href="#" target="_blank" rel="noopener noreferrer" class="btn-ghost" id="dpOsmLink">OSM ↗</a>
-          </div>
-        </div>
-        <div id="dpLocationMap" class="dp-location-map-canvas"></div>
-      </div>
-
-      <!-- Specific Dam Storage Trends Chart -->
-      <div class="dam-chart-panel">
-        <div class="dam-chart-header">
-          <div>
-            <h3 class="chart-title" id="dpChartHeading">Water Storage Trends for <span id="dpChartDamName">Khadakwasla</span></h3>
-            <p class="chart-sub" data-i18n="dpTrendSub">Historical daily storage fill level percentage & seasonal overlay</p>
-          </div>
-          <div class="range-buttons">
-            <button class="range-btn active" data-i18n="btn30d" onclick="setDamDetailChartDays(30, this)">30D</button>
-            <button class="range-btn" data-i18n="btn90d" onclick="setDamDetailChartDays(90, this)">90D</button>
-            <button class="range-btn" data-i18n="btn1y" onclick="setDamDetailChartDays(365, this)">1Y</button>
-            <button class="range-btn" data-i18n="btnAll" onclick="setDamDetailChartDays('all', this)">All</button>
-            <button class="range-btn" id="dpSeasonalOverlayBtn" onclick="toggleDamSeasonalOverlay(this)">2022–2026 Overlay</button>
-            <button class="range-btn" id="dpJuneHistoryBtn" data-i18n="btnJuneHistory" onclick="toggleDamJuneHistory(this)">History to June</button>
-          </div>
-        </div>
-        <p class="june-history-disclaimer" id="dpJuneDisclaimer" data-i18n="juneHistoryNotice" style="display: none;">
-          Historical water levels from past years through 30 June — this is past record history, not a forecast.
-        </p>
-        <div class="chart-container" style="height: 280px;">
-          <canvas id="damDetailTrendChart"></canvas>
-        </div>
-      </div>
-
-      <!-- ====================================================================
-           "OTHER MAJOR DAMS IN {DISTRICT}" (From Image 3 bottom)
-           ==================================================================== -->
-      <section class="other-dams-section">
+          <!-- Dam Tab 4: Nearby -->
+          <div id="damTabNearby" class="feed-tab-panel" style="display: none;">
+            <section class="other-dams-section">
         <h2 class="other-dams-title" id="dpOtherDamsTitle">Other major dams in Pune</h2>
         <div class="other-dams-grid" id="dpOtherDamsGrid">
           <!-- Rendered dynamically as clean clickable pill blocks (Image 3) -->
         </div>
       </section>
+          </div>
 
-      <!-- Return button -->
+          <!-- Return button -->
       <div class="bottom-back-action">
         <button class="btn-return-overview" data-i18n="dpReturnBtn" onclick="navigateToOverview()">
           ← Return to Regional Overview Dashboard
         </button>
       </div>
+        </main>
 
-    </main>
-
-    <!-- ======================================================================
-         VIEW 3: ABOUT PAGE (ABOUT PROJECT & ABOUT DEVELOPER)
-         ====================================================================== -->
-    <main id="aboutView" class="page-view" style="display: none;">
+        <!-- ==================================================================
+             VIEW 3: ABOUT PAGE
+             ================================================================== -->
+        <main id="aboutView" class="page-view" style="display: none;">
       
       <!-- Top Breadcrumbs -->
       <nav class="dam-breadcrumbs" aria-label="Breadcrumb">
@@ -1037,15 +1395,12 @@
           ← Return to Regional Overview Dashboard
         </button>
       </div>
+        </main>
 
-    </main>
-
-  </div> <!-- Close .site-wrapper -->
-
-  <!-- ======================================================================
-       MANDATORY SITE-WIDE GLOBAL FOOTER (Image 3 exact clone)
-       ====================================================================== -->
-  <footer class="global-site-footer">
+        <!-- ==================================================================
+             PERMANENT SITE FOOTER (sits at bottom of each tab feed)
+             ================================================================== -->
+        <footer class="global-site-footer">
     <div class="footer-container">
       
       <!-- Top Main Row -->
@@ -1107,6 +1462,58 @@
 
     </div>
   </footer>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         MOBILE FIXED BOTTOM NAVIGATION BAR (< 1024px)
+         ====================================================================== -->
+    <nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="Bottom Navigation">
+      <!-- Home Feed 5 buttons -->
+      <div id="bottomHomeNav" class="bottom-nav-group">
+        <button type="button" class="bottom-nav-item active" data-hometab="overview" onclick="switchHomeTab('overview')" aria-current="page">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+          <span data-i18n="navOverview">Overview</span>
+        </button>
+        <button type="button" class="bottom-nav-item" data-hometab="map" onclick="switchHomeTab('map')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+          <span data-i18n="navMapTrend">Map &amp; Trend</span>
+        </button>
+        <button type="button" class="bottom-nav-item" data-hometab="dams" onclick="switchHomeTab('dams')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          <span data-i18n="navDams">Dams</span>
+        </button>
+        <button type="button" class="bottom-nav-item" data-hometab="my-water" onclick="switchHomeTab('my-water')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+          <span data-i18n="navMyWater">My Water</span>
+        </button>
+        <button type="button" class="bottom-nav-item" data-hometab="more" onclick="switchHomeTab('more')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span data-i18n="navMore">More</span>
+        </button>
+      </div>
+
+      <!-- Dam Feed 4 buttons -->
+      <div id="bottomDamNav" class="bottom-nav-group" style="display: none;">
+        <button type="button" class="bottom-nav-item active" data-damtab="summary" onclick="switchDamTab('summary')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <span data-i18n="damTabSummary">Summary</span>
+        </button>
+        <button type="button" class="bottom-nav-item" data-damtab="map" onclick="switchDamTab('map')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+          <span data-i18n="damTabMapTrend">Map &amp; Trend</span>
+        </button>
+        <button type="button" class="bottom-nav-item" data-damtab="specs" onclick="switchDamTab('specs')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span data-i18n="damTabSpecs">Specs</span>
+        </button>
+        <button type="button" class="bottom-nav-item" data-damtab="nearby" onclick="switchDamTab('nearby')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span data-i18n="damTabNearby">Nearby</span>
+        </button>
+      </div>
+    </nav>
+  </div>
 
   <!-- Floating Scroll-to-Top Button (Up) -->
   <button id="scrollToTopBtn" class="scroll-to-top-btn" onclick="scrollToTop()" title="Scroll to top" aria-label="Scroll to top">
@@ -1198,240 +1605,7 @@
     </div>
   </div>
 
-  <!-- ======================================================================
-       VIEW 1B: FILTERS & FULL REGISTRY POPUP MODAL (Visible Close Button)
-       ====================================================================== -->
-  <div id="registryModal" class="quick-search-backdrop registry-modal-backdrop" style="display: none;" onclick="if(event.target.id==='registryModal') closeRegistryModal()">
-    <div class="registry-modal-dialog" role="dialog" aria-modal="true" aria-label="Filters and Full Reservoir Registry">
-      <div class="registry-modal-header">
-        <div>
-          <h3 data-i18n="registryBarTitle">Filters &amp; Full Registry</h3>
-          <p data-i18n="registryBarSub">Search, filter by basin/district/status, inspect clusters &amp; movers, or export CSV/JSON.</p>
-        </div>
-        <button type="button" class="btn-registry-close" onclick="closeRegistryModal()" aria-label="Close Filters and Registry">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-          <span data-i18n="closeBtn">Close</span>
-        </button>
-      </div>
-
-      <div class="registry-modal-tabs" role="tablist">
-        <button type="button" class="reg-tab-btn active" data-regtab="table" data-i18n="regTabTable" onclick="switchRegistryModalTab('table')">Full Registry</button>
-        <button type="button" class="reg-tab-btn" data-regtab="clusters" data-i18n="regTabClusters" onclick="switchRegistryModalTab('clusters')">Supply Clusters</button>
-        <button type="button" class="reg-tab-btn" data-regtab="movers" data-i18n="regTabMovers" onclick="switchRegistryModalTab('movers')">Movers &amp; Watch</button>
-        <button type="button" class="reg-tab-btn" data-regtab="volume" data-i18n="regTabVolume" onclick="switchRegistryModalTab('volume')">Volume Breakdown</button>
-        <button type="button" class="reg-tab-btn" data-regtab="units" data-i18n="regTabUnits" onclick="switchRegistryModalTab('units')">Units Guide</button>
-      </div>
-
-      <div class="registry-modal-body">
-        <!-- Tab 1: Full Registry & Filters -->
-        <div id="regPanelTable" class="reg-tab-panel active">
-          <div class="filter-panel">
-            <div class="filter-row">
-              <div class="filter-col">
-                <label for="macroBasinFilter" data-i18n="filterMacroBasin">Macro Basin</label>
-                <select id="macroBasinFilter" class="filter-select" onchange="filterTable()">
-                  <option value="ALL">All Macro Basins</option>
-                </select>
-              </div>
-
-              <div class="filter-col">
-                <label for="basinSelectFilter" data-i18n="filterSubBasin">Sub-Basin</label>
-                <select id="basinSelectFilter" class="filter-select" onchange="filterTable()">
-                  <option value="ALL">All Sub-Basins</option>
-                </select>
-              </div>
-
-              <div class="filter-col">
-                <label for="districtSelectFilter" data-i18n="filterDistrict">District</label>
-                <select id="districtSelectFilter" class="filter-select" onchange="filterTable()">
-                  <option value="ALL">All Districts</option>
-                </select>
-              </div>
-
-              <div class="filter-col">
-                <label for="statusSelectFilter" data-i18n="filterStatus">Storage Status</label>
-                <select id="statusSelectFilter" class="filter-select" onchange="filterTable()">
-                  <option value="ALL" data-i18n="filterStatusAll">All Levels</option>
-                  <option value="HEALTHY" data-i18n="filterStatusHealthy">Healthy (≥50%)</option>
-                  <option value="MODERATE" data-i18n="filterStatusModerate">Moderate (25–50%)</option>
-                  <option value="LOW" data-i18n="filterStatusLow">Low (10–25%)</option>
-                  <option value="CRITICAL" data-i18n="filterStatusCritical">Critical (&lt;10%)</option>
-                </select>
-              </div>
-
-              <div class="filter-col search-col">
-                <label for="tableSearchInput" data-i18n="filterSearchLabel">Search Dams</label>
-                <div class="search-input-wrap">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <circle cx="11" cy="11" r="8"></circle>
-                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                  </svg>
-                  <input type="search" id="tableSearchInput" class="filter-input" data-i18n-placeholder="filterSearchPlaceholder" placeholder="Search dam name, district, or marathi..." oninput="filterTable()" onkeydown="if(event.key==='Enter') filterTable()">
-                  <button type="button" class="btn-ghost" data-i18n="clearFiltersBtn" onclick="clearRegistryFilters()">Reset Filters</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="table-panel">
-            <div class="table-panel-header">
-              <div>
-                <h3 class="table-title" data-i18n="registryTitle">Maharashtra Dam Registry</h3>
-                <p class="table-sub"><span id="totalRecordsBadge">—</span> <span data-i18n="registrySubSuffix">reservoirs monitored in Maharashtra</span></p>
-              </div>
-
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button type="button" class="btn-export" data-i18n="exportJsonBtn" onclick="exportTableToJSON()" title="Download filtered JSON">
-                  Export JSON
-                </button>
-                <button type="button" class="btn-export" onclick="exportTableToCSV()" title="Download CSV spreadsheet">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                    <polyline points="7 10 12 15 17 10"/>
-                    <line x1="12" y1="15" x2="12" y2="3"/>
-                  </svg>
-                  <span data-i18n="exportCsvBtn">Export CSV</span>
-                </button>
-              </div>
-            </div>
-
-            <div class="table-container">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th data-i18n="thDamName">Dam Name</th>
-                    <th class="text-center" data-i18n="thStorageLevel">% Full</th>
-                    <th data-i18n="thDivision">Division</th>
-                    <th data-i18n="thDistrict">District</th>
-                    <th data-i18n="thRiverBasin">River Basin</th>
-                    <th class="text-right" data-i18n="thLiveTMC">Live Storage (TMC)</th>
-                    <th class="text-right" data-i18n="thLiveMCM">Live Storage (MCM)</th>
-                    <th class="text-right" data-i18n="thDesignTMC">Design Live (TMC)</th>
-                    <th class="text-right" data-i18n="thLastYearPct">Last Year %</th>
-                    <th class="text-center" data-i18n="thAction">Action</th>
-                  </tr>
-                </thead>
-                <tbody id="tableBody"></tbody>
-              </table>
-            </div>
-
-            <div class="table-pagination">
-              <div class="pagination-count" id="recordsCountText">Showing 0-0 of 0 records</div>
-              <div class="pagination-nav">
-                <button type="button" class="btn-page" id="prevPageBtn" data-i18n="prevBtn" onclick="changePage(-1)">← Previous</button>
-                <span class="page-indicator" id="pageIndicator">Page 1 of 1</span>
-                <button type="button" class="btn-page" id="nextPageBtn" data-i18n="nextBtn" onclick="changePage(1)">Next →</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Tab 2: City & Regional Supply Clusters -->
-        <div id="regPanelClusters" class="reg-tab-panel" style="display: none;">
-          <section class="dashboard-section" id="clustersSection" style="margin-bottom: 0;">
-            <div class="section-header">
-              <div>
-                <h2 class="section-title" id="clustersTitle" data-i18n="clustersTitle">City &amp; Regional Water Supply Clusters</h2>
-                <p class="section-desc" id="clustersSub" data-i18n="clustersSub">Combined live useful storage across key urban and regional dam networks</p>
-              </div>
-            </div>
-            <div class="clusters-grid" id="clustersGrid"></div>
-          </section>
-        </div>
-
-        <!-- Tab 3: Fastest Movers & Reservoir Watch -->
-        <div id="regPanelMovers" class="reg-tab-panel" style="display: none;">
-          <section class="dashboard-section" id="alertsMoversSection" style="margin-bottom: 0;">
-            <div class="movers-panel">
-              <div class="movers-header">
-                <div>
-                  <h3 class="chart-title" id="alertsMoversTitle" data-i18n="alertsTitle">Fastest Movers &amp; Reservoir Watch</h3>
-                  <p class="chart-sub" data-i18n="alertsSub">Top gaining &amp; depleting dams plus spill / scarcity threshold alerts</p>
-                </div>
-                <div class="movers-controls">
-                  <button type="button" class="alert-pill spill" onclick="applyThresholdQuickFilter('spill')"><span id="spillWatchCount">0 Dams ≥95%</span></button>
-                  <button type="button" class="alert-pill scarcity" onclick="applyThresholdQuickFilter('scarcity')"><span id="scarcityWatchCount">0 Dams ≤20%</span></button>
-                  <div class="range-buttons">
-                    <button type="button" class="range-btn movers-win-btn active" data-i18n="win24h" onclick="setMoversWindow('24h', this)">24H</button>
-                    <button type="button" class="range-btn movers-win-btn" data-i18n="win7d" onclick="setMoversWindow('7d', this)">7D</button>
-                  </div>
-                </div>
-              </div>
-              <div class="movers-columns">
-                <div class="movers-col">
-                  <span class="movers-col-label gain" data-i18n="topGaining">▲ Top Gaining</span>
-                  <div class="movers-pills" id="moversGainersList"></div>
-                </div>
-                <div class="movers-col">
-                  <span class="movers-col-label drop" data-i18n="topDepleting">▼ Top Depleting</span>
-                  <div class="movers-pills" id="moversLosersList"></div>
-                </div>
-              </div>
-            </div>
-          </section>
-        </div>
-
-        <!-- Tab 4: Volume Breakdown Chart -->
-        <div id="regPanelVolume" class="reg-tab-panel" style="display: none;">
-          <section class="dashboard-section" id="volumeBreakdownSection" style="margin-bottom: 0;">
-            <div class="chart-panel">
-              <div class="chart-panel-header">
-                <div>
-                  <h3 class="chart-title" data-i18n="volumeTitle">Volume Breakdown</h3>
-                  <p class="chart-sub" data-i18n="volumeSub">Stored Useful Water vs Remaining Live Capacity</p>
-                </div>
-                <div class="unit-switcher" id="exploreUnitSwitcher" role="group" aria-label="Volume unit">
-                  <button type="button" class="unit-btn active" data-unit="TMC" onclick="setActiveUnit('TMC')">TMC</button>
-                  <button type="button" class="unit-btn" data-unit="MCM" onclick="setActiveUnit('MCM')">MCM</button>
-                  <button type="button" class="unit-btn" data-unit="ML" onclick="setActiveUnit('ML')">ML</button>
-                </div>
-              </div>
-              <div class="chart-container" style="height: 300px;">
-                <canvas id="volumeChart"></canvas>
-              </div>
-            </div>
-          </section>
-        </div>
-
-        <!-- Tab 5: Units & Metrics Guide -->
-        <div id="regPanelUnits" class="reg-tab-panel" style="display: none;">
-          <section class="info-section" style="margin: 0; border: none; padding: 8px 0;">
-            <div class="info-grid">
-              <div class="info-box">
-                <h4 data-i18n="infoMetricsTitle">About Dam Storage Metrics</h4>
-                <p data-i18n-html="infoLiveHtml">
-                  <strong>Live Storage (Useful Content):</strong> The active volume of water above the lowest outlet / silt level available for municipal drinking, agricultural irrigation, and hydroelectric generation.
-                </p>
-                <p data-i18n-html="infoDeadHtml">
-                  <strong>Dead Storage:</strong> Water stored below the lowest sluice gates that cannot be drained by gravity, reserved for silt accumulation.
-                </p>
-                <p data-i18n-html="infoGrossHtml">
-                  <strong>Gross Storage:</strong> The entire volume of water stored in the reservoir (Live Storage + Dead Storage).
-                </p>
-              </div>
-
-              <div class="info-box">
-                <h4 data-i18n="infoUnitsTitle">Hydrological Units Conversion</h4>
-                <ul class="units-list">
-                  <li data-i18n-html="infoUnit1Html"><strong>1 MCM</strong> (Million Cubic Metres) = <strong>1,000 Million Litres</strong> = 100 Crore Litres</li>
-                  <li data-i18n-html="infoUnit2Html"><strong>1 TMC</strong> (Thousand Million Cubic Feet) = <strong>28.317 MCM</strong> = 2,831.7 Crore Litres</li>
-                  <li data-i18n-html="infoUnit3Html"><strong>1 MCM</strong> = <strong>0.035315 TMC</strong></li>
-                </ul>
-                <p class="source-credit" data-i18n-html="infoSourceHtml">
-                  <strong>Data Source:</strong> Maharashtra Water Resources Department (WRD) Daily Storage Bulletins, published daily at 08:00 AM IST.
-                </p>
-              </div>
-            </div>
-          </section>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- Dashboard ES Modules -->
-  <script type="module" src="js/app.js?v=21.0"></script>
+  <script type="module" src="js/app.js?v=22.0"></script>
 </body>
 </html>

@@ -16,7 +16,7 @@ import {
   findSameDateYearEntry, setRegionTrendDays, toggleRegionSeasonalOverlay,
   toggleRegionCompareDivisions, toggleRegionJuneHistory, renderRegionAggregateChart, renderVolumeChart,
   setDamDetailChartDays, toggleDamSeasonalOverlay, toggleDamJuneHistory, refreshChartsForTheme,
-  retryChartById
+  renderDamDetailTrendChart, retryChartById
 } from './charts.js';
 import {
   setSelectedCity, renderCityWaterSection, copyCityShareText
@@ -40,7 +40,7 @@ let _mapModulePromise = null;
 async function getMapModule() {
   if (_mapModule) return _mapModule;
   if (!_mapModulePromise) {
-    _mapModulePromise = import('./map.js?v=21.0').then(m => {
+    _mapModulePromise = import('./map.js?v=22.0').then(m => {
       _mapModule = m;
       return m;
     });
@@ -101,7 +101,7 @@ function setActiveUnit(unit) {
   renderTable();
   renderClusters();
   renderCityWaterSection();
-  if (state.activeRegistryTab === 'volume' && document.getElementById('registryModal')?.style.display === 'flex') {
+  if (state.activeHomeTab === 'more' && state.activeMoreSubtab === 'volume') {
     renderVolumeChart();
   }
   if (state.currentDamSlug && state.latestSnapshot?.dams?.[state.currentDamSlug]) {
@@ -174,7 +174,7 @@ function updateAboutMetaStats(meta = state.cachedMeta) {
 }
 
 /* ----------------------------------------------------------------------------
-   ROUTING & REGISTRY MODAL POPUP
+   SIDEBAR, BOTTOM BAR, TAB ROUTING & BACKWARD COMPATIBILITY
    ---------------------------------------------------------------------------- */
 function showOnlyView(activeId) {
   ['overviewView', 'damDetailView', 'aboutView'].forEach(id => {
@@ -184,6 +184,61 @@ function showOnlyView(activeId) {
     el.classList.toggle('active', active);
     el.style.display = active ? 'block' : 'none';
   });
+}
+
+function applySidebarCollapseUI() {
+  const shell = document.getElementById('appShell');
+  const collapsed = Boolean(state.sidebarCollapsed);
+  if (shell) shell.classList.toggle('sidebar-collapsed', collapsed);
+  const lbl = document.getElementById('sidebarCollapseLabel');
+  if (lbl) lbl.innerText = tr(collapsed ? 'expandSidebar' : 'collapseSidebar');
+  const btn = document.getElementById('sidebarCollapseBtn');
+  if (btn) btn.setAttribute('aria-label', tr(collapsed ? 'expandSidebar' : 'collapseSidebar'));
+}
+
+function toggleSidebarCollapse() {
+  state.sidebarCollapsed = !state.sidebarCollapsed;
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem('sidebar_collapsed', state.sidebarCollapsed ? '1' : '0');
+  }
+  applySidebarCollapseUI();
+  setTimeout(() => {
+    if (_mapModule) {
+      _mapModule.invalidateMaharashtraMapSize();
+      _mapModule.invalidateDetailMapSize();
+    }
+    if (state.activeHomeTab === 'map' && document.getElementById('regionAggregateChart')) {
+      renderRegionAggregateChart(state.currentRegionTrendDays);
+    }
+    if (state.activeDamTab === 'map' && state.currentDamSlug) {
+      renderDamDetailTrendChart(state.currentDamSlug, state.currentDamDetailChartDays);
+    }
+  }, 240);
+}
+
+function updateDamBackLabel() {
+  const backLbl = document.getElementById('damBackLabel');
+  if (!backLbl) return;
+  const regName = trDiv(state.currentActiveRegion || 'ALL');
+  backLbl.innerText = isMarathi() ? `${regName} वर परत जा` : `Back to ${regName}`;
+}
+
+function syncChromeForView(mode) {
+  const regStrip = document.getElementById('globalRegionStrip');
+  const damBack = document.getElementById('damBackStrip');
+  const sbHome = document.getElementById('sidebarHomeNav');
+  const sbDam = document.getElementById('sidebarDamNav');
+  const bbHome = document.getElementById('bottomHomeNav');
+  const bbDam = document.getElementById('bottomDamNav');
+
+  const isDam = mode === 'dam';
+  if (regStrip) regStrip.style.display = isDam ? 'none' : 'block';
+  if (damBack) damBack.style.display = isDam ? 'block' : 'none';
+  if (sbHome) sbHome.style.display = isDam ? 'none' : 'flex';
+  if (sbDam) sbDam.style.display = isDam ? 'flex' : 'none';
+  if (bbHome) bbHome.style.display = isDam ? 'none' : 'grid';
+  if (bbDam) bbDam.style.display = isDam ? 'grid' : 'none';
+  if (isDam) updateDamBackLabel();
 }
 
 function updateRegistryTriggerSummary() {
@@ -197,64 +252,199 @@ function updateRegistryTriggerSummary() {
   const activeFilters = [macro !== 'ALL', basin !== 'ALL', dist !== 'ALL', statusF !== 'ALL'].filter(Boolean).length;
   if (isMarathi()) {
     summaryEl.innerText = activeFilters > 0
-      ? `${total.toLocaleString('en-IN')} धरणे जुळली (${activeFilters} सक्रिय फिल्टर) · संपूर्ण तक्ता व डाउनलोड पाहण्यासाठी उघडा.`
-      : `${total.toLocaleString('en-IN')} धरणे · खोरे, जिल्हा किंवा स्थितीनुसार शोधा, समूह व जलद बदल पहा किंवा CSV/JSON डाउनलोड करा.`;
+      ? `${total.toLocaleString('en-IN')} धरणे जुळली (${activeFilters} सक्रिय फिल्टर) · तक्ता किंवा कार्ड स्वरूपात पहा.`
+      : `${total.toLocaleString('en-IN')} धरणे · खोरे, जिल्हा किंवा स्थितीनुसार शोधा आणि तक्ता किंवा कार्ड स्वरूपात पहा.`;
   } else {
     summaryEl.innerText = activeFilters > 0
-      ? `${total.toLocaleString('en-IN')} reservoirs matched (${activeFilters} active filter${activeFilters > 1 ? 's' : ''}) · open popup to review or export.`
-      : `${total.toLocaleString('en-IN')} reservoirs monitored · filter by basin/district/status, inspect clusters & movers, or export CSV/JSON.`;
+      ? `${total.toLocaleString('en-IN')} reservoirs matched (${activeFilters} active filter${activeFilters > 1 ? 's' : ''}) · inspect as Table or Visual Cards.`
+      : `${total.toLocaleString('en-IN')} reservoirs monitored · filter by basin, district, or status, then view as Table or Cards.`;
   }
 }
 
+function setDamsViewMode(mode = 'table') {
+  state.damsViewMode = mode === 'cards' ? 'cards' : 'table';
+  const tWrap = document.getElementById('damsTableViewWrap');
+  const cWrap = document.getElementById('damsCardsViewWrap');
+  const tBtn = document.getElementById('damsModeTableBtn');
+  const cBtn = document.getElementById('damsModeCardsBtn');
+  const isCards = state.damsViewMode === 'cards';
+  if (tWrap) tWrap.style.display = isCards ? 'none' : 'block';
+  if (cWrap) cWrap.style.display = isCards ? 'block' : 'none';
+  if (tBtn) tBtn.classList.toggle('active', !isCards);
+  if (cBtn) cBtn.classList.toggle('active', isCards);
+
+  if (isCards) {
+    if (state.currentCardsViewMode === 'collapsed') state.currentCardsViewMode = 'all';
+    renderDamCards(state.currentActiveRegion);
+  } else {
+    filterTable(updateRegistryTriggerSummary);
+  }
+}
+
+async function openMorePanel(subtab = 'overview', updateHash = true) {
+  const valid = ['overview', 'clusters', 'movers', 'volume', 'units'];
+  const chosen = valid.includes(subtab) ? subtab : 'overview';
+  state.activeMoreSubtab = chosen;
+
+  const grid = document.getElementById('moreHubGrid');
+  const backBtn = document.getElementById('moreBackBtn');
+  const isOverview = chosen === 'overview';
+  if (grid) grid.style.display = isOverview ? 'grid' : 'none';
+  if (backBtn) backBtn.style.display = isOverview ? 'none' : 'inline-flex';
+
+  const panelMap = {
+    clusters: 'morePanelClusters',
+    movers: 'morePanelMovers',
+    volume: 'morePanelVolume',
+    units: 'morePanelUnits',
+  };
+  Object.entries(panelMap).forEach(([k, id]) => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = k === chosen ? 'block' : 'none';
+  });
+
+  if (updateHash) {
+    window.location.hash = isOverview ? '#/more' : `#/more/${chosen}`;
+  }
+
+  if (chosen === 'clusters') {
+    await ensureAnalyticsLoaded();
+    renderClusters();
+  } else if (chosen === 'movers') {
+    await ensureAnalyticsLoaded();
+    renderAlertsAndMovers();
+  } else if (chosen === 'volume') {
+    setTimeout(() => renderVolumeChart(), 40);
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function switchHomeTab(tab = 'overview', updateHash = true) {
+  const valid = ['overview', 'map', 'dams', 'my-water', 'more'];
+  const chosen = valid.includes(tab) ? tab : 'overview';
+  state.activeHomeTab = chosen;
+  state.currentDamSlug = null;
+
+  showOnlyView('overviewView');
+  syncChromeForView('home');
+
+  const panelMap = {
+    overview: 'homeTabOverview',
+    map: 'homeTabMap',
+    dams: 'homeTabDams',
+    'my-water': 'homeTabMyWater',
+    more: 'homeTabMore',
+  };
+  Object.entries(panelMap).forEach(([k, id]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const active = k === chosen;
+    el.style.display = active ? 'block' : 'none';
+    el.classList.toggle('active', active);
+  });
+
+  document.querySelectorAll('[data-hometab]').forEach(btn => {
+    const active = btn.getAttribute('data-hometab') === chosen;
+    btn.classList.toggle('active', active);
+    if (active) btn.setAttribute('aria-current', 'page');
+    else btn.removeAttribute('aria-current');
+  });
+
+  if (updateHash) {
+    const targetHash = chosen === 'overview' ? '#/' : `#/${chosen}`;
+    if (window.location.hash !== targetHash) {
+      history.pushState(null, '', chosen === 'overview' ? (window.location.pathname + window.location.search) : targetHash);
+    }
+  }
+
+  if (chosen === 'overview') {
+    updateHeroAnalytics(state.currentActiveRegion);
+  } else if (chosen === 'map') {
+    requestAnimationFrame(() => {
+      getMapModule().then(m => {
+        m.initMaharashtraMap().then(() => {
+          m.invalidateMaharashtraMapSize();
+          m.refreshMaharashtraMap();
+        });
+      });
+      renderRegionAggregateChart(state.currentRegionTrendDays);
+    });
+  } else if (chosen === 'dams') {
+    setDamsViewMode(state.damsViewMode || 'table');
+  } else if (chosen === 'my-water') {
+    renderCityWaterSection();
+  } else if (chosen === 'more') {
+    openMorePanel(state.activeMoreSubtab || 'overview', false);
+  }
+
+  window.scrollTo({ top: 0, behavior: 'auto' });
+}
+
+function switchDamTab(tab = 'summary', updateHash = true) {
+  const valid = ['summary', 'map', 'specs', 'nearby'];
+  const chosen = valid.includes(tab) ? tab : 'summary';
+  state.activeDamTab = chosen;
+
+  const panelMap = {
+    summary: 'damTabSummary',
+    map: 'damTabMap',
+    specs: 'damTabSpecs',
+    nearby: 'damTabNearby',
+  };
+  Object.entries(panelMap).forEach(([k, id]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const active = k === chosen;
+    el.style.display = active ? 'block' : 'none';
+    el.classList.toggle('active', active);
+  });
+
+  document.querySelectorAll('[data-damtab]').forEach(btn => {
+    const active = btn.getAttribute('data-damtab') === chosen;
+    btn.classList.toggle('active', active);
+    if (active) btn.setAttribute('aria-current', 'page');
+    else btn.removeAttribute('aria-current');
+  });
+
+  if (updateHash && state.currentDamSlug) {
+    const targetHash = chosen === 'summary'
+      ? `#/dam/${state.currentDamSlug}`
+      : `#/dam/${state.currentDamSlug}/${chosen}`;
+    if (window.location.hash !== targetHash) history.pushState(null, '', targetHash);
+  }
+
+  if (chosen === 'map' && state.currentDamSlug) {
+    const dam = getDamList().find(d => d.slug === state.currentDamSlug);
+    requestAnimationFrame(() => {
+      renderDamDetailTrendChart(state.currentDamSlug, state.currentDamDetailChartDays);
+      if (dam) {
+        getMapModule().then(m => {
+          m.renderDamDetailLocationMap(dam).then(() => m.invalidateDetailMapSize());
+        });
+      }
+    });
+  }
+
+  window.scrollTo({ top: 0, behavior: 'auto' });
+}
+
+/* Legacy compatibility wrappers */
 async function openRegistryModal(tab = 'table') {
-  closeMobileNavMenu();
-  const modal = document.getElementById('registryModal');
-  if (!modal) return;
-  modal.style.display = 'flex';
-  document.body.classList.add('modal-open');
-  await ensureAnalyticsLoaded();
-  renderClusters();
-  renderAlertsAndMovers();
-  switchRegistryModalTab(tab);
+  if (tab === 'table') {
+    switchHomeTab('dams');
+    setDamsViewMode('table');
+  } else {
+    switchHomeTab('more');
+    await openMorePanel(tab);
+  }
 }
 
 function closeRegistryModal() {
-  const modal = document.getElementById('registryModal');
-  if (modal) modal.style.display = 'none';
-  document.body.classList.remove('modal-open');
+  /* No-op: registry is now inline in the Dams & More tabs */
 }
 
 function switchRegistryModalTab(tab = 'table') {
-  state.activeRegistryTab = tab;
-  document.querySelectorAll('.reg-tab-btn').forEach(b => {
-    b.classList.toggle('active', b.getAttribute('data-regtab') === tab);
-  });
-  const mapIds = {
-    table: 'regPanelTable',
-    clusters: 'regPanelClusters',
-    movers: 'regPanelMovers',
-    volume: 'regPanelVolume',
-    units: 'regPanelUnits',
-  };
-  Object.entries(mapIds).forEach(([k, id]) => {
-    const el = document.getElementById(id);
-    if (el) {
-      el.style.display = k === tab ? 'block' : 'none';
-      el.classList.toggle('active', k === tab);
-    }
-  });
-  if (tab === 'table') {
-    filterTable(() => {
-      updateRegistryTriggerSummary();
-      if (_mapModule) _mapModule.refreshMaharashtraMap();
-    });
-  } else if (tab === 'clusters') {
-    renderClusters();
-  } else if (tab === 'movers') {
-    renderAlertsAndMovers();
-  } else if (tab === 'volume') {
-    setTimeout(() => renderVolumeChart(), 30);
-  }
+  openRegistryModal(tab);
 }
 
 function clearRegistryFilters() {
@@ -273,26 +463,33 @@ function clearRegistryFilters() {
 function handleHashRouting() {
   const hash = window.location.hash || '';
   if (hash.startsWith('#/dam/')) {
-    let slug = hash.replace('#/dam/', '').trim().toLowerCase();
+    const rest = hash.replace('#/dam/', '').trim().toLowerCase();
+    const parts = rest.split('/').filter(Boolean);
+    let slug = parts[0] || '';
+    const subtab = parts[1] || 'summary';
     if (SLUG_ALIASES[slug]) {
       slug = SLUG_ALIASES[slug];
-      window.location.replace(`#/dam/${slug}`);
+      window.location.replace(subtab === 'summary' ? `#/dam/${slug}` : `#/dam/${slug}/${subtab}`);
       return;
     }
     if (slug) {
-      openDamPage(slug, false);
+      openDamPage(slug, false, subtab);
       return;
     }
-  } else if (hash === '#/explore') {
-    navigateToOverview(false);
-    openRegistryModal('table');
+  } else if (hash === '#/explore' || hash === '#/dams') {
+    switchHomeTab('dams', false);
     return;
-  } else if (hash === '#maharashtraMapSection') {
-    navigateToOverview(false);
-    setTimeout(() => {
-      document.getElementById('maharashtraMapSection')?.scrollIntoView({ behavior: 'smooth' });
-      getMapModule().then(m => m.initMaharashtraMap());
-    }, 80);
+  } else if (hash === '#/map' || hash === '#maharashtraMapSection') {
+    switchHomeTab('map', false);
+    return;
+  } else if (hash === '#/my-water') {
+    switchHomeTab('my-water', false);
+    return;
+  } else if (hash.startsWith('#/more')) {
+    const sub = hash.replace('#/more', '').replace(/^\//, '').trim() || 'overview';
+    state.activeMoreSubtab = sub;
+    switchHomeTab('more', false);
+    openMorePanel(sub, false);
     return;
   } else if (hash === '#/about' || hash === '#/about-project') {
     openAboutPage('project', false);
@@ -301,45 +498,41 @@ function handleHashRouting() {
     openAboutPage('developer', false);
     return;
   }
-  navigateToOverview(false);
+  switchHomeTab('overview', false);
 }
 
 function navigateToOverview(updateHash = true) {
   closeMobileNavMenu();
-  closeRegistryModal();
-  if (updateHash) history.pushState(null, '', window.location.pathname + window.location.search);
-  state.currentDamSlug = null;
-  showOnlyView('overviewView');
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-  if (document.getElementById('regionAggregateChart')) renderRegionAggregateChart(state.currentRegionTrendDays);
-  if (_mapModule) setTimeout(() => _mapModule.refreshMaharashtraMap(), 120);
+  switchHomeTab('overview', updateHash);
 }
 
 async function openExplorePage(tab = 'table') {
-  navigateToOverview(false);
   await openRegistryModal(tab);
 }
 
-function openDamPage(slug, updateHash = true) {
+function openDamPage(slug, updateHash = true, initialTab = 'summary') {
   const dam = getDamList().find(d => d.slug === slug);
   if (!dam) return;
-  closeRegistryModal();
 
   state.currentDamSlug = slug;
-  if (updateHash) window.location.hash = `#/dam/${slug}`;
+  state.activeDamTab = ['summary', 'map', 'specs', 'nearby'].includes(initialTab) ? initialTab : 'summary';
   showOnlyView('damDetailView');
+  syncChromeForView('dam');
 
   renderDamDetailPage(dam, getMapModule);
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-  if (_mapModule) _mapModule.invalidateDetailMapSize();
+  switchDamTab(state.activeDamTab, updateHash);
 }
 
 function openAboutPage(targetSection = 'project', updateHash = true) {
   closeMobileNavMenu();
-  closeRegistryModal();
   if (updateHash) window.location.hash = targetSection === 'developer' ? '#/about-us' : '#/about';
   state.currentDamSlug = null;
   showOnlyView('aboutView');
+  syncChromeForView('home');
+  document.querySelectorAll('[data-hometab]').forEach(btn => {
+    btn.classList.remove('active');
+    btn.removeAttribute('aria-current');
+  });
 
   if (targetSection === 'developer') {
     const devSection = document.getElementById('aboutDeveloperSection');
@@ -351,7 +544,6 @@ function openAboutPage(targetSection = 'project', updateHash = true) {
 async function filterByBreadcrumbDistrict() {
   if (!state.currentDamSlug) return;
   const dam = getDamList().find(d => d.slug === state.currentDamSlug);
-  navigateToOverview(true);
   if (dam && dam.district) {
     const distSelect = document.getElementById('districtSelectFilter');
     if (distSelect) distSelect.value = dam.district;
@@ -359,8 +551,9 @@ async function filterByBreadcrumbDistrict() {
       updateRegistryTriggerSummary();
       if (_mapModule) _mapModule.refreshMaharashtraMap();
     });
-    await openRegistryModal('table');
   }
+  setDamsViewMode('table');
+  switchHomeTab('dams');
 }
 
 /* ----------------------------------------------------------------------------
@@ -465,15 +658,17 @@ async function initDashboard() {
     populateDropdowns();
 
     const hash = window.location.hash || '';
+    applySidebarCollapseUI();
     selectRegionTab('ALL');
-    if (hash.startsWith('#/dam/') || hash.startsWith('#/about') || hash === '#/explore' || hash === '#maharashtraMapSection') {
+    if (hash && hash !== '#' && hash !== '#/') {
       handleHashRouting();
+    } else {
+      switchHomeTab('overview', false);
     }
 
     applyLanguageUI();
     renderCityWaterSection();
     registerPWA();
-    setupLazyMapObserver();
 
     await applyUrlQueryParams();
   } catch (err) {
@@ -586,10 +781,15 @@ function selectRegionTab(regionName) {
   if (cmpDivBtn) cmpDivBtn.classList.remove('active');
 
   updateHeroAnalytics(regionName);
-  renderRegionAggregateChart(state.currentRegionTrendDays);
-  renderDamCards(regionName);
+  if (state.currentDamSlug) updateDamBackLabel();
+  if (state.activeHomeTab === 'map') {
+    renderRegionAggregateChart(state.currentRegionTrendDays);
+  }
+  if (state.activeHomeTab === 'dams' && state.damsViewMode === 'cards') {
+    renderDamCards(regionName);
+  }
   renderCityWaterSection();
-  if (state.activeRegistryTab === 'volume' && document.getElementById('registryModal')?.style.display === 'flex') {
+  if (state.activeHomeTab === 'more' && state.activeMoreSubtab === 'volume') {
     renderVolumeChart();
   }
   filterTable(updateRegistryTriggerSummary);
@@ -1135,9 +1335,14 @@ function renderAlertsAndMovers() {
    ---------------------------------------------------------------------------- */
 function applyLanguageUI() {
   applyStaticI18n();
+  applySidebarCollapseUI();
+  updateDamBackLabel();
   if (_mapModule) _mapModule.syncMapLanguageLabels();
   const shareBtn = document.getElementById('shareViewBtn');
-  if (shareBtn) shareBtn.innerText = tr('shareViewBtn');
+  if (shareBtn) {
+    const lbl = shareBtn.querySelector('.sidebar-item-label');
+    if (lbl) lbl.innerText = tr('shareViewBtn');
+  }
 }
 
 function toggleLanguage() {
@@ -1231,31 +1436,43 @@ async function applyUrlQueryParams() {
   const city = params.get('city');
   const june = params.get('june');
 
-  if (city) setSelectedCity(city);
+  if (city) {
+    setSelectedCity(city);
+    switchHomeTab('my-water', false);
+  }
   if (region) selectRegionTab(region);
   if (macro) { const el = document.getElementById('macroBasinFilter'); if (el) el.value = macro; }
   if (dist) { const el = document.getElementById('districtSelectFilter'); if (el) el.value = dist; }
   if (dt) await onDateSyncSelected(dt);
   if (june === '1') {
+    switchHomeTab('map', false);
     const jBtn = document.getElementById('regionJuneHistoryBtn');
     toggleRegionJuneHistory(jBtn);
   }
   if (mapMode && ['pins', 'gradient', 'choropleth'].includes(mapMode)) {
+    switchHomeTab('map', false);
     const m = await getMapModule();
     await m.initMaharashtraMap();
     const btn = document.getElementById(mapMode === 'gradient' ? 'mapModeGradientBtn' : (mapMode === 'choropleth' ? 'mapModeChoroplethBtn' : 'mapModePinsBtn'));
     await m.setMaharashtraMapMode(mapMode, btn);
-    document.getElementById('maharashtraMapSection')?.scrollIntoView({ behavior: 'smooth' });
   }
   if (macro || dist) {
     filterTable(() => {
       updateRegistryTriggerSummary();
       if (_mapModule) _mapModule.refreshMaharashtraMap();
     });
-    await openRegistryModal('table');
+    setDamsViewMode('table');
+    switchHomeTab('dams', false);
   }
   if (params.get('registry') === '1') {
-    await openRegistryModal(params.get('regtab') || 'table');
+    const regtab = params.get('regtab') || 'table';
+    if (regtab === 'table') {
+      setDamsViewMode('table');
+      switchHomeTab('dams', false);
+    } else {
+      switchHomeTab('more', false);
+      await openMorePanel(regtab, false);
+    }
   }
   if (cmp) {
     state.compareSlugs = cmp.split(',').map(s => s.trim()).filter(Boolean).slice(0, 4);
@@ -1280,8 +1497,11 @@ function copyShareableDashboardUrl() {
   if (navigator.clipboard) navigator.clipboard.writeText(url);
   const btn = document.getElementById('shareViewBtn');
   if (btn) {
-    btn.innerText = isMarathi() ? 'लिंक कॉपी झाली!' : 'Link Copied!';
-    setTimeout(() => { btn.innerText = tr('shareViewBtn'); }, 1600);
+    const lbl = btn.querySelector('.sidebar-item-label');
+    if (lbl) {
+      lbl.innerText = isMarathi() ? 'लिंक कॉपी झाली!' : 'Link Copied!';
+      setTimeout(() => { lbl.innerText = tr('shareViewBtn'); }, 1600);
+    }
   }
 }
 
@@ -1300,6 +1520,11 @@ Object.assign(window, {
   retryChartRender,
   retryMapRender,
   navigateToOverview,
+  switchHomeTab,
+  switchDamTab,
+  setDamsViewMode,
+  openMorePanel,
+  toggleSidebarCollapse,
   openExplorePage,
   openRegistryModal,
   closeRegistryModal,
@@ -1344,7 +1569,12 @@ Object.assign(window, {
   closeDataApiModal,
   openClusterComparison,
   setMoversWindow,
-  applyThresholdQuickFilter: (mode) => openRegistryModal('table').then(() => { applyThresholdQuickFilter(mode); updateRegistryTriggerSummary(); }),
+  applyThresholdQuickFilter: (mode) => {
+    setDamsViewMode('table');
+    switchHomeTab('dams');
+    applyThresholdQuickFilter(mode);
+    updateRegistryTriggerSummary();
+  },
   onDateSyncSelected,
   resetDateSync,
   copyShareableDashboardUrl: () => { closeMobileNavMenu(); copyShareableDashboardUrl(); },

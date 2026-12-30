@@ -23,6 +23,8 @@ export function renderDamDetailPage(dam, getMapModuleFn) {
   document.getElementById('breadDistrictLink').innerText = distDispName;
   document.getElementById('breadDamName').innerText = damDispName;
   document.getElementById('dpTitle').innerText = damDispName;
+  const backDamName = document.getElementById('damBackCurrentName');
+  if (backDamName) backDamName.innerText = damDispName;
   const talukaText = isMarathi() ? distDispName : (dam.taluka || dam.district);
   document.getElementById('dpSubtitle').innerText = isMarathi()
     ? `${talukaText} · ${trDamType(dam.type)} · महाराष्ट्र जलसंपदा विभाग थेट पाणीसाठा`
@@ -214,7 +216,7 @@ export async function renderDamDetailExtras(dam, getMapModuleFn) {
     rainEl.innerText = dam.rainfall_mm != null ? `${Number(dam.rainfall_mm).toFixed(1)} mm` : '—';
   }
 
-  if (typeof getMapModuleFn === 'function') {
+  if (state.activeDamTab === 'map' && typeof getMapModuleFn === 'function') {
     const mapMod = await getMapModuleFn();
     await mapMod.renderDamDetailLocationMap(dam);
   }

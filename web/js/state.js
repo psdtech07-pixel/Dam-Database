@@ -67,6 +67,11 @@ export const state = {
     }
   })(),
   activeRegistryTab: 'table',
+  activeHomeTab: 'overview',
+  activeDamTab: 'summary',
+  damsViewMode: 'table',
+  activeMoreSubtab: 'overview',
+  sidebarCollapsed: (typeof localStorage !== 'undefined' && localStorage.getItem('sidebar_collapsed') === '1'),
   regionJuneHistoryMode: false,
   damJuneHistoryMode: false,
 };
