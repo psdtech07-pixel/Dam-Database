@@ -30,7 +30,7 @@ REGISTRY_PATH = os.path.join(BASE_DIR, "database", "dam_registry.json")
 PRAVAH_LATEST_URL = "https://pravahaimwrd.in/api/v1/public/dams/latest"
 IST = timezone(timedelta(hours=5, minutes=30))
 TMC_TO_MCM = 28.316846592
-MIN_VALID_DATE = date(2023, 5, 3)
+MIN_VALID_DATE = date(2022, 5, 3)
 
 # Canonical slugs whose Pravah API English names include longer barrage suffixes.
 # Verified against exact district + designed live storage capacity (MCM).

@@ -877,12 +877,14 @@ async function renderDamSeasonalOverlayChart(slug) {
     byYear[yr][mmdd] = pt.p !== undefined ? pt.p : pt.pct;
   });
 
-  const yearColors = { '2023': '#94a3b8', '2024': '#f59e0b', '2025': '#10b981', '2026': '#2563eb' };
-  const datasets = Object.keys(byYear).sort().map(yr => ({
+  const yearColors = { '2022': '#a855f7', '2023': '#94a3b8', '2024': '#f59e0b', '2025': '#10b981', '2026': '#2563eb', '2027': '#06b6d4' };
+  const sortedYears = Object.keys(byYear).sort();
+  const latestYr = sortedYears[sortedYears.length - 1];
+  const datasets = sortedYears.map(yr => ({
     label: yr,
     data: slots.map(s => byYear[yr][s] !== undefined ? byYear[yr][s] : null),
     borderColor: yearColors[yr] || '#8b5cf6',
-    borderWidth: yr === '2026' ? 2.6 : 1.8,
+    borderWidth: yr === latestYr ? 2.6 : 1.8,
     pointRadius: 0,
     tension: 0.2,
     spanGaps: true,

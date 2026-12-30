@@ -615,9 +615,9 @@ def audit_and_reconcile_pdfs(days=1000, pdf_dir=PDF_DIR, max_workers=1):
 
     today = datetime.now()
     if days and isinstance(days, int) and days < 1000:
-        start_date = max(datetime(2023, 5, 3), today - timedelta(days=days))
+        start_date = max(datetime(2022, 5, 3), today - timedelta(days=days))
     else:
-        start_date = datetime(2023, 5, 3)
+        start_date = datetime(2022, 5, 3)
 
     end_date = today
     total_days = max(1, (end_date - start_date).days + 1)

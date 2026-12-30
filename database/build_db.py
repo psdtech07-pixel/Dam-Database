@@ -350,7 +350,7 @@ def run_rebuild():
         conn.commit()
 
     # Also record calendar entries for days without PDF in archive
-    start_cal = dt.date(2023, 5, 3)
+    start_cal = dt.date(2022, 5, 3)
     end_cal = dt.date.today()
     curr_cal = start_cal
     while curr_cal <= end_cal:
@@ -458,7 +458,7 @@ Any record failing hydrological consistency checks is never silently clamped or 
 - **Schema v2 Strict Constraints**: Enforces `STRICT` table definitions and `PRAGMA foreign_keys = ON`.
 - **Deduplication**: Tillari duplicate resolved canonically (`tillari` slug, 1,034 days).
 - **Run Tracking**: Every PDF parse is audited in `ingest_runs` with start/finish timestamps.
-- **Coverage Calendar**: All calendar dates from `2023-05-03` to present are classified in `report_calendar` as `OK`, `PARTIAL`, or `NOT_PUBLISHED`.
+- **Coverage Calendar**: All calendar dates from `2022-05-03` to present are classified in `report_calendar` as `OK`, `PARTIAL`, or `NOT_PUBLISHED`.
 """
     with open(REPORT_PATH, 'w', encoding='utf-8') as f:
         f.write(md)

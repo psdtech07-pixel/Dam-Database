@@ -43,7 +43,8 @@ class TestWebExportsAndGeo(unittest.TestCase):
         rt = json.loads((WEB_DATA / "region_trends.json").read_text(encoding="utf-8"))
         for key in ("ALL", "Pune", "Kokan", "Nashik", "Chhatrapati Sambhajinagar", "Amravati", "Nagpur"):
             self.assertIn(key, rt)
-            self.assertGreater(len(rt[key]), 1000)
+            self.assertGreater(len(rt[key]), 1350)
+            self.assertEqual(rt[key][0]["d"], "2022-05-03")
 
 
 if __name__ == "__main__":

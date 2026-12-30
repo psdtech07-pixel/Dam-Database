@@ -15,14 +15,19 @@ const pageSize = 20;
 let trendChartInstance = null;
 let volumeChartInstance = null;
 let damDetailChartInstance = null;
+let regionAggregateChartInstance = null;
 
 let currentChartDays = 30;
+let currentRegionTrendDays = 30;
 let currentDamDetailChartDays = 30;
 let currentActiveRegion = 'ALL'; // Default to All Maharashtra (Pune second)
 let currentDamSlug = null;
 let historyCache = {}; // Cache for decoupled time-series JSON files (dam_slug -> points array)
 let regionTrendsCache = null;
 let overviewSeasonalMode = false;
+let regionSeasonalMode = false;
+let regionCompareDivsMode = false;
+let yoyRenderToken = 0;
 
 // Curated palette for multi-dam comparison
 const DAM_COLORS = [
@@ -55,6 +60,7 @@ function toggleTheme() {
   localStorage.setItem('theme', next);
 
   // Re-render active charts & maps with updated theme colors
+  if (regionAggregateChartInstance || document.getElementById('regionAggregateChart')) renderRegionAggregateChart(currentRegionTrendDays);
   if (trendChartInstance) renderTrendChart(currentChartDays);
   if (volumeChartInstance) renderVolumeChart();
   if (damDetailChartInstance && currentDamSlug) {
@@ -144,6 +150,7 @@ function navigateToOverview(updateHash = true) {
   if (overview) { overview.style.display = 'block'; overview.classList.add('active'); }
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (regionAggregateChartInstance || document.getElementById('regionAggregateChart')) renderRegionAggregateChart(currentRegionTrendDays);
   if (trendChartInstance) renderTrendChart(currentChartDays);
   if (volumeChartInstance) renderVolumeChart();
 }
@@ -414,7 +421,20 @@ function selectRegionTab(regionName, btnElem) {
     if (!hasDist) distEl.value = 'ALL';
   }
 
+  // Show Clusters & Movers strictly on All Maharashtra overview, hide on individual division tabs
+  const isAllMh = regionName === 'ALL';
+  const clustersSec = document.getElementById('clustersSection');
+  if (clustersSec) clustersSec.style.display = isAllMh ? '' : 'none';
+  const moversSec = document.getElementById('alertsMoversSection');
+  if (moversSec) moversSec.style.display = isAllMh ? '' : 'none';
+
+  // Switching region tab focuses that region/Maharashtra in the trend chart
+  regionCompareDivsMode = false;
+  const cmpDivBtn = document.getElementById('regionCompareDivsBtn');
+  if (cmpDivBtn) cmpDivBtn.classList.remove('active');
+
   updateHeroAnalytics(regionName);
+  renderRegionAggregateChart(currentRegionTrendDays);
   renderDamCards(regionName);
   renderTrendChart(currentChartDays);
   renderVolumeChart();
@@ -523,57 +543,93 @@ function updateHeroAnalytics(regionName) {
     document.getElementById('heroCapacityMCM').innerText = `${totalDesign.toLocaleString('en-IN', { maximumFractionDigits: 1 })} MCM · ${totalDesignTMC.toFixed(1)} TMC`;
   }
 
-  // 2. UPDATE YEAR-ON-YEAR VERTICAL BARS (Image 1 Right Card)
-  const bar2025 = document.getElementById('bar2025Fill');
-  const bar2026 = document.getElementById('bar2026Fill');
-  const yoy2025Num = document.getElementById('yoy2025Num');
-  const yoy2026Num = document.getElementById('yoy2026Num');
-  const yoyDateLabel = document.getElementById('yoyCurrentDateLabel');
+  // 2. UPDATE MULTI-YEAR VERTICAL BARS ("How does this year compare?" — 2024, 2025, 2026, +2027 after Jan 1)
+  const curBatchDate = latestSnapshot.batch_date || '';
+  const parsedYr = curBatchDate ? Number(curBatchDate.slice(0, 4)) : NaN;
+  const curYear = Number.isFinite(parsedYr) && parsedYr >= 2022 ? parsedYr : new Date().getFullYear();
+  const mmdd = curBatchDate.length >= 10 ? curBatchDate.slice(5, 10) : '';
+  const maxYear = Math.max(2026, curYear);
+  const years = [];
+  for (let y = 2024; y <= maxYear; y++) years.push(y);
+
+  ['regionSeasonalOverlayBtn', 'overviewSeasonalOverlayBtn', 'dpSeasonalOverlayBtn'].forEach(id => {
+    const btn = document.getElementById(id);
+    if (btn) btn.innerText = `2022–${maxYear} Overlay`;
+  });
+
+  const dateFormatted = formatDateDisplay(curBatchDate);
+  const yoySub = document.getElementById('yoyCardSub');
+  if (yoySub) {
+    yoySub.innerText = `Same-date comparison (${years[0]}–${years[years.length - 1]}, ${dateFormatted})`;
+  }
+
+  const renderYoyDom = (yearValMap) => {
+    const barsEl = document.getElementById('yoyBarsContainer');
+    const statsEl = document.getElementById('yoyBottomStats');
+    if (barsEl) {
+      barsEl.innerHTML = years.map(y => {
+        const val = yearValMap[y];
+        const hasVal = val !== null && val !== undefined && !Number.isNaN(Number(val));
+        const pctH = hasVal ? Math.min(100, Math.max(0, Number(val))) : 0;
+        const cls = y === curYear ? 'bar-yoy-current' : `bar-yoy-${y}`;
+        return `
+          <div class="bar-column" style="opacity: ${hasVal ? '1' : '0.35'};">
+            <div class="bar-track">
+              <div class="bar-fill ${cls}" style="height: ${pctH.toFixed(1)}%;" title="${y}: ${hasVal ? Number(val).toFixed(1) + '%' : 'N/A'}"></div>
+            </div>
+            <span class="bar-x-label">${y}</span>
+          </div>
+        `;
+      }).join('');
+    }
+    if (statsEl) {
+      statsEl.innerHTML = years.map(y => {
+        const val = yearValMap[y];
+        const hasVal = val !== null && val !== undefined && !Number.isNaN(Number(val));
+        const isCur = y === curYear;
+        const colorStyle = isCur ? `style="color: ${status.color};"` : 'style="color: var(--text-main);"';
+        const lbl = isCur ? dateFormatted.toUpperCase() : String(y);
+        return `
+          <div class="yoy-stat-item">
+            <span class="yoy-label">${lbl}</span>
+            <span class="yoy-num" ${colorStyle}>${hasVal ? Number(val).toFixed(1) + '%' : '—'}</span>
+          </div>
+        `;
+      }).join('');
+    }
+  };
+
+  const initialMap = {};
+  initialMap[curYear] = overallPct;
+  if (lastYearPct != null) initialMap[curYear - 1] = lastYearPct;
+  renderYoyDom(initialMap);
+
   const yoyFootnote = document.getElementById('yoyFootnoteText');
-
-  // Dynamic years from data
-  const curBatchDate = latestSnapshot.batch_date;
-  const curYear = curBatchDate ? new Date(curBatchDate).getFullYear() : new Date().getFullYear();
-  const prevYear = curYear - 1;
-
-  const bar2025Label = document.getElementById('bar2025YearLabel');
-  const bar2026Label = document.getElementById('bar2026YearLabel');
-  const yoy2025Label = document.getElementById('yoy2025Label');
-  if (bar2025Label) bar2025Label.innerText = prevYear;
-  if (bar2026Label) bar2026Label.innerText = curYear;
-  if (yoy2025Label) yoy2025Label.innerText = prevYear;
-
-  if (lastYearPct != null) {
-    if (bar2025) {
-      bar2025.style.height = `${Math.min(100, lastYearPct)}%`;
-      if (bar2025.parentElement && bar2025.parentElement.parentElement) {
-        bar2025.parentElement.parentElement.style.opacity = '1';
-      }
-    }
-    if (yoy2025Num) yoy2025Num.innerText = `${lastYearPct.toFixed(1)}%`;
-  } else {
-    if (bar2025) {
-      bar2025.style.height = '0%';
-      if (bar2025.parentElement && bar2025.parentElement.parentElement) {
-        bar2025.parentElement.parentElement.style.opacity = '0.35';
-      }
-    }
-    if (yoy2025Num) yoy2025Num.innerText = '—';
-  }
-
-  if (bar2026) bar2026.style.height = `${Math.min(100, overallPct)}%`;
-  if (yoy2026Num) yoy2026Num.innerText = `${overallPct.toFixed(1)}%`;
-
-  if (yoyDateLabel) {
-    const dateFormatted = formatDateDisplay(curBatchDate).toUpperCase();
-    yoyDateLabel.innerText = dateFormatted;
-  }
   if (yoyFootnote) {
-    let note = `Capacity-weighted YoY from WRD for ${regionDams.length} major reservoirs in ${regionName} region.`;
-    if (yoyCount < regionDams.length) {
-      note = `Capacity-weighted YoY from WRD (based on ${yoyCount} of ${regionDams.length} dams reporting prior year data).`;
-    }
-    yoyFootnote.innerText = note;
+    const scopeLabel = regionName === 'ALL' ? 'all Maharashtra' : `${regionName} region`;
+    yoyFootnote.innerText = `Capacity-weighted same-date storage (${years[0]}–${years[years.length - 1]}) across ${regionDams.length} major reservoirs in ${scopeLabel}.`;
+  }
+
+  const token = ++yoyRenderToken;
+  if (mmdd) {
+    loadRegionTrends().then(rt => {
+      if (token !== yoyRenderToken || !rt) return;
+      const series = rt[regionName] || rt.ALL || [];
+      const resolved = {};
+      years.forEach(y => {
+        if (y === curYear) {
+          resolved[y] = overallPct;
+        } else {
+          const found = _findSameDateYearPct(series, y, mmdd);
+          if (found !== null) {
+            resolved[y] = found;
+          } else if (y === curYear - 1 && lastYearPct != null) {
+            resolved[y] = lastYearPct;
+          }
+        }
+      });
+      renderYoyDom(resolved);
+    }).catch(() => {});
   }
 
   // 3. UPDATE ADVISORY CALLOUT ("What it means today")
@@ -1082,6 +1138,23 @@ async function loadDamHistory(slug) {
   return [];
 }
 
+function _findSameDateYearPct(series, targetYear, mmdd) {
+  if (!Array.isArray(series) || !series.length || !mmdd) return null;
+  const byDate = {};
+  series.forEach(p => { if (p && p.d) byDate[p.d] = p.p; });
+  const parts = mmdd.split('-');
+  const mm = Number(parts[0]);
+  const dd = Number(parts[1]);
+  if (!mm || !dd) return null;
+  const offsets = [0, -1, 1, -2, 2, -3, 3];
+  for (const off of offsets) {
+    const dt = new Date(Date.UTC(targetYear, mm - 1, dd + off));
+    const iso = dt.toISOString().slice(0, 10);
+    if (byDate[iso] !== undefined && byDate[iso] !== null) return Number(byDate[iso]);
+  }
+  return null;
+}
+
 function _buildSeasonalDatasetsFromSeries(points) {
   const slots = [];
   const d0 = new Date(2024, 0, 1);
@@ -1098,18 +1171,196 @@ function _buildSeasonalDatasetsFromSeries(points) {
     if (!byYear[yr]) byYear[yr] = {};
     byYear[yr][mmdd] = pt.p !== undefined ? pt.p : pt.pct;
   });
-  const yearColors = { '2023': '#94a3b8', '2024': '#f59e0b', '2025': '#10b981', '2026': '#2563eb' };
-  const datasets = Object.keys(byYear).sort().map(yr => ({
+  const yearColors = { '2022': '#a855f7', '2023': '#94a3b8', '2024': '#f59e0b', '2025': '#10b981', '2026': '#2563eb', '2027': '#06b6d4' };
+  const sortedYears = Object.keys(byYear).sort();
+  const latestYr = sortedYears[sortedYears.length - 1];
+  const datasets = sortedYears.map(yr => ({
     label: yr,
     data: slots.map(s => byYear[yr][s] !== undefined ? byYear[yr][s] : null),
     borderColor: yearColors[yr] || '#8b5cf6',
-    borderWidth: yr === '2026' ? 2.6 : 1.8,
+    borderWidth: yr === latestYr ? 2.6 : 1.8,
     pointRadius: 0,
     tension: 0.2,
     spanGaps: true,
     fill: false,
   }));
   return { labels: slots.map(s => `${s.slice(3)}/${s.slice(0, 2)}`), datasets };
+}
+
+function setRegionTrendDays(days, btnElem) {
+  currentRegionTrendDays = days;
+  regionSeasonalMode = false;
+  const sBtn = document.getElementById('regionSeasonalOverlayBtn');
+  if (sBtn) sBtn.classList.remove('active');
+  document.querySelectorAll('.region-range-btn').forEach(b => b.classList.remove('active'));
+  if (btnElem) btnElem.classList.add('active');
+  renderRegionAggregateChart(days);
+}
+
+function toggleRegionSeasonalOverlay(btnElem) {
+  regionSeasonalMode = !regionSeasonalMode;
+  if (btnElem) btnElem.classList.toggle('active', regionSeasonalMode);
+  if (regionSeasonalMode && regionCompareDivsMode) {
+    regionCompareDivsMode = false;
+    const cBtn = document.getElementById('regionCompareDivsBtn');
+    if (cBtn) cBtn.classList.remove('active');
+  }
+  renderRegionAggregateChart(currentRegionTrendDays);
+}
+
+function toggleRegionCompareDivisions(btnElem) {
+  regionCompareDivsMode = !regionCompareDivsMode;
+  if (btnElem) btnElem.classList.toggle('active', regionCompareDivsMode);
+  if (regionCompareDivsMode && regionSeasonalMode) {
+    regionSeasonalMode = false;
+    const sBtn = document.getElementById('regionSeasonalOverlayBtn');
+    if (sBtn) sBtn.classList.remove('active');
+  }
+  renderRegionAggregateChart(currentRegionTrendDays);
+}
+
+async function renderRegionAggregateChart(days) {
+  const canvas = document.getElementById('regionAggregateChart');
+  if (!canvas) return;
+  const rt = await loadRegionTrends();
+  if (!rt) return;
+
+  const colors = getThemeColors();
+  const key = currentActiveRegion || 'ALL';
+  const regionLabels = {
+    'ALL': 'Maharashtra',
+    'Pune': 'Pune Region',
+    'Kokan': 'Konkan Division',
+    'Nashik': 'Nashik Division',
+    'Chhatrapati Sambhajinagar': 'Marathwada (Sambhajinagar)',
+    'Amravati': 'Amravati Division',
+    'Nagpur': 'Nagpur Division',
+  };
+
+  const titleSpan = document.getElementById('regionTrendTitleName');
+  const subEl = document.getElementById('regionTrendSub');
+  if (titleSpan) {
+    titleSpan.innerText = regionCompareDivsMode
+      ? 'Maharashtra & All 6 Divisions'
+      : (regionLabels[key] || `${key} Division`);
+  }
+
+  let labels = [];
+  let datasets = [];
+
+  if (regionCompareDivsMode) {
+    const keys = ['ALL', 'Pune', 'Kokan', 'Nashik', 'Chhatrapati Sambhajinagar', 'Amravati', 'Nagpur'];
+    const divShort = {
+      'ALL': 'Maharashtra Total',
+      'Pune': 'Pune',
+      'Kokan': 'Konkan',
+      'Nashik': 'Nashik',
+      'Chhatrapati Sambhajinagar': 'Sambhajinagar',
+      'Amravati': 'Amravati',
+      'Nagpur': 'Nagpur',
+    };
+    let allDates = (rt.ALL || []).map(p => p.d);
+    if (days !== 'all' && typeof days === 'number') allDates = allDates.slice(-days);
+    labels = allDates.map(d => `${d.slice(8, 10)}/${d.slice(5, 7)}`);
+    datasets = keys.map((k, idx) => {
+      const map = {};
+      (rt[k] || []).forEach(p => { map[p.d] = p.p; });
+      const col = k === 'ALL' ? (colors.isDark ? '#f8fafc' : '#0f172a') : DAM_COLORS[(idx - 1) % DAM_COLORS.length];
+      return {
+        label: `${divShort[k]} (%)`,
+        data: allDates.map(d => map[d] !== undefined ? map[d] : null),
+        borderColor: col,
+        backgroundColor: col,
+        borderWidth: k === 'ALL' ? 2.6 : 1.8,
+        borderDash: k === 'ALL' ? [5, 4] : [],
+        pointRadius: 0,
+        tension: 0.2,
+        fill: false,
+        spanGaps: true,
+      };
+    });
+    if (subEl) subEl.innerText = 'Capacity-weighted aggregate fill level (%) across Total Maharashtra & all 6 administrative divisions';
+  } else if (regionSeasonalMode) {
+    const series = rt[key] || rt.ALL || [];
+    const seasonal = _buildSeasonalDatasetsFromSeries(series);
+    labels = seasonal.labels;
+    datasets = seasonal.datasets;
+    const yrs = datasets.map(d => d.label);
+    const yrSpan = yrs.length ? `${yrs[0]}–${yrs[yrs.length - 1]}` : '2022–2026';
+    if (subEl) subEl.innerText = `${yrSpan} multi-year seasonal overlay for ${regionLabels[key] || key}`;
+  } else {
+    let primaryPts = rt[key] || rt.ALL || [];
+    if (days !== 'all' && typeof days === 'number') primaryPts = primaryPts.slice(-days);
+    const dateSlice = primaryPts.map(p => p.d);
+    labels = dateSlice.map(d => `${d.slice(8, 10)}/${d.slice(5, 7)}`);
+    const primaryLabel = key === 'ALL' ? 'Total Maharashtra (138 Major Dams)' : `${regionLabels[key] || key} Total`;
+    datasets = [{
+      label: `${primaryLabel} (%)`,
+      data: primaryPts.map(p => p.p),
+      borderColor: '#10b981',
+      backgroundColor: colors.isDark ? 'rgba(16, 185, 129, 0.15)' : 'rgba(16, 185, 129, 0.08)',
+      fill: true,
+      borderWidth: 2.5,
+      pointRadius: dateSlice.length > 60 ? 0 : 2.5,
+      tension: 0.2,
+    }];
+    if (key !== 'ALL' && rt.ALL) {
+      const mhMap = {};
+      rt.ALL.forEach(p => { mhMap[p.d] = p.p; });
+      datasets.push({
+        label: 'Total Maharashtra (%)',
+        data: dateSlice.map(d => mhMap[d] !== undefined ? mhMap[d] : null),
+        borderColor: colors.isDark ? '#94a3b8' : '#64748b',
+        borderWidth: 1.8,
+        borderDash: [5, 4],
+        pointRadius: 0,
+        tension: 0.2,
+        fill: false,
+        spanGaps: true,
+      });
+    }
+    if (subEl) {
+      subEl.innerText = key === 'ALL'
+        ? 'Historical capacity-weighted live storage (%) across all 138 major dams in Maharashtra (May 2022–present)'
+        : `Historical capacity-weighted live storage (%) for ${regionLabels[key] || key} vs Maharashtra baseline`;
+    }
+  }
+
+  if (regionAggregateChartInstance) regionAggregateChartInstance.destroy();
+  regionAggregateChartInstance = new Chart(canvas.getContext('2d'), {
+    type: 'line',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          display: datasets.length > 1,
+          position: 'top',
+          align: 'end',
+          labels: { boxWidth: 10, usePointStyle: true, color: colors.textColor, font: { family: 'Inter', size: 11, weight: '500' } }
+        },
+        tooltip: {
+          backgroundColor: colors.tooltipBg,
+          titleColor: colors.tooltipText,
+          bodyColor: colors.tooltipText,
+          borderColor: colors.tooltipBorder,
+          borderWidth: 1,
+          padding: 10,
+          callbacks: {
+            label: ctx => ctx.parsed.y !== null && ctx.parsed.y !== undefined
+              ? ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)}%`
+              : ` ${ctx.dataset.label}: —`
+          }
+        }
+      },
+      scales: {
+        x: { grid: { color: colors.gridColor, drawBorder: false }, ticks: { color: colors.textColor, font: { family: 'Inter', size: 10 }, maxTicksLimit: 12 } },
+        y: { min: 0, max: 100, grid: { color: colors.gridColor, drawBorder: false }, ticks: { color: colors.textColor, font: { family: 'Inter', size: 10 }, callback: v => v + '%' } }
+      }
+    }
+  });
 }
 
 async function renderTrendChart(days) {
@@ -1134,7 +1385,7 @@ async function renderTrendChart(days) {
         const seasonal = _buildSeasonalDatasetsFromSeries(series);
         labels = seasonal.labels;
         datasets = seasonal.datasets;
-        if (subEl) subEl.innerText = `2023–2026 seasonal overlay for ${key === 'ALL' ? 'Total Maharashtra' : key + ' Division'}`;
+        if (subEl) subEl.innerText = `2022–2026 seasonal overlay for ${key === 'ALL' ? 'Total Maharashtra' : key + ' Division'}`;
       } else if (selectedVal === 'ALL_DIVISIONS') {
         const keys = ['ALL', 'Pune', 'Kokan', 'Nashik', 'Chhatrapati Sambhajinagar', 'Amravati', 'Nagpur'];
         const divNames = {
@@ -1225,7 +1476,7 @@ async function renderTrendChart(days) {
       const seasonal = _buildSeasonalDatasetsFromSeries(histories[0]);
       labels = seasonal.labels;
       datasets = seasonal.datasets;
-      if (subEl) subEl.innerText = `2023–2026 seasonal overlay for ${targetDams[0].name_en}`;
+      if (subEl) subEl.innerText = `2022–2026 seasonal overlay for ${targetDams[0].name_en}`;
     } else {
       let dateSet = new Set();
       histories.forEach(h => {

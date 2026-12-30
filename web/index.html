@@ -27,7 +27,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" integrity="sha384-Sse/HDqcypGpyTDpvZOJNnG0TT3feGQUkF9H+mnRvic+LjR+K1NhTt8f51KIQ3v3" crossorigin="anonymous"></script>
 
   <!-- Clean Civic Stylesheet (mumbailakewaterlevel.in Style + Dark Mode) -->
-  <link rel="stylesheet" href="index.css?v=10.0">
+  <link rel="stylesheet" href="index.css?v=11.0">
 </head>
 <body>
   <div class="site-wrapper">
@@ -81,7 +81,7 @@
         </button>
 
         <!-- Date Selector / Sync Status -->
-        <div class="date-sync-pill" id="headerDateSync" title="Select a historical date from 2023 to present">
+        <div class="date-sync-pill" id="headerDateSync" title="Select a historical date from 2022 to present">
           <span class="sync-dot"></span>
           <span id="lastUpdatedText">12 Nov 2026 (Live)</span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -227,7 +227,7 @@
             </div>
             <div>
               <h3 class="yoy-card-title">How does this year compare?</h3>
-              <p class="yoy-card-sub">Same-date storage vs last year (WRD)</p>
+              <p class="yoy-card-sub" id="yoyCardSub">Same-date multi-year storage (2024–2026)</p>
             </div>
           </div>
 
@@ -240,37 +240,12 @@
             <div class="grid-line" style="bottom: 25%;"><span>25%</span></div>
             <div class="grid-line" style="bottom: 0%;"><span>0%</span></div>
 
-            <!-- The Two Vertical Bars -->
-            <div class="bars-container">
-              <!-- Prior Year Bar -->
-              <div class="bar-column">
-                <div class="bar-track">
-                  <div class="bar-fill bar-2025" id="bar2025Fill" style="height: 0%;"></div>
-                </div>
-                <span class="bar-x-label" id="bar2025YearLabel">—</span>
-              </div>
-
-              <!-- Current Year Bar -->
-              <div class="bar-column">
-                <div class="bar-track">
-                  <div class="bar-fill bar-2026" id="bar2026Fill" style="height: 0%;"></div>
-                </div>
-                <span class="bar-x-label" id="bar2026YearLabel">—</span>
-              </div>
-            </div>
+            <!-- Multi-Year Vertical Bars (2024, 2025, 2026; 2027+ added automatically after 1 Jan) -->
+            <div class="bars-container" id="yoyBarsContainer"></div>
           </div>
 
           <!-- Comparison Bottom Numbers -->
-          <div class="yoy-bottom-stats">
-            <div class="yoy-stat-item">
-              <span class="yoy-label" id="yoy2025Label">Prior Year</span>
-              <span class="yoy-num" id="yoy2025Num">—%</span>
-            </div>
-            <div class="yoy-stat-item">
-              <span class="yoy-label" id="yoyCurrentDateLabel">Current Date</span>
-              <span class="yoy-num" id="yoy2026Num">—%</span>
-            </div>
-          </div>
+          <div class="yoy-bottom-stats" id="yoyBottomStats"></div>
 
           <div class="yoy-footnote" id="yoyFootnoteText">
             Capacity-weighted YoY from WRD bulletins.
@@ -308,7 +283,34 @@
       </section>
 
       <!-- ====================================================================
-           CITY & REGIONAL WATER SUPPLY CLUSTERS + MOVERS & ALERTS
+           REGION / MAHARASHTRA WATER STORAGE TRENDS PANEL
+           ==================================================================== -->
+      <section class="dashboard-section" id="regionTrendSection">
+        <div class="dam-chart-panel">
+          <div class="dam-chart-header">
+            <div>
+              <h3 class="chart-title">Water Storage Trends for <span id="regionTrendTitleName">Maharashtra</span></h3>
+              <p class="chart-sub" id="regionTrendSub">Capacity-weighted daily storage fill level (%) &amp; multi-year seasonal comparison</p>
+            </div>
+            <div class="chart-controls">
+              <div class="range-buttons">
+                <button type="button" class="range-btn region-range-btn active" onclick="setRegionTrendDays(30, this)">30D</button>
+                <button type="button" class="range-btn region-range-btn" onclick="setRegionTrendDays(90, this)">90D</button>
+                <button type="button" class="range-btn region-range-btn" onclick="setRegionTrendDays(365, this)">1Y</button>
+                <button type="button" class="range-btn region-range-btn" onclick="setRegionTrendDays('all', this)">All</button>
+                <button type="button" class="range-btn" id="regionSeasonalOverlayBtn" onclick="toggleRegionSeasonalOverlay(this)">2022–2026 Overlay</button>
+                <button type="button" class="range-btn" id="regionCompareDivsBtn" onclick="toggleRegionCompareDivisions(this)">All Divisions</button>
+              </div>
+            </div>
+          </div>
+          <div class="chart-container" style="height: 290px;">
+            <canvas id="regionAggregateChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           CITY & REGIONAL WATER SUPPLY CLUSTERS + MOVERS & ALERTS (ALL MH ONLY)
            ==================================================================== -->
       <section class="dashboard-section" id="clustersSection">
         <div class="section-header">
@@ -427,7 +429,7 @@
                   <button class="range-btn" onclick="setChartDays(90, this)">90D</button>
                   <button class="range-btn" onclick="setChartDays(365, this)">1Y</button>
                   <button class="range-btn" onclick="setChartDays('all', this)">All</button>
-                  <button class="range-btn" id="overviewSeasonalOverlayBtn" onclick="toggleOverviewSeasonalOverlay(this)">2023–2026 Overlay</button>
+                  <button class="range-btn" id="overviewSeasonalOverlayBtn" onclick="toggleOverviewSeasonalOverlay(this)">2022–2026 Overlay</button>
                 </div>
               </div>
             </div>
@@ -803,7 +805,7 @@
             <button class="range-btn" onclick="setDamDetailChartDays(90, this)">90D</button>
             <button class="range-btn" onclick="setDamDetailChartDays(365, this)">1Y</button>
             <button class="range-btn" onclick="setDamDetailChartDays('all', this)">All</button>
-            <button class="range-btn" id="dpSeasonalOverlayBtn" onclick="toggleDamSeasonalOverlay(this)">2023–2026 Overlay</button>
+            <button class="range-btn" id="dpSeasonalOverlayBtn" onclick="toggleDamSeasonalOverlay(this)">2022–2026 Overlay</button>
           </div>
         </div>
         <div class="chart-container" style="height: 280px;">
@@ -977,7 +979,7 @@
           </div>
           <div class="offer-item">
             <span class="offer-bullet">📅</span>
-            <span><strong>Verified Historical Archive:</strong> Access comprehensive daily records from 3 May 2023 to present, with published bulletin dates classified in the report calendar.</span>
+            <span><strong>Verified Historical Archive:</strong> Access comprehensive daily records from 3 May 2022 to present, with published bulletin dates classified in the report calendar.</span>
           </div>
         </div>
 
@@ -1291,8 +1293,8 @@
         <div class="api-endpoint-row"><code>web/data/latest.json</code><span>Latest snapshot for all 138 canonical major dams (+ lat/lng, rainfall, YoY)</span><a href="data/latest.json" target="_blank" class="btn-ghost">Open ↗</a></div>
         <div class="api-endpoint-row"><code>web/data/all_dams_latest.json</code><span>Statewide 3,081-dam snapshot (Major, Medium &amp; Minor) from Pravah-AI</span><a href="data/all_dams_latest.json" target="_blank" class="btn-ghost">Open ↗</a></div>
         <div class="api-endpoint-row"><code>web/data/analytics.json</code><span>Precomputed 24h/7d movers, clusters, depletion rates &amp; hydro-year peaks</span><a href="data/analytics.json" target="_blank" class="btn-ghost">Open ↗</a></div>
-        <div class="api-endpoint-row"><code>web/data/history/{slug}.json</code><span>Per-dam daily time-series from 2023-05-03 (e.g. khadakwasla.json)</span><a href="data/history/khadakwasla.json" target="_blank" class="btn-ghost">Sample ↗</a></div>
-        <div class="api-endpoint-row"><code>web/data/dates.json</code><span>All 1,057 available ISO archive dates</span><a href="data/dates.json" target="_blank" class="btn-ghost">Open ↗</a></div>
+        <div class="api-endpoint-row"><code>web/data/history/{slug}.json</code><span>Per-dam daily time-series from 2022-05-03 (e.g. khadakwasla.json)</span><a href="data/history/khadakwasla.json" target="_blank" class="btn-ghost">Sample ↗</a></div>
+        <div class="api-endpoint-row"><code>web/data/dates.json</code><span>All available daily ISO archive dates (from 2022-05-03)</span><a href="data/dates.json" target="_blank" class="btn-ghost">Open ↗</a></div>
         <div class="api-endpoint-row"><code>web/data/maharashtra_districts.geojson</code><span>Simplified 35-district Maharashtra boundary GeoJSON</span><a href="data/maharashtra_districts.geojson" target="_blank" class="btn-ghost">Open ↗</a></div>
         <div class="api-endpoint-row"><code>web/data/feed.xml</code><span>RSS 2.0 daily summary &amp; spill/scarcity threshold alerts</span><a href="data/feed.xml" target="_blank" class="btn-ghost">RSS ↗</a></div>
       </div>
@@ -1300,7 +1302,7 @@
   </div>
 
   <!-- Dashboard JavaScript Logic -->
-  <script src="app.js?v=10.0"></script>
-  <script src="features.js?v=10.0"></script>
+  <script src="app.js?v=11.0"></script>
+  <script src="features.js?v=11.0"></script>
 </body>
 </html>

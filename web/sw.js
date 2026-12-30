@@ -1,10 +1,10 @@
-const CACHE_NAME = 'mh-dam-portal-v10';
+const CACHE_NAME = 'mh-dam-portal-v11';
 const SHELL_ASSETS = [
   './',
   './index.html',
-  './index.css?v=10.0',
-  './app.js?v=10.0',
-  './features.js?v=10.0',
+  './index.css?v=11.0',
+  './app.js?v=11.0',
+  './features.js?v=11.0',
   './manifest.json',
   './logo.png',
   './data/maharashtra_districts.geojson'
@@ -31,33 +31,33 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for live JSON/XML datasets so data is always fresh when online
-  if (url.pathname.includes('/data/') && !url.pathname.endsWith('.geojson')) {
+  // Cache-first for static large district polygon GeoJSON only
+  if (url.pathname.endsWith('/data/maharashtra_districts.geojson')) {
     event.respondWith(
-      fetch(event.request)
-        .then((res) => {
+      caches.match(event.request).then((cached) => {
+        if (cached) return cached;
+        return fetch(event.request).then((res) => {
           if (res.ok) {
             const copy = res.clone();
             caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
           }
           return res;
-        })
-        .catch(() => caches.match(event.request))
+        });
+      })
     );
     return;
   }
 
-  // Cache-first with background refresh for static assets & GeoJSON
+  // Network-first for HTML, JS, CSS, and JSON/XML data so UI & telemetry updates appear immediately
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request).then((res) => {
+    fetch(event.request)
+      .then((res) => {
         if (res.ok) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
         }
         return res;
-      });
-    })
+      })
+      .catch(() => caches.match(event.request))
   );
 });
