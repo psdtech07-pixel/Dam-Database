@@ -649,38 +649,132 @@ function computeRegionDelta(dams) {
 /* ----------------------------------------------------------------------------
    RESERVOIR CARDS GRID (CLICK OPENS DEDICATED DAM PAGE)
    ---------------------------------------------------------------------------- */
+let currentCardsSortBy = 'storage'; // 'storage' | 'pct' | 'name'
+let currentCardsSortDir = 'desc';   // 'asc' | 'desc'
+let currentCardsViewMode = 'minimum'; // 'minimum' (12) | 'collapsed' | 'all'
+const CARDS_MINIMUM_LIMIT = 12;
+
+function _updateCardsToolbarUI(totalCount) {
+  const sortLabels = { storage: 'Storage', pct: 'Live %', name: 'Name' };
+  const btnIds = { storage: 'sortCardsStorageBtn', pct: 'sortCardsPctBtn', name: 'sortCardsNameBtn' };
+  Object.entries(btnIds).forEach(([key, id]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const isActive = currentCardsSortBy === key;
+    el.classList.toggle('active', isActive);
+    const arrow = currentCardsSortDir === 'asc' ? ' ↑' : ' ↓';
+    el.innerText = isActive ? `${sortLabels[key]}${arrow}` : sortLabels[key];
+  });
+
+  const viewIds = {
+    collapsed: 'viewCardsCollapsedBtn',
+    minimum: 'viewCardsMinimumBtn',
+    all: 'viewCardsAllBtn',
+  };
+  Object.entries(viewIds).forEach(([mode, id]) => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('active', currentCardsViewMode === mode);
+  });
+
+  const minBtn = document.getElementById('viewCardsMinimumBtn');
+  if (minBtn) {
+    minBtn.innerText = totalCount > CARDS_MINIMUM_LIMIT ? `Minimum (${CARDS_MINIMUM_LIMIT})` : `Minimum (${totalCount})`;
+  }
+  const allBtn = document.getElementById('viewCardsAllBtn');
+  if (allBtn) {
+    allBtn.innerText = totalCount ? `All (${totalCount})` : 'All';
+  }
+}
+
+function setCardsSort(sortBy, btnElem) {
+  if (currentCardsSortBy === sortBy) {
+    currentCardsSortDir = currentCardsSortDir === 'asc' ? 'desc' : 'asc';
+  } else {
+    currentCardsSortBy = sortBy;
+    currentCardsSortDir = sortBy === 'name' ? 'asc' : 'desc';
+  }
+  renderDamCards(currentActiveRegion);
+}
+
+function setCardsViewMode(mode, btnElem) {
+  currentCardsViewMode = mode;
+  renderDamCards(currentActiveRegion);
+}
+
 function renderDamCards(regionName) {
   const container = document.getElementById('damCardsGrid');
   if (!container) return;
 
-  let dams = getRegionDams(regionName);
+  let dams = [...getRegionDams(regionName)];
+  const totalCount = dams.length;
+  _updateCardsToolbarUI(totalCount);
 
-  // Priority ordering for Pune region
-  if (regionName === 'Pune') {
-    const priorityOrder = [
-      'khadakwasla', 'panshet', 'varasgaon', 'temghar', 'pavana',
-      'mulshi', 'bhatghar', 'dimbhe', 'bhama-askhed',
-      'chaskaman', 'koyna', 'bhima-ujjani', 'warna'
-    ];
-    dams.sort((a, b) => {
-      const idxA = priorityOrder.indexOf(a.slug);
-      const idxB = priorityOrder.indexOf(b.slug);
-      if (idxA !== -1 && idxB !== -1) return idxA - idxB;
-      if (idxA !== -1) return -1;
-      if (idxB !== -1) return 1;
-      return (Number(b.live_mcm) || 0) - (Number(a.live_mcm) || 0);
-    });
-  } else {
-    dams.sort((a, b) => (Number(b.live_mcm) || 0) - (Number(a.live_mcm) || 0));
-  }
+  const dirMul = currentCardsSortDir === 'asc' ? 1 : -1;
+  dams.sort((a, b) => {
+    if (currentCardsSortBy === 'name') {
+      const nA = (typeof getDisplayDamName === 'function' ? getDisplayDamName(a) : a.name_en) || '';
+      const nB = (typeof getDisplayDamName === 'function' ? getDisplayDamName(b) : b.name_en) || '';
+      return nA.localeCompare(nB, undefined, { sensitivity: 'base' }) * dirMul;
+    }
+    if (currentCardsSortBy === 'pct') {
+      const diff = ((Number(a.pct) || 0) - (Number(b.pct) || 0)) * dirMul;
+      if (Math.abs(diff) > 1e-6) return diff;
+    }
+    const storDiff = ((Number(a.live_mcm) || 0) - (Number(b.live_mcm) || 0)) * dirMul;
+    if (Math.abs(storDiff) > 1e-6) return storDiff;
+    return (a.name_en || '').localeCompare(b.name_en || '');
+  });
 
-  if (dams.length === 0) {
+  const collapsedBanner = document.getElementById('damCardsCollapsedBanner');
+  const collapsedText = document.getElementById('damCardsCollapsedText');
+  const footerBar = document.getElementById('damCardsFooterBar');
+  const footerStatus = document.getElementById('damCardsFooterStatus');
+  const expandAllBtn = document.getElementById('damCardsExpandAllBtn');
+
+  if (totalCount === 0) {
+    if (collapsedBanner) collapsedBanner.style.display = 'none';
+    if (footerBar) footerBar.style.display = 'none';
+    container.style.display = '';
     container.innerHTML = '<div style="grid-column: 1/-1; padding: 40px; text-align: center; color: var(--text-muted);">No reservoirs found for this region.</div>';
     return;
   }
 
+  if (currentCardsViewMode === 'collapsed') {
+    container.style.display = 'none';
+    container.innerHTML = '';
+    if (footerBar) footerBar.style.display = 'none';
+    if (collapsedBanner) {
+      collapsedBanner.style.display = 'flex';
+      if (collapsedText) {
+        const regionLabel = regionName === 'ALL' ? 'All Maharashtra' : `${regionName} Region`;
+        collapsedText.innerText = `${totalCount} reservoirs in ${regionLabel} collapsed.`;
+      }
+    }
+    return;
+  }
+
+  if (collapsedBanner) collapsedBanner.style.display = 'none';
+  container.style.display = '';
+
+  const visibleDams = currentCardsViewMode === 'minimum' ? dams.slice(0, CARDS_MINIMUM_LIMIT) : dams;
+
+  if (footerBar) {
+    footerBar.style.display = 'flex';
+    if (footerStatus) {
+      footerStatus.innerText = `Showing ${visibleDams.length} of ${totalCount} reservoirs`;
+    }
+    if (expandAllBtn) {
+      if (currentCardsViewMode === 'minimum' && totalCount > CARDS_MINIMUM_LIMIT) {
+        expandAllBtn.style.display = '';
+        expandAllBtn.innerText = `Show All ${totalCount} Reservoirs`;
+      } else {
+        expandAllBtn.style.display = 'none';
+      }
+    }
+  }
+
   let html = '';
-  dams.forEach(dam => {
+  visibleDams.forEach(dam => {
     const pct = Number(dam.pct) || 0;
     const liveMCM = Number(dam.live_mcm) || 0;
     const designMCM = Number(dam.design_live_mcm) || 0;

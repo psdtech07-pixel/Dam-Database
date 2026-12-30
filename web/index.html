@@ -27,7 +27,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" integrity="sha384-Sse/HDqcypGpyTDpvZOJNnG0TT3feGQUkF9H+mnRvic+LjR+K1NhTt8f51KIQ3v3" crossorigin="anonymous"></script>
 
   <!-- Clean Civic Stylesheet (mumbailakewaterlevel.in Style + Dark Mode) -->
-  <link rel="stylesheet" href="index.css?v=13.0">
+  <link rel="stylesheet" href="index.css?v=14.0">
 </head>
 <body>
   <div class="site-wrapper">
@@ -417,10 +417,40 @@
             <h2 class="section-title" id="cardsGridTitle">All Maharashtra Major Reservoirs</h2>
             <p class="section-desc" id="cardsGridSubheading">Click any reservoir to view full vital stats, history, specifications, and photo</p>
           </div>
+
+          <div class="reservoirs-controls">
+            <div class="range-buttons" role="group" aria-label="Sort reservoirs">
+              <button type="button" class="range-btn cards-sort-btn active" id="sortCardsStorageBtn" onclick="setCardsSort('storage', this)">Storage ↓</button>
+              <button type="button" class="range-btn cards-sort-btn" id="sortCardsPctBtn" onclick="setCardsSort('pct', this)">Live %</button>
+              <button type="button" class="range-btn cards-sort-btn" id="sortCardsNameBtn" onclick="setCardsSort('name', this)">Name</button>
+            </div>
+
+            <div class="range-buttons" role="group" aria-label="Reservoir cards view mode">
+              <button type="button" class="range-btn cards-view-btn" id="viewCardsCollapsedBtn" onclick="setCardsViewMode('collapsed', this)">Collapsed</button>
+              <button type="button" class="range-btn cards-view-btn active" id="viewCardsMinimumBtn" onclick="setCardsViewMode('minimum', this)">Minimum</button>
+              <button type="button" class="range-btn cards-view-btn" id="viewCardsAllBtn" onclick="setCardsViewMode('all', this)">All</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="damCardsCollapsedBanner" class="cards-collapsed-banner" style="display: none;">
+          <span id="damCardsCollapsedText">Reservoir cards collapsed.</span>
+          <div class="cards-collapsed-actions">
+            <button type="button" class="btn-ghost" onclick="setCardsViewMode('minimum')">Show Minimum (12)</button>
+            <button type="button" class="btn-ghost" onclick="setCardsViewMode('all')">Show All</button>
+          </div>
         </div>
 
         <div class="reservoirs-grid" id="damCardsGrid">
           <!-- Rendered dynamically by app.js -->
+        </div>
+
+        <div id="damCardsFooterBar" class="cards-grid-footer" style="display: none;">
+          <span id="damCardsFooterStatus">Showing 12 reservoirs</span>
+          <div class="cards-collapsed-actions">
+            <button type="button" class="btn-ghost" id="damCardsExpandAllBtn" onclick="setCardsViewMode('all')">Show All</button>
+            <button type="button" class="btn-ghost" onclick="setCardsViewMode('collapsed')">Collapse View</button>
+          </div>
         </div>
       </section>
 
@@ -1271,7 +1301,7 @@
   </div>
 
   <!-- Dashboard JavaScript Logic -->
-  <script src="app.js?v=13.0"></script>
-  <script src="features.js?v=13.0"></script>
+  <script src="app.js?v=14.0"></script>
+  <script src="features.js?v=14.0"></script>
 </body>
 </html>
