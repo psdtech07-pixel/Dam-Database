@@ -12,19 +12,16 @@ let filteredRecords = [];
 let currentPage = 1;
 const pageSize = 20;
 
-let trendChartInstance = null;
 let volumeChartInstance = null;
 let damDetailChartInstance = null;
 let regionAggregateChartInstance = null;
 
-let currentChartDays = 30;
 let currentRegionTrendDays = 30;
 let currentDamDetailChartDays = 30;
 let currentActiveRegion = 'ALL'; // Default to All Maharashtra (Pune second)
 let currentDamSlug = null;
 let historyCache = {}; // Cache for decoupled time-series JSON files (dam_slug -> points array)
 let regionTrendsCache = null;
-let overviewSeasonalMode = false;
 let regionSeasonalMode = false;
 let regionCompareDivsMode = false;
 let yoyRenderToken = 0;
@@ -61,7 +58,6 @@ function toggleTheme() {
 
   // Re-render active charts & maps with updated theme colors
   if (regionAggregateChartInstance || document.getElementById('regionAggregateChart')) renderRegionAggregateChart(currentRegionTrendDays);
-  if (trendChartInstance) renderTrendChart(currentChartDays);
   if (volumeChartInstance) renderVolumeChart();
   if (damDetailChartInstance && currentDamSlug) {
     if (typeof seasonalDamMode !== 'undefined' && seasonalDamMode && typeof renderDamSeasonalOverlayChart === 'function') {
@@ -151,7 +147,6 @@ function navigateToOverview(updateHash = true) {
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
   if (regionAggregateChartInstance || document.getElementById('regionAggregateChart')) renderRegionAggregateChart(currentRegionTrendDays);
-  if (trendChartInstance) renderTrendChart(currentChartDays);
   if (volumeChartInstance) renderVolumeChart();
 }
 
@@ -314,7 +309,6 @@ function populateDropdowns() {
   const dams = getDamList();
   const basinSelect = document.getElementById('basinSelectFilter');
   const districtSelect = document.getElementById('districtSelectFilter');
-  const chartDamSelect = document.getElementById('chartDamFilter');
 
   // Populate Macro Basins
   const macroSelect = document.getElementById('macroBasinFilter');
@@ -342,31 +336,6 @@ function populateDropdowns() {
       distOpts += `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`;
     });
     districtSelect.innerHTML = distOpts;
-  }
-
-  // Populate Chart Dam Selector
-  if (chartDamSelect) {
-    const sortedDams = [...dams].sort((a, b) => a.name_en.localeCompare(b.name_en));
-    let chartOpts = `
-      <option value="REGION_TOTAL">Total Active Region / Maharashtra (%)</option>
-      <option value="ALL_DIVISIONS">Compare All 6 Divisions + Maharashtra</option>
-      <option value="TOP_DAMS">Top 5 Individual Dams in Region</option>
-      <optgroup label="Statewide &amp; Division Totals">
-        <option value="REGION:ALL">Total Maharashtra (138 Dams)</option>
-        <option value="REGION:Pune">Total Pune Division</option>
-        <option value="REGION:Kokan">Total Konkan / Mumbai Division</option>
-        <option value="REGION:Nashik">Total Nashik Division</option>
-        <option value="REGION:Chhatrapati Sambhajinagar">Total Chh. Sambhajinagar Division</option>
-        <option value="REGION:Amravati">Total Amravati Division</option>
-        <option value="REGION:Nagpur">Total Nagpur Division</option>
-      </optgroup>
-      <optgroup label="Individual Reservoirs">
-    `;
-    sortedDams.forEach(d => {
-      chartOpts += `<option value="${escapeHtml(d.slug)}">${escapeHtml(d.name_en)} (${escapeHtml(d.district)})</option>`;
-    });
-    chartOpts += '</optgroup>';
-    chartDamSelect.innerHTML = chartOpts;
   }
 }
 
@@ -436,7 +405,6 @@ function selectRegionTab(regionName, btnElem) {
   updateHeroAnalytics(regionName);
   renderRegionAggregateChart(currentRegionTrendDays);
   renderDamCards(regionName);
-  renderTrendChart(currentChartDays);
   renderVolumeChart();
   filterTable();
   if (typeof refreshMaharashtraMap === 'function') refreshMaharashtraMap();
@@ -552,7 +520,7 @@ function updateHeroAnalytics(regionName) {
   const years = [];
   for (let y = 2024; y <= maxYear; y++) years.push(y);
 
-  ['regionSeasonalOverlayBtn', 'overviewSeasonalOverlayBtn', 'dpSeasonalOverlayBtn'].forEach(id => {
+  ['regionSeasonalOverlayBtn', 'dpSeasonalOverlayBtn'].forEach(id => {
     const btn = document.getElementById(id);
     if (btn) btn.innerText = `2022–${maxYear} Overlay`;
   });
@@ -1092,27 +1060,6 @@ async function renderDamDetailTrendChart(slug, days) {
 /* ----------------------------------------------------------------------------
    OVERVIEW CHARTS (TRENDS & VOLUME BAR)
    ---------------------------------------------------------------------------- */
-function setChartDays(days, btnElem) {
-  currentChartDays = days;
-  overviewSeasonalMode = false;
-  const sBtn = document.getElementById('overviewSeasonalOverlayBtn');
-  if (sBtn) sBtn.classList.remove('active');
-  const buttons = document.querySelectorAll('.chart-controls .range-btn');
-  buttons.forEach(b => b.classList.remove('active'));
-  if (btnElem) btnElem.classList.add('active');
-  renderTrendChart(days);
-}
-
-function toggleOverviewSeasonalOverlay(btnElem) {
-  overviewSeasonalMode = !overviewSeasonalMode;
-  if (btnElem) btnElem.classList.toggle('active', overviewSeasonalMode);
-  const chartFilter = document.getElementById('chartDamFilter');
-  if (overviewSeasonalMode && chartFilter && (chartFilter.value === 'ALL_DIVISIONS' || chartFilter.value === 'TOP_DAMS')) {
-    chartFilter.value = 'REGION_TOTAL';
-  }
-  renderTrendChart(currentChartDays);
-}
-
 async function loadRegionTrends() {
   if (regionTrendsCache) return regionTrendsCache;
   try {
@@ -1358,213 +1305,6 @@ async function renderRegionAggregateChart(days) {
       scales: {
         x: { grid: { color: colors.gridColor, drawBorder: false }, ticks: { color: colors.textColor, font: { family: 'Inter', size: 10 }, maxTicksLimit: 12 } },
         y: { min: 0, max: 100, grid: { color: colors.gridColor, drawBorder: false }, ticks: { color: colors.textColor, font: { family: 'Inter', size: 10 }, callback: v => v + '%' } }
-      }
-    }
-  });
-}
-
-async function renderTrendChart(days) {
-  const canvas = document.getElementById('trendChart');
-  if (!canvas) return;
-
-  const chartFilter = document.getElementById('chartDamFilter');
-  const selectedVal = chartFilter ? chartFilter.value : 'REGION_TOTAL';
-  const subEl = document.getElementById('overviewTrendSub');
-  const colors = getThemeColors();
-
-  let labels = [];
-  let datasets = [];
-
-  const isRegionMode = selectedVal === 'REGION_TOTAL' || selectedVal === 'ALL_DIVISIONS' || selectedVal.startsWith('REGION:');
-  if (isRegionMode) {
-    const rt = await loadRegionTrends();
-    if (rt) {
-      if (overviewSeasonalMode && selectedVal !== 'ALL_DIVISIONS') {
-        const key = selectedVal.startsWith('REGION:') ? selectedVal.slice(7) : currentActiveRegion;
-        const series = rt[key] || rt.ALL || [];
-        const seasonal = _buildSeasonalDatasetsFromSeries(series);
-        labels = seasonal.labels;
-        datasets = seasonal.datasets;
-        if (subEl) subEl.innerText = `2022–2026 seasonal overlay for ${key === 'ALL' ? 'Total Maharashtra' : key + ' Division'}`;
-      } else if (selectedVal === 'ALL_DIVISIONS') {
-        const keys = ['ALL', 'Pune', 'Kokan', 'Nashik', 'Chhatrapati Sambhajinagar', 'Amravati', 'Nagpur'];
-        const divNames = {
-          'ALL': 'Maharashtra Total',
-          'Pune': 'Pune',
-          'Kokan': 'Konkan',
-          'Nashik': 'Nashik',
-          'Chhatrapati Sambhajinagar': 'Sambhajinagar',
-          'Amravati': 'Amravati',
-          'Nagpur': 'Nagpur',
-        };
-        let allDates = (rt.ALL || []).map(p => p.d);
-        if (days !== 'all' && typeof days === 'number') allDates = allDates.slice(-days);
-        labels = allDates.map(d => `${d.slice(8, 10)}/${d.slice(5, 7)}`);
-        datasets = keys.map((k, idx) => {
-          const map = {};
-          (rt[k] || []).forEach(p => { map[p.d] = p.p; });
-          const col = k === 'ALL' ? (colors.isDark ? '#f8fafc' : '#0f172a') : DAM_COLORS[(idx - 1) % DAM_COLORS.length];
-          return {
-            label: `${divNames[k]} (%)`,
-            data: allDates.map(d => map[d] !== undefined ? map[d] : null),
-            borderColor: col,
-            backgroundColor: col,
-            borderWidth: k === 'ALL' ? 2.6 : 1.8,
-            borderDash: k === 'ALL' ? [5, 4] : [],
-            pointRadius: 0,
-            tension: 0.2,
-            fill: false,
-            spanGaps: true,
-          };
-        });
-        if (subEl) subEl.innerText = 'Capacity-weighted aggregate storage comparison across all 6 divisions & Maharashtra';
-      } else {
-        const key = selectedVal.startsWith('REGION:') ? selectedVal.slice(7) : currentActiveRegion;
-        let primaryPts = rt[key] || rt.ALL || [];
-        if (days !== 'all' && typeof days === 'number') primaryPts = primaryPts.slice(-days);
-        const dateSlice = primaryPts.map(p => p.d);
-        labels = dateSlice.map(d => `${d.slice(8, 10)}/${d.slice(5, 7)}`);
-        const labelTitle = key === 'ALL' ? 'Total Maharashtra (138 Dams)' : `${key} Division Total`;
-        datasets = [{
-          label: `${labelTitle} (%)`,
-          data: primaryPts.map(p => p.p),
-          borderColor: '#10b981',
-          backgroundColor: colors.isDark ? 'rgba(16, 185, 129, 0.16)' : 'rgba(16, 185, 129, 0.1)',
-          borderWidth: 2.5,
-          pointRadius: dateSlice.length > 60 ? 0 : 2,
-          tension: 0.2,
-          fill: true,
-        }];
-        if (key !== 'ALL' && rt.ALL) {
-          const mhMap = {};
-          rt.ALL.forEach(p => { mhMap[p.d] = p.p; });
-          datasets.push({
-            label: 'Total Maharashtra (%)',
-            data: dateSlice.map(d => mhMap[d] !== undefined ? mhMap[d] : null),
-            borderColor: colors.isDark ? '#94a3b8' : '#64748b',
-            borderWidth: 1.8,
-            borderDash: [5, 4],
-            pointRadius: 0,
-            tension: 0.2,
-            fill: false,
-            spanGaps: true,
-          });
-        }
-        if (subEl) subEl.innerText = key === 'ALL'
-          ? 'Capacity-weighted total live storage (%) across all 138 major dams in Maharashtra'
-          : `Capacity-weighted total live storage (%) for ${key} Division vs Maharashtra baseline`;
-      }
-    }
-  }
-
-  if (datasets.length === 0) {
-    let targetDams = [];
-    if (selectedVal === 'TOP_DAMS' || selectedVal === 'ALL' || selectedVal === 'REGION_TOTAL') {
-      const regionDams = getRegionDams(currentActiveRegion);
-      targetDams = [...regionDams]
-        .sort((a, b) => (Number(b.design_live_mcm) || 0) - (Number(a.design_live_mcm) || 0))
-        .slice(0, 5);
-    } else {
-      const found = getDamList().find(d => d.slug === selectedVal);
-      if (found) targetDams = [found];
-    }
-
-    if (targetDams.length === 0) return;
-    const histories = await Promise.all(targetDams.map(d => loadDamHistory(d.slug)));
-
-    if (overviewSeasonalMode && targetDams.length === 1) {
-      const seasonal = _buildSeasonalDatasetsFromSeries(histories[0]);
-      labels = seasonal.labels;
-      datasets = seasonal.datasets;
-      if (subEl) subEl.innerText = `2022–2026 seasonal overlay for ${targetDams[0].name_en}`;
-    } else {
-      let dateSet = new Set();
-      histories.forEach(h => {
-        if (Array.isArray(h)) h.forEach(pt => { if (pt.d || pt.date) dateSet.add(pt.d || pt.date); });
-      });
-      let sortedDates = Array.from(dateSet).sort();
-      if (days !== 'all' && typeof days === 'number') sortedDates = sortedDates.slice(-days);
-      labels = sortedDates.map(d => {
-        const parts = d.split('-');
-        return parts.length === 3 ? `${parts[2]}/${parts[1]}` : d;
-      });
-      datasets = targetDams.map((dam, idx) => {
-        const valMap = {};
-        (histories[idx] || []).forEach(pt => {
-          const dt = pt.d || pt.date;
-          const pct = pt.p !== undefined ? pt.p : pt.pct;
-          if (dt) valMap[dt] = Number(pct) || 0;
-        });
-        const color = DAM_COLORS[idx % DAM_COLORS.length];
-        return {
-          label: `${dam.name_en} (%)`,
-          data: sortedDates.map(dt => valMap[dt] !== undefined ? valMap[dt] : null),
-          borderColor: color,
-          backgroundColor: color,
-          borderWidth: 2,
-          pointRadius: sortedDates.length > 60 ? 0 : 2,
-          tension: 0.2,
-          fill: false,
-          spanGaps: true
-        };
-      });
-      if (subEl) subEl.innerText = targetDams.length === 1
-        ? `Historical storage fill (%) for ${targetDams[0].name_en}`
-        : `Top ${targetDams.length} reservoirs in ${currentActiveRegion === 'ALL' ? 'Maharashtra' : currentActiveRegion}`;
-    }
-  }
-
-  if (trendChartInstance) {
-    trendChartInstance.destroy();
-  }
-
-  const ctx = canvas.getContext('2d');
-  trendChartInstance = new Chart(ctx, {
-    type: 'line',
-    data: {
-      labels: labels,
-      datasets: datasets
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      interaction: { mode: 'index', intersect: false },
-      plugins: {
-        legend: {
-          position: 'top',
-          align: 'end',
-          labels: {
-            boxWidth: 10,
-            usePointStyle: true,
-            color: colors.textColor,
-            font: { family: 'Inter', size: 11, weight: '500' }
-          }
-        },
-        tooltip: {
-          backgroundColor: colors.tooltipBg,
-          titleColor: colors.tooltipText,
-          bodyColor: colors.tooltipText,
-          borderColor: colors.tooltipBorder,
-          borderWidth: 1,
-          padding: 10,
-          callbacks: {
-            label: function(context) {
-              return ` ${context.dataset.label}: ${context.parsed.y.toFixed(1)}%`;
-            }
-          }
-        }
-      },
-      scales: {
-        x: {
-          grid: { color: colors.gridColor, drawBorder: false },
-          ticks: { color: colors.textColor, font: { family: 'Inter', size: 10 }, maxTicksLimit: 12 }
-        },
-        y: {
-          min: 0,
-          max: 100,
-          grid: { color: colors.gridColor, drawBorder: false },
-          ticks: { color: colors.textColor, font: { family: 'Inter', size: 10 }, callback: function(v) { return v + '%'; } }
-        }
       }
     }
   });

@@ -27,7 +27,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" integrity="sha384-Sse/HDqcypGpyTDpvZOJNnG0TT3feGQUkF9H+mnRvic+LjR+K1NhTt8f51KIQ3v3" crossorigin="anonymous"></script>
 
   <!-- Clean Civic Stylesheet (mumbailakewaterlevel.in Style + Dark Mode) -->
-  <link rel="stylesheet" href="index.css?v=12.0">
+  <link rel="stylesheet" href="index.css?v=13.0">
 </head>
 <body>
   <div class="site-wrapper">
@@ -310,6 +310,24 @@
       </section>
 
       <!-- ====================================================================
+           VOLUME BREAKDOWN CHART (Right below Trends)
+           ==================================================================== -->
+      <section class="dashboard-section" id="volumeBreakdownSection">
+        <div class="chart-panel">
+          <div class="chart-panel-header">
+            <div>
+              <h3 class="chart-title">Volume Breakdown</h3>
+              <p class="chart-sub">Stored Live MCM vs Remaining Live Capacity</p>
+            </div>
+          </div>
+
+          <div class="chart-container">
+            <canvas id="volumeChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
            CITY & REGIONAL WATER SUPPLY CLUSTERS + MOVERS & ALERTS (ALL MH ONLY)
            ==================================================================== -->
       <section class="dashboard-section" id="clustersSection">
@@ -403,55 +421,6 @@
 
         <div class="reservoirs-grid" id="damCardsGrid">
           <!-- Rendered dynamically by app.js -->
-        </div>
-      </section>
-
-      <!-- ====================================================================
-           HISTORICAL CHARTS SECTION (Chart.js)
-           ==================================================================== -->
-      <section class="dashboard-section">
-        <div class="charts-grid">
-          <!-- Time-Series Storage Trend Chart -->
-          <div class="chart-panel">
-            <div class="chart-panel-header">
-              <div>
-                <h3 class="chart-title">Water Storage Trends</h3>
-                <p class="chart-sub" id="overviewTrendSub">Aggregate Maharashtra &amp; division capacity-weighted storage (%)</p>
-              </div>
-              
-              <div class="chart-controls">
-                <select id="chartDamFilter" class="filter-select" onchange="renderTrendChart(currentChartDays)">
-                  <option value="REGION_TOTAL">Total Region / Maharashtra (%)</option>
-                </select>
-
-                <div class="range-buttons">
-                  <button class="range-btn active" onclick="setChartDays(30, this)">30D</button>
-                  <button class="range-btn" onclick="setChartDays(90, this)">90D</button>
-                  <button class="range-btn" onclick="setChartDays(365, this)">1Y</button>
-                  <button class="range-btn" onclick="setChartDays('all', this)">All</button>
-                  <button class="range-btn" id="overviewSeasonalOverlayBtn" onclick="toggleOverviewSeasonalOverlay(this)">2022–2026 Overlay</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="chart-container">
-              <canvas id="trendChart"></canvas>
-            </div>
-          </div>
-
-          <!-- Volume Comparison Chart -->
-          <div class="chart-panel">
-            <div class="chart-panel-header">
-              <div>
-                <h3 class="chart-title">Volume Breakdown</h3>
-                <p class="chart-sub">Stored Live MCM vs Remaining Live Capacity</p>
-              </div>
-            </div>
-
-            <div class="chart-container">
-              <canvas id="volumeChart"></canvas>
-            </div>
-          </div>
         </div>
       </section>
 
@@ -1302,7 +1271,7 @@
   </div>
 
   <!-- Dashboard JavaScript Logic -->
-  <script src="app.js?v=12.0"></script>
-  <script src="features.js?v=12.0"></script>
+  <script src="app.js?v=13.0"></script>
+  <script src="features.js?v=13.0"></script>
 </body>
 </html>
