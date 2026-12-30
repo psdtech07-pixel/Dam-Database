@@ -34,6 +34,7 @@ const DAM_COLORS = [
 
 document.addEventListener('DOMContentLoaded', () => {
   initTheme();
+  if (typeof applyStaticI18n === 'function') applyStaticI18n();
   initDashboard();
 
   // Handle URL hash routing e.g. #/dam/khadakwasla
@@ -218,6 +219,24 @@ function filterByBreadcrumbDistrict() {
 /* ----------------------------------------------------------------------------
    DASHBOARD INITIALIZATION & DATA FETCHING
    ---------------------------------------------------------------------------- */
+function updateHeaderDateLabels() {
+  if (!latestSnapshot) return;
+  const dateFormatted = formatDateDisplay(latestSnapshot.batch_date);
+  const updEl = document.getElementById('lastUpdatedText');
+  if (updEl) {
+    const modeStr = currentSyncedDate
+      ? (isMarathi() ? 'ऐतिहासिक' : 'Historical')
+      : (isMarathi() ? 'थेट' : 'Live');
+    updEl.innerText = `${dateFormatted} (${modeStr})`;
+  }
+  const subEl = document.getElementById('navbarSubtitle');
+  if (subEl) {
+    subEl.innerText = isMarathi()
+      ? `अहवाल दिनांक: ${dateFormatted} • महाराष्ट्र जलसंपदा विभाग`
+      : `Report as of ${dateFormatted} • Maharashtra WRD`;
+  }
+}
+
 async function initDashboard() {
   try {
     let resp = await fetch('data/latest.json?v=' + Date.now(), { cache: 'no-store' });
@@ -226,11 +245,7 @@ async function initDashboard() {
     originalLatestSnapshot = JSON.parse(JSON.stringify(latestSnapshot));
 
     // Update Header Date Badge
-    if (document.getElementById('lastUpdatedText')) {
-      const dateFormatted = formatDateDisplay(latestSnapshot.batch_date);
-      document.getElementById('lastUpdatedText').innerText = `${dateFormatted} (Live)`;
-      document.getElementById('navbarSubtitle').innerText = `Report as of ${dateFormatted} • Maharashtra WRD`;
-    }
+    updateHeaderDateLabels();
 
     if (document.getElementById('totalRecordsBadge')) {
       document.getElementById('totalRecordsBadge').innerText = (latestSnapshot.total_dams || Object.keys(latestSnapshot.dams || {}).length).toLocaleString();
@@ -287,12 +302,12 @@ async function initDashboard() {
 }
 
 function formatDateDisplay(isoDateStr) {
-  if (!isoDateStr) return 'Latest';
+  if (!isoDateStr) return isMarathi() ? 'ताजा' : 'Latest';
   try {
     const parts = isoDateStr.split('-');
     if (parts.length === 3) {
       const date = new Date(parts[0], parts[1] - 1, parts[2]);
-      return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+      return date.toLocaleDateString(isMarathi() ? 'mr-IN' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
     }
   } catch (e) {}
   return isoDateStr;
@@ -309,39 +324,92 @@ function populateDropdowns() {
   const dams = getDamList();
   const basinSelect = document.getElementById('basinSelectFilter');
   const districtSelect = document.getElementById('districtSelectFilter');
+  const macroSelect = document.getElementById('macroBasinFilter');
+
+  // Preserve active selections across language toggle re-populates
+  const prevMacro = macroSelect ? macroSelect.value : 'ALL';
+  const prevBasin = basinSelect ? basinSelect.value : 'ALL';
+  const prevDist = districtSelect ? districtSelect.value : 'ALL';
 
   // Populate Macro Basins
-  const macroSelect = document.getElementById('macroBasinFilter');
   if (macroSelect) {
     const macros = [...new Set(dams.map(d => d.macro_basin).filter(Boolean))].sort();
-    macroSelect.innerHTML = '<option value="ALL">All Macro Basins</option>' +
-      macros.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+    macroSelect.innerHTML = `<option value="ALL">${isMarathi() ? 'सर्व मुख्य खोरी' : 'All Macro Basins'}</option>` +
+      macros.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(trBasin(m))}</option>`).join('');
+    if ([...macroSelect.options].some(o => o.value === prevMacro)) macroSelect.value = prevMacro;
   }
 
   // Populate Sub-Basins
   if (basinSelect) {
     const basins = [...new Set(dams.map(d => d.basin).filter(Boolean))].sort();
-    let basinOpts = '<option value="ALL">All River Basins</option>';
+    let basinOpts = `<option value="ALL">${isMarathi() ? 'सर्व उपखोरी' : 'All River Basins'}</option>`;
     basins.forEach(b => {
-      basinOpts += `<option value="${escapeHtml(b)}">${escapeHtml(b)} Basin</option>`;
+      const label = isMarathi() ? `${trBasin(b)} खोरे` : `${b} Basin`;
+      basinOpts += `<option value="${escapeHtml(b)}">${escapeHtml(label)}</option>`;
     });
     basinSelect.innerHTML = basinOpts;
+    if ([...basinSelect.options].some(o => o.value === prevBasin)) basinSelect.value = prevBasin;
   }
 
   // Populate Districts
   if (districtSelect) {
     const districts = [...new Set(dams.map(d => d.district).filter(Boolean))].sort();
-    let distOpts = '<option value="ALL">All Districts</option>';
+    let distOpts = `<option value="ALL">${isMarathi() ? 'सर्व जिल्हे' : 'All Districts'}</option>`;
     districts.forEach(d => {
-      distOpts += `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`;
+      distOpts += `<option value="${escapeHtml(d)}">${escapeHtml(trDist(d))}</option>`;
     });
     districtSelect.innerHTML = distOpts;
+    if ([...districtSelect.options].some(o => o.value === prevDist)) districtSelect.value = prevDist;
   }
 }
 
-/* ----------------------------------------------------------------------------
-   REGION TAB SELECTION & HERO SUMMARY (IMAGE 1 EXACT CLONE)
-   ---------------------------------------------------------------------------- */
+function updateRegionTitles(regionName) {
+  const headlinesEn = {
+    'Pune': 'How full are Pune’s dams today?',
+    'Kokan': 'How full are Mumbai & Konkan lakes today?',
+    'Nashik': 'How full are Nashik’s reservoirs today?',
+    'Chhatrapati Sambhajinagar': 'How full are Marathwada’s reservoirs today?',
+    'Amravati': 'How full are Amravati’s reservoirs today?',
+    'Nagpur': 'How full are Vidarbha’s reservoirs today?',
+    'ALL': 'How full are Maharashtra’s reservoirs today?'
+  };
+  const headlinesMr = {
+    'Pune': 'पुणे विभागातील धरणांमध्ये आज किती पाणीसाठा आहे?',
+    'Kokan': 'कोकण आणि मुंबई तलावांमध्ये आज किती पाणीसाठा आहे?',
+    'Nashik': 'नाशिक विभागातील धरणांमध्ये आज किती पाणीसाठा आहे?',
+    'Chhatrapati Sambhajinagar': 'मराठवाड्यातील धरणांमध्ये आज किती पाणीसाठा आहे?',
+    'Amravati': 'अमरावती विभागातील धरणांमध्ये आज किती पाणीसाठा आहे?',
+    'Nagpur': 'विदर्भातील धरणांमध्ये आज किती पाणीसाठा आहे?',
+    'ALL': 'महाराष्ट्रातील धरणांमध्ये आज किती पाणीसाठा आहे?'
+  };
+  const gridTitlesEn = {
+    'Pune': 'Pune Primary Reservoirs',
+    'Kokan': 'Konkan & Mumbai Major Reservoirs',
+    'Nashik': 'Nashik Major Reservoirs',
+    'Chhatrapati Sambhajinagar': 'Marathwada Major Reservoirs',
+    'Amravati': 'Amravati Major Reservoirs',
+    'Nagpur': 'Vidarbha Major Reservoirs',
+    'ALL': 'All Maharashtra Major Reservoirs'
+  };
+  const gridTitlesMr = {
+    'Pune': 'पुणे विभागातील प्रमुख धरणे',
+    'Kokan': 'कोकण व मुंबई प्रमुख धरणे',
+    'Nashik': 'नाशिक विभागातील प्रमुख धरणे',
+    'Chhatrapati Sambhajinagar': 'मराठवाडा विभागातील प्रमुख धरणे',
+    'Amravati': 'अमरावती विभागातील प्रमुख धरणे',
+    'Nagpur': 'विदर्भ विभागातील प्रमुख धरणे',
+    'ALL': 'महाराष्ट्रातील सर्व प्रमुख धरणे'
+  };
+
+  const headlineMap = isMarathi() ? headlinesMr : headlinesEn;
+  const gridMap = isMarathi() ? gridTitlesMr : gridTitlesEn;
+
+  const hEl = document.getElementById('heroHeadlineQuestion');
+  if (hEl) hEl.innerText = headlineMap[regionName] || headlineMap['ALL'];
+  const gEl = document.getElementById('cardsGridTitle');
+  if (gEl) gEl.innerText = gridMap[regionName] || gridMap['ALL'];
+}
+
 function selectRegionTab(regionName, btnElem) {
   currentActiveRegion = regionName;
 
@@ -355,33 +423,7 @@ function selectRegionTab(regionName, btnElem) {
     if (match) match.classList.add('active');
   }
 
-  // Update Headlines
-  const headlines = {
-    'Pune': 'How full are Pune’s dams today?',
-    'Kokan': 'How full are Mumbai & Konkan lakes today?',
-    'Nashik': 'How full are Nashik’s reservoirs today?',
-    'Chhatrapati Sambhajinagar': 'How full are Marathwada’s reservoirs today?',
-    'Amravati': 'How full are Amravati’s reservoirs today?',
-    'Nagpur': 'How full are Vidarbha’s reservoirs today?',
-    'ALL': 'How full are Maharashtra’s reservoirs today?'
-  };
-
-  const gridTitles = {
-    'Pune': 'Pune Primary Reservoirs',
-    'Kokan': 'Konkan & Mumbai Major Reservoirs',
-    'Nashik': 'Nashik Major Reservoirs',
-    'Chhatrapati Sambhajinagar': 'Marathwada Major Reservoirs',
-    'Amravati': 'Amravati Major Reservoirs',
-    'Nagpur': 'Vidarbha Major Reservoirs',
-    'ALL': 'All Maharashtra Major Reservoirs'
-  };
-
-  if (document.getElementById('heroHeadlineQuestion')) {
-    document.getElementById('heroHeadlineQuestion').innerText = headlines[regionName] || 'How full are our dams today?';
-  }
-  if (document.getElementById('cardsGridTitle')) {
-    document.getElementById('cardsGridTitle').innerText = gridTitles[regionName] || 'Monitored Reservoirs';
-  }
+  updateRegionTitles(regionName);
 
   // Clear incompatible district filter when switching division tabs
   const distEl = document.getElementById('districtSelectFilter');
@@ -417,10 +459,10 @@ function getRegionDams(regionName) {
 }
 
 function getStatusDetails(pct) {
-  if (pct >= 50) return { key: 'healthy', label: 'Healthy', color: '#10b981', textClass: 'healthy' };
-  if (pct >= 25) return { key: 'moderate', label: 'Moderate', color: '#f59e0b', textClass: 'moderate' };
-  if (pct >= 10) return { key: 'low', label: 'Low', color: '#ea580c', textClass: 'low' };
-  return { key: 'critical', label: 'Critical', color: '#ef4444', textClass: 'critical' };
+  if (pct >= 50) return { key: 'healthy', label: tr('statusHealthy'), color: '#10b981', textClass: 'healthy' };
+  if (pct >= 25) return { key: 'moderate', label: tr('statusModerate'), color: '#f59e0b', textClass: 'moderate' };
+  if (pct >= 10) return { key: 'low', label: tr('statusLow'), color: '#ea580c', textClass: 'low' };
+  return { key: 'critical', label: tr('statusCritical'), color: '#ef4444', textClass: 'critical' };
 }
 
 function updateHeroAnalytics(regionName) {
@@ -488,9 +530,11 @@ function updateHeroAnalytics(regionName) {
       const ppStr = `${sign}${delta.pp.toFixed(2)}%`;
       const mlStr = `${sign}${Math.round(delta.ml).toLocaleString('en-IN')} ML`;
       const dateStr = formatDateDisplay(delta.prevDate);
-      let text = `${arrow} ${ppStr} · ${mlStr} · since ${dateStr}`;
+      let text = isMarathi()
+        ? `${arrow} ${ppStr} · ${mlStr} · ${dateStr} पासून`
+        : `${arrow} ${ppStr} · ${mlStr} · since ${dateStr}`;
       if (delta.n < delta.total) {
-        text += ` (${delta.n} of ${delta.total} dams)`;
+        text += isMarathi() ? ` (${delta.total} पैकी ${delta.n} धरणे)` : ` (${delta.n} of ${delta.total} dams)`;
       }
       deltaText.innerText = text;
     }
@@ -522,13 +566,15 @@ function updateHeroAnalytics(regionName) {
 
   ['regionSeasonalOverlayBtn', 'dpSeasonalOverlayBtn'].forEach(id => {
     const btn = document.getElementById(id);
-    if (btn) btn.innerText = `2022–${maxYear} Overlay`;
+    if (btn) btn.innerText = isMarathi() ? `2022–${maxYear} तुलना` : `2022–${maxYear} Overlay`;
   });
 
   const dateFormatted = formatDateDisplay(curBatchDate);
   const yoySub = document.getElementById('yoyCardSub');
   if (yoySub) {
-    yoySub.innerText = `Same-date comparison (${years[0]}–${years[years.length - 1]}, ${dateFormatted})`;
+    yoySub.innerText = isMarathi()
+      ? `समान दिनांकाची तुलना (${years[0]}–${years[years.length - 1]}, ${dateFormatted})`
+      : `Same-date comparison (${years[0]}–${years[years.length - 1]}, ${dateFormatted})`;
   }
 
   const renderYoyDom = (yearValMap) => {
@@ -574,8 +620,10 @@ function updateHeroAnalytics(regionName) {
 
   const yoyFootnote = document.getElementById('yoyFootnoteText');
   if (yoyFootnote) {
-    const scopeLabel = regionName === 'ALL' ? 'all Maharashtra' : `${regionName} region`;
-    yoyFootnote.innerText = `Capacity-weighted same-date storage (${years[0]}–${years[years.length - 1]}) across ${regionDams.length} major reservoirs in ${scopeLabel}.`;
+    const scopeLabel = regionName === 'ALL' ? (isMarathi() ? 'संपूर्ण महाराष्ट्र' : 'all Maharashtra') : trDiv(regionName);
+    yoyFootnote.innerText = isMarathi()
+      ? `${scopeLabel} मधील ${regionDams.length} प्रमुख धरणांचा क्षमतेनुसार साठा (${years[0]}–${years[years.length - 1]}).`
+      : `Capacity-weighted same-date storage (${years[0]}–${years[years.length - 1]}) across ${regionDams.length} major reservoirs in ${scopeLabel}.`;
   }
 
   const token = ++yoyRenderToken;
@@ -606,17 +654,32 @@ function updateHeroAnalytics(regionName) {
   const calloutBox = document.getElementById('advisoryCallout');
 
   if (advisoryMain) {
-    const regionNamePretty = regionName === 'ALL' ? "Maharashtra" : regionName;
-    let yoyPart = '';
-    if (lastYearPct != null) {
-      yoyPart = ` Last year on this date: <strong>${lastYearPct.toFixed(2)}%</strong>.`;
+    const regionNamePretty = regionName === 'ALL' ? (isMarathi() ? 'महाराष्ट्र' : 'Maharashtra') : trDiv(regionName);
+    if (isMarathi()) {
+      let yoyPart = '';
+      if (lastYearPct != null) {
+        yoyPart = ` मागील वर्षी याच दिवशी साठा <strong>${lastYearPct.toFixed(2)}%</strong> होता.`;
+      }
+      advisoryMain.innerHTML = `${regionNamePretty} मधील धरणांमध्ये आज <strong>${overallPct.toFixed(2)}% उपयुक्त पाणीसाठा</strong> उपलब्ध असून स्थिती <strong>${status.label}</strong> आहे.${yoyPart}`;
+    } else {
+      let yoyPart = '';
+      if (lastYearPct != null) {
+        yoyPart = ` Last year on this date: <strong>${lastYearPct.toFixed(2)}%</strong>.`;
+      }
+      advisoryMain.innerHTML = `${regionNamePretty}’s reservoirs are <strong>${overallPct.toFixed(2)}% full</strong>, ${status.label.toLowerCase()} levels.${yoyPart}`;
     }
-    advisoryMain.innerHTML = `${regionNamePretty}’s reservoirs are <strong>${overallPct.toFixed(2)}% full</strong>, ${status.label.toLowerCase()} levels.${yoyPart}`;
   }
   if (advisorySub) {
-    let advice = 'Storage levels are healthy across major reservoirs. Practice responsible water use.';
-    if (overallPct < 25) advice = 'Storage levels are low compared with capacity. Follow water conservation guidance from local municipal and irrigation authorities.';
-    else if (overallPct < 50) advice = 'Storage is moderate. Monitor local municipal water updates and seasonal irrigation rotations.';
+    let advice;
+    if (isMarathi()) {
+      advice = 'प्रमुख धरणांमध्ये पाणीसाठा समाधानकारक आहे. पाण्याचा जबाबदारीने व काटकसरीने वापर करा.';
+      if (overallPct < 25) advice = 'क्षमता लक्षात घेता पाणीसाठा कमी आहे. स्थानिक प्रशासन व जलसंपदा विभागाच्या पाणीबचत सूचनांचे पालन करा.';
+      else if (overallPct < 50) advice = 'पाणीसाठा मध्यम आहे. स्थानिक पाणीपुरवठा वेळापत्रक व सिंचन आवर्तनांवर लक्ष ठेवा.';
+    } else {
+      advice = 'Storage levels are healthy across major reservoirs. Practice responsible water use.';
+      if (overallPct < 25) advice = 'Storage levels are low compared with capacity. Follow water conservation guidance from local municipal and irrigation authorities.';
+      else if (overallPct < 50) advice = 'Storage is moderate. Monitor local municipal water updates and seasonal irrigation rotations.';
+    }
     advisorySub.innerText = advice;
   }
 }
@@ -655,7 +718,9 @@ let currentCardsViewMode = 'minimum'; // 'minimum' (12) | 'collapsed' | 'all'
 const CARDS_MINIMUM_LIMIT = 12;
 
 function _updateCardsToolbarUI(totalCount) {
-  const sortLabels = { storage: 'Storage', pct: 'Live %', name: 'Name' };
+  const sortLabels = isMarathi()
+    ? { storage: 'साठा', pct: 'टक्केवारी', name: 'नाव' }
+    : { storage: 'Storage', pct: 'Live %', name: 'Name' };
   const btnIds = { storage: 'sortCardsStorageBtn', pct: 'sortCardsPctBtn', name: 'sortCardsNameBtn' };
   Object.entries(btnIds).forEach(([key, id]) => {
     const el = document.getElementById(id);
@@ -676,13 +741,17 @@ function _updateCardsToolbarUI(totalCount) {
     if (el) el.classList.toggle('active', currentCardsViewMode === mode);
   });
 
+  const colBtn = document.getElementById('viewCardsCollapsedBtn');
+  if (colBtn) colBtn.innerText = isMarathi() ? 'लपवा' : 'Collapsed';
   const minBtn = document.getElementById('viewCardsMinimumBtn');
   if (minBtn) {
-    minBtn.innerText = totalCount > CARDS_MINIMUM_LIMIT ? `Minimum (${CARDS_MINIMUM_LIMIT})` : `Minimum (${totalCount})`;
+    const minWord = isMarathi() ? 'किमान' : 'Minimum';
+    minBtn.innerText = totalCount > CARDS_MINIMUM_LIMIT ? `${minWord} (${CARDS_MINIMUM_LIMIT})` : `${minWord} (${totalCount})`;
   }
   const allBtn = document.getElementById('viewCardsAllBtn');
   if (allBtn) {
-    allBtn.innerText = totalCount ? `All (${totalCount})` : 'All';
+    const allWord = isMarathi() ? 'सर्व' : 'All';
+    allBtn.innerText = totalCount ? `${allWord} (${totalCount})` : allWord;
   }
 }
 
@@ -735,7 +804,7 @@ function renderDamCards(regionName) {
     if (collapsedBanner) collapsedBanner.style.display = 'none';
     if (footerBar) footerBar.style.display = 'none';
     container.style.display = '';
-    container.innerHTML = '<div style="grid-column: 1/-1; padding: 40px; text-align: center; color: var(--text-muted);">No reservoirs found for this region.</div>';
+    container.innerHTML = `<div style="grid-column: 1/-1; padding: 40px; text-align: center; color: var(--text-muted);">${isMarathi() ? 'या विभागासाठी कोणतीही धरणे आढळली नाहीत.' : 'No reservoirs found for this region.'}</div>`;
     return;
   }
 
@@ -746,8 +815,10 @@ function renderDamCards(regionName) {
     if (collapsedBanner) {
       collapsedBanner.style.display = 'flex';
       if (collapsedText) {
-        const regionLabel = regionName === 'ALL' ? 'All Maharashtra' : `${regionName} Region`;
-        collapsedText.innerText = `${totalCount} reservoirs in ${regionLabel} collapsed.`;
+        const regionLabel = regionName === 'ALL' ? (isMarathi() ? 'संपूर्ण महाराष्ट्र' : 'All Maharashtra') : trDiv(regionName);
+        collapsedText.innerText = isMarathi()
+          ? `${regionLabel} मधील ${totalCount} धरणे लपवली आहेत.`
+          : `${totalCount} reservoirs in ${regionLabel} collapsed.`;
       }
     }
     return;
@@ -761,12 +832,14 @@ function renderDamCards(regionName) {
   if (footerBar) {
     footerBar.style.display = 'flex';
     if (footerStatus) {
-      footerStatus.innerText = `Showing ${visibleDams.length} of ${totalCount} reservoirs`;
+      footerStatus.innerText = isMarathi()
+        ? `${totalCount} पैकी ${visibleDams.length} धरणे दाखवत आहे`
+        : `Showing ${visibleDams.length} of ${totalCount} reservoirs`;
     }
     if (expandAllBtn) {
       if (currentCardsViewMode === 'minimum' && totalCount > CARDS_MINIMUM_LIMIT) {
         expandAllBtn.style.display = '';
-        expandAllBtn.innerText = `Show All ${totalCount} Reservoirs`;
+        expandAllBtn.innerText = isMarathi() ? `सर्व ${totalCount} धरणे दाखवा` : `Show All ${totalCount} Reservoirs`;
       } else {
         expandAllBtn.style.display = 'none';
       }
@@ -788,32 +861,33 @@ function renderDamCards(regionName) {
     // YoY difference
     let yoyDiff = pct - lastYearPct;
     let yoyClass = 'yoy-neutral';
-    let yoyText = `${lastYearPct.toFixed(1)}% Last Year`;
+    let yoyText = isMarathi() ? `मागील वर्षी ${lastYearPct.toFixed(1)}%` : `${lastYearPct.toFixed(1)}% Last Year`;
     if (lastYearPct > 0) {
       if (yoyDiff > 0) {
         yoyClass = 'yoy-up';
-        yoyText = `↑ +${yoyDiff.toFixed(1)}% vs Last Year`;
+        yoyText = isMarathi() ? `↑ +${yoyDiff.toFixed(1)}% (मागील वर्षीपेक्षा जास्त)` : `↑ +${yoyDiff.toFixed(1)}% vs Last Year`;
       } else if (yoyDiff < 0) {
         yoyClass = 'yoy-down';
-        yoyText = `↓ ${yoyDiff.toFixed(1)}% vs Last Year`;
+        yoyText = isMarathi() ? `↓ ${yoyDiff.toFixed(1)}% (मागील वर्षीपेक्षा कमी)` : `↓ ${yoyDiff.toFixed(1)}% vs Last Year`;
       } else {
-        yoyText = `= Same as Last Year`;
+        yoyText = isMarathi() ? `= मागील वर्षाएवढाच` : `= Same as Last Year`;
       }
     }
 
     const displayTitle = typeof getDisplayDamName === 'function' ? getDisplayDamName(dam) : dam.name_en;
     const mrTitle = (typeof currentLang === 'undefined' || currentLang === 'en') && dam.name_mr && dam.name_mr !== dam.name_en
       ? `<span class="dam-title-mr">${escapeHtml(dam.name_mr)}</span>` : '';
+    const cardTooltip = isMarathi() ? 'सविस्तर माहिती पाहण्यासाठी क्लिक करा' : 'Click to open dedicated reservoir page';
 
     html += `
-      <div class="reservoir-card" onclick="openDamPage('${escapeHtml(dam.slug)}')" title="Click to open dedicated reservoir page">
+      <div class="reservoir-card" onclick="openDamPage('${escapeHtml(dam.slug)}')" title="${cardTooltip}">
         <div class="card-top">
           <div class="dam-title-group">
             <h3>${escapeHtml(displayTitle)}</h3>
             ${mrTitle}
           </div>
           <div class="card-badges">
-            <span class="badge-tag">${escapeHtml(dam.district)}</span>
+            <span class="badge-tag">${escapeHtml(trDist(dam.district))}</span>
           </div>
         </div>
 
@@ -828,15 +902,15 @@ function renderDamCards(regionName) {
 
         <div class="card-details-grid">
           <div class="detail-cell">
-            <span class="cell-label">Live Storage</span>
+            <span class="cell-label">${isMarathi() ? 'उपयुक्त साठा' : 'Live Storage'}</span>
             <span class="cell-val">${liveMCM.toFixed(1)} MCM</span>
             <span class="cell-sub">${liveTMC.toFixed(2)} TMC (${liveML.toLocaleString()} ML)</span>
           </div>
 
           <div class="detail-cell">
-            <span class="cell-label">Useful Capacity</span>
+            <span class="cell-label">${isMarathi() ? 'उपयुक्त क्षमता' : 'Useful Capacity'}</span>
             <span class="cell-val">${designMCM.toFixed(1)} MCM</span>
-            <span class="cell-sub">${remainingMCM.toFixed(1)} MCM to fill</span>
+            <span class="cell-sub">${isMarathi() ? `${remainingMCM.toFixed(1)} MCM शिल्लक` : `${remainingMCM.toFixed(1)} MCM to fill`}</span>
           </div>
         </div>
       </div>
@@ -861,17 +935,22 @@ function renderDamDetailPage(dam) {
   const designML = designMCM * 1000;
   const status = getStatusDetails(pct);
 
+  const damDispName = typeof getDisplayDamName === 'function' ? getDisplayDamName(dam) : dam.name_en;
+  const distDispName = trDist(dam.district);
+
   // Breadcrumbs
-  document.getElementById('breadDistrictLink').innerText = dam.district;
-  document.getElementById('breadDamName').innerText = dam.name_en;
+  document.getElementById('breadDistrictLink').innerText = distDispName;
+  document.getElementById('breadDamName').innerText = damDispName;
 
   // Title Banner
-  document.getElementById('dpTitle').innerText = dam.name_en;
+  document.getElementById('dpTitle').innerText = damDispName;
   const talukaText = dam.taluka || dam.district;
-  document.getElementById('dpSubtitle').innerText = `${talukaText} · ${dam.type || 'Major'} · Maharashtra WRD live storage`;
+  document.getElementById('dpSubtitle').innerText = isMarathi()
+    ? `${talukaText} · ${dam.type || 'प्रमुख प्रकल्प'} · महाराष्ट्र जलसंपदा विभाग थेट पाणीसाठा`
+    : `${talukaText} · ${dam.type || 'Major'} · Maharashtra WRD live storage`;
 
   // Primary Storage Card
-  document.getElementById('dpCardDamName').innerText = dam.name_en;
+  document.getElementById('dpCardDamName').innerText = damDispName;
   const pctElem = document.getElementById('dpCardPct');
   pctElem.innerText = `${pct.toFixed(2)}%`;
   pctElem.style.color = status.color;
@@ -887,7 +966,9 @@ function renderDamDetailPage(dam) {
   document.getElementById('dpCardCapacityMCM').innerText = `${designMCM.toFixed(3)} MCM · ${designTMC.toFixed(2)} TMC`;
 
   document.getElementById('dpCardTodayPct').innerText = `${pct.toFixed(2)}%`;
-  document.getElementById('dpCardRemainingMCM').innerText = `${remainingMCM.toFixed(1)} MCM to fill`;
+  document.getElementById('dpCardRemainingMCM').innerText = isMarathi()
+    ? `पूर्ण भरण्यास ${remainingMCM.toFixed(1)} MCM शिल्लक`
+    : `${remainingMCM.toFixed(1)} MCM to fill`;
 
   document.getElementById('dpCardLastYearPct').innerText = lastYearPct > 0 ? `${lastYearPct.toFixed(2)}%` : '—';
   
@@ -895,22 +976,28 @@ function renderDamDetailPage(dam) {
   const yoyPPElem = document.getElementById('dpCardYoYpp');
   if (lastYearPct > 0) {
     const sign = yoyDiffPP >= 0 ? '+' : '';
-    const desc = yoyDiffPP >= 0 ? 'Higher YoY' : 'Lower YoY';
+    const desc = isMarathi()
+      ? (yoyDiffPP >= 0 ? 'मागील वर्षीपेक्षा जास्त' : 'मागील वर्षीपेक्षा कमी')
+      : (yoyDiffPP >= 0 ? 'Higher YoY' : 'Lower YoY');
     yoyPPElem.innerText = `${sign}${yoyDiffPP.toFixed(2)} pp (${desc})`;
     yoyPPElem.style.color = yoyDiffPP >= 0 ? '#10b981' : '#ef4444';
   } else {
-    yoyPPElem.innerText = 'Same-date comparison unavailable';
+    yoyPPElem.innerText = isMarathi() ? 'मागील वर्षाची तुलना उपलब्ध नाही' : 'Same-date comparison unavailable';
     yoyPPElem.style.color = 'var(--text-muted)';
   }
 
   const statusTag = document.getElementById('dpCardStatusTag');
-  statusTag.innerText = status.label.toUpperCase();
+  statusTag.innerText = isMarathi() ? status.label : status.label.toUpperCase();
   statusTag.style.color = status.color;
 
   const dateFormatted = formatDateDisplay(dam.date || latestSnapshot.batch_date);
-  document.getElementById('dpCardDateStamp').innerText = `Data as of ${dateFormatted}`;
+  document.getElementById('dpCardDateStamp').innerText = isMarathi()
+    ? `दिनांक ${dateFormatted} पर्यंतची स्थिती`
+    : `Data as of ${dateFormatted}`;
 
-  document.getElementById('dpViewDistrictLink').innerText = `View all ${dam.district} district dams >`;
+  document.getElementById('dpViewDistrictLink').innerText = isMarathi()
+    ? `${distDispName} जिल्ह्यातील सर्व धरणे पहा >`
+    : `View all ${dam.district} district dams >`;
 
   // Dam Encyclopedia & Specifications
   const photo = document.getElementById('dpImage');
@@ -935,10 +1022,10 @@ function renderDamDetailPage(dam) {
     descElem.style.display = 'none';
   }
 
-  document.getElementById('dpSpecLocation').innerText = dam.taluka ? `${dam.district} / ${dam.taluka}` : (dam.district || '—');
+  document.getElementById('dpSpecLocation').innerText = dam.taluka ? `${trDist(dam.district)} / ${dam.taluka}` : (trDist(dam.district) || '—');
   document.getElementById('dpSpecCity').innerText = dam.nearest_city || '—';
-  document.getElementById('dpSpecRiver').innerText = dam.river ? (dam.river.toLowerCase().includes('river') ? dam.river : `${dam.river} River`) : '—';
-  document.getElementById('dpSpecBasin').innerText = dam.basin ? (dam.basin.toLowerCase().includes('basin') ? dam.basin : `${dam.basin} River Basin`) : '—';
+  document.getElementById('dpSpecRiver').innerText = dam.river ? (dam.river.toLowerCase().includes('river') ? dam.river : `${dam.river} ${isMarathi() ? 'नदी' : 'River'}`) : '—';
+  document.getElementById('dpSpecBasin').innerText = dam.basin ? (isMarathi() ? `${trBasin(dam.basin)} नदी खोरे` : (dam.basin.toLowerCase().includes('basin') ? dam.basin : `${dam.basin} River Basin`)) : '—';
   document.getElementById('dpSpecYear').innerText = dam.year ? String(dam.year) : '—';
   
   if (dam.height_m && dam.length_m) {
@@ -968,7 +1055,14 @@ function renderDamDetailPage(dam) {
   }
 
   // Dedicated Historical Trend Chart for this Dam
-  document.getElementById('dpChartDamName').innerText = dam.name_en;
+  const dpChartHead = document.getElementById('dpChartHeading');
+  if (dpChartHead) {
+    dpChartHead.innerHTML = isMarathi()
+      ? `<span id="dpChartDamName">${escapeHtml(damDispName)}</span> — पाणीसाठा कल`
+      : `Water Storage Trends for <span id="dpChartDamName">${escapeHtml(damDispName)}</span>`;
+  } else if (document.getElementById('dpChartDamName')) {
+    document.getElementById('dpChartDamName').innerText = damDispName;
+  }
   if (typeof seasonalDamMode !== 'undefined') seasonalDamMode = false;
   const sBtn = document.getElementById('dpSeasonalOverlayBtn');
   if (sBtn) sBtn.classList.remove('active');
@@ -986,7 +1080,9 @@ function renderOtherDamsGrid(activeDam) {
   const title = document.getElementById('dpOtherDamsTitle');
   if (!container || !title) return;
 
-  title.innerText = `Other major dams in ${activeDam.district}`;
+  title.innerText = isMarathi()
+    ? `${trDist(activeDam.district)} जिल्ह्यातील इतर प्रमुख धरणे`
+    : `Other major dams in ${activeDam.district}`;
 
   const allDams = getDamList();
   // Filter other dams in same district
@@ -1002,7 +1098,7 @@ function renderOtherDamsGrid(activeDam) {
   others.sort((a, b) => (Number(b.live_mcm) || 0) - (Number(a.live_mcm) || 0));
 
   if (others.length === 0) {
-    container.innerHTML = '<div style="grid-column: 1/-1; color: var(--text-muted);">No other major dams in this district.</div>';
+    container.innerHTML = `<div style="grid-column: 1/-1; color: var(--text-muted);">${isMarathi() ? 'या जिल्ह्यात इतर प्रमुख धरणे नाहीत.' : 'No other major dams in this district.'}</div>`;
     return;
   }
 
@@ -1010,12 +1106,13 @@ function renderOtherDamsGrid(activeDam) {
   others.forEach(d => {
     const pct = Number(d.pct) || 0;
     const status = getStatusDetails(pct);
-    const mrSpan = d.name_mr && d.name_mr !== d.name_en ? `<span class="other-dam-mr">${escapeHtml(d.name_mr)}</span>` : '';
+    const dispName = typeof getDisplayDamName === 'function' ? getDisplayDamName(d) : d.name_en;
+    const mrSpan = !isMarathi() && d.name_mr && d.name_mr !== d.name_en ? `<span class="other-dam-mr">${escapeHtml(d.name_mr)}</span>` : '';
 
     html += `
       <div class="other-dam-pill" onclick="openDamPage('${escapeHtml(d.slug)}')">
         <div>
-          <span class="other-dam-name">${escapeHtml(d.name_en)}</span>
+          <span class="other-dam-name">${escapeHtml(dispName)}</span>
           ${mrSpan}
         </div>
         <span class="other-dam-pct ${status.textClass}">${pct.toFixed(2)}%</span>
@@ -1065,7 +1162,7 @@ async function renderDamDetailTrendChart(slug, days) {
   }
 
   const datasets = [{
-    label: 'Storage Level (%)',
+    label: isMarathi() ? 'पाणीसाठा पातळी (%)' : 'Storage Level (%)',
     data: dataPoints,
     borderColor: '#10b981',
     backgroundColor: colors.isDark ? 'rgba(16, 185, 129, 0.15)' : 'rgba(16, 185, 129, 0.08)',
@@ -1078,7 +1175,7 @@ async function renderDamDetailTrendChart(slug, days) {
   if (hasRain) {
     datasets.push({
       type: 'bar',
-      label: 'Catchment Rainfall (mm)',
+      label: isMarathi() ? 'पाणलोट पाऊस (mm)' : 'Catchment Rainfall (mm)',
       data: rainPoints,
       backgroundColor: 'rgba(59, 130, 246, 0.45)',
       borderRadius: 2,
@@ -1269,21 +1366,26 @@ async function renderRegionAggregateChart(days) {
   const colors = getThemeColors();
   const key = currentActiveRegion || 'ALL';
   const regionLabels = {
-    'ALL': 'Maharashtra',
-    'Pune': 'Pune Region',
-    'Kokan': 'Konkan Division',
-    'Nashik': 'Nashik Division',
-    'Chhatrapati Sambhajinagar': 'Marathwada (Sambhajinagar)',
-    'Amravati': 'Amravati Division',
-    'Nagpur': 'Nagpur Division',
+    'ALL': isMarathi() ? 'महाराष्ट्र' : 'Maharashtra',
+    'Pune': isMarathi() ? 'पुणे विभाग' : 'Pune Region',
+    'Kokan': isMarathi() ? 'कोकण विभाग' : 'Konkan Division',
+    'Nashik': isMarathi() ? 'नाशिक विभाग' : 'Nashik Division',
+    'Chhatrapati Sambhajinagar': isMarathi() ? 'मराठवाडा (संभाजीनगर)' : 'Marathwada (Sambhajinagar)',
+    'Amravati': isMarathi() ? 'अमरावती विभाग' : 'Amravati Division',
+    'Nagpur': isMarathi() ? 'नागपूर विभाग' : 'Nagpur Division',
   };
 
-  const titleSpan = document.getElementById('regionTrendTitleName');
+  const headEl = document.getElementById('regionTrendHeading');
   const subEl = document.getElementById('regionTrendSub');
-  if (titleSpan) {
-    titleSpan.innerText = regionCompareDivsMode
-      ? 'Maharashtra & All 6 Divisions'
-      : (regionLabels[key] || `${key} Division`);
+  const activeRegionTitle = regionCompareDivsMode
+    ? (isMarathi() ? 'महाराष्ट्र आणि सर्व ६ विभाग' : 'Maharashtra & All 6 Divisions')
+    : (regionLabels[key] || trDiv(key));
+  if (headEl) {
+    headEl.innerHTML = isMarathi()
+      ? `<span id="regionTrendTitleName">${escapeHtml(activeRegionTitle)}</span> — पाणीसाठा कल`
+      : `Water Storage Trends for <span id="regionTrendTitleName">${escapeHtml(activeRegionTitle)}</span>`;
+  } else if (document.getElementById('regionTrendTitleName')) {
+    document.getElementById('regionTrendTitleName').innerText = activeRegionTitle;
   }
 
   let labels = [];
@@ -1291,15 +1393,25 @@ async function renderRegionAggregateChart(days) {
 
   if (regionCompareDivsMode) {
     const keys = ['ALL', 'Pune', 'Kokan', 'Nashik', 'Chhatrapati Sambhajinagar', 'Amravati', 'Nagpur'];
-    const divShort = {
-      'ALL': 'Maharashtra Total',
-      'Pune': 'Pune',
-      'Kokan': 'Konkan',
-      'Nashik': 'Nashik',
-      'Chhatrapati Sambhajinagar': 'Sambhajinagar',
-      'Amravati': 'Amravati',
-      'Nagpur': 'Nagpur',
-    };
+    const divShort = isMarathi()
+      ? {
+          'ALL': 'संपूर्ण महाराष्ट्र',
+          'Pune': 'पुणे',
+          'Kokan': 'कोकण',
+          'Nashik': 'नाशिक',
+          'Chhatrapati Sambhajinagar': 'संभाजीनगर',
+          'Amravati': 'अमरावती',
+          'Nagpur': 'नागपूर',
+        }
+      : {
+          'ALL': 'Maharashtra Total',
+          'Pune': 'Pune',
+          'Kokan': 'Konkan',
+          'Nashik': 'Nashik',
+          'Chhatrapati Sambhajinagar': 'Sambhajinagar',
+          'Amravati': 'Amravati',
+          'Nagpur': 'Nagpur',
+        };
     let allDates = (rt.ALL || []).map(p => p.d);
     if (days !== 'all' && typeof days === 'number') allDates = allDates.slice(-days);
     labels = allDates.map(d => `${d.slice(8, 10)}/${d.slice(5, 7)}`);
@@ -1320,7 +1432,9 @@ async function renderRegionAggregateChart(days) {
         spanGaps: true,
       };
     });
-    if (subEl) subEl.innerText = 'Capacity-weighted aggregate fill level (%) across Total Maharashtra & all 6 administrative divisions';
+    if (subEl) subEl.innerText = isMarathi()
+      ? 'संपूर्ण महाराष्ट्र व ६ प्रशासकीय विभागांमधील क्षमतेनुसार एकूण पाणीसाठा (%)'
+      : 'Capacity-weighted aggregate fill level (%) across Total Maharashtra & all 6 administrative divisions';
   } else if (regionSeasonalMode) {
     const series = rt[key] || rt.ALL || [];
     const seasonal = _buildSeasonalDatasetsFromSeries(series);
@@ -1328,13 +1442,17 @@ async function renderRegionAggregateChart(days) {
     datasets = seasonal.datasets;
     const yrs = datasets.map(d => d.label);
     const yrSpan = yrs.length ? `${yrs[0]}–${yrs[yrs.length - 1]}` : '2022–2026';
-    if (subEl) subEl.innerText = `${yrSpan} multi-year seasonal overlay for ${regionLabels[key] || key}`;
+    if (subEl) subEl.innerText = isMarathi()
+      ? `${regionLabels[key] || trDiv(key)} — ${yrSpan} बहुवार्षिक हंगामी तुलना`
+      : `${yrSpan} multi-year seasonal overlay for ${regionLabels[key] || key}`;
   } else {
     let primaryPts = rt[key] || rt.ALL || [];
     if (days !== 'all' && typeof days === 'number') primaryPts = primaryPts.slice(-days);
     const dateSlice = primaryPts.map(p => p.d);
     labels = dateSlice.map(d => `${d.slice(8, 10)}/${d.slice(5, 7)}`);
-    const primaryLabel = key === 'ALL' ? 'Total Maharashtra (138 Major Dams)' : `${regionLabels[key] || key} Total`;
+    const primaryLabel = key === 'ALL'
+      ? (isMarathi() ? 'संपूर्ण महाराष्ट्र (138 प्रमुख धरणे)' : 'Total Maharashtra (138 Major Dams)')
+      : (isMarathi() ? `${regionLabels[key] || trDiv(key)} एकूण` : `${regionLabels[key] || key} Total`);
     datasets = [{
       label: `${primaryLabel} (%)`,
       data: primaryPts.map(p => p.p),
@@ -1349,7 +1467,7 @@ async function renderRegionAggregateChart(days) {
       const mhMap = {};
       rt.ALL.forEach(p => { mhMap[p.d] = p.p; });
       datasets.push({
-        label: 'Total Maharashtra (%)',
+        label: isMarathi() ? 'संपूर्ण महाराष्ट्र (%)' : 'Total Maharashtra (%)',
         data: dateSlice.map(d => mhMap[d] !== undefined ? mhMap[d] : null),
         borderColor: colors.isDark ? '#94a3b8' : '#64748b',
         borderWidth: 1.8,
@@ -1361,9 +1479,15 @@ async function renderRegionAggregateChart(days) {
       });
     }
     if (subEl) {
-      subEl.innerText = key === 'ALL'
-        ? 'Historical capacity-weighted live storage (%) across all 138 major dams in Maharashtra (May 2022–present)'
-        : `Historical capacity-weighted live storage (%) for ${regionLabels[key] || key} vs Maharashtra baseline`;
+      if (isMarathi()) {
+        subEl.innerText = key === 'ALL'
+          ? 'महाराष्ट्रातील सर्व १३८ प्रमुख धरणांतील ऐतिहासिक उपयुक्त पाणीसाठा (%)'
+          : `${regionLabels[key] || trDiv(key)} मधील ऐतिहासिक उपयुक्त पाणीसाठा (%) विरुद्ध महाराष्ट्र सरासरी`;
+      } else {
+        subEl.innerText = key === 'ALL'
+          ? 'Historical capacity-weighted live storage (%) across all 138 major dams in Maharashtra (May 2022–present)'
+          : `Historical capacity-weighted live storage (%) for ${regionLabels[key] || key} vs Maharashtra baseline`;
+      }
     }
   }
 
@@ -1417,7 +1541,7 @@ function renderVolumeChart() {
 
   if (sorted.length === 0) return;
 
-  const labels = sorted.map(d => d.name_en);
+  const labels = sorted.map(d => typeof getDisplayDamName === 'function' ? getDisplayDamName(d) : d.name_en);
   const storedData = sorted.map(d => Number(d.live_mcm) || 0);
   const remainingData = sorted.map(d => Math.max(0, (Number(d.design_live_mcm) || 0) - (Number(d.live_mcm) || 0)));
 
@@ -1432,13 +1556,13 @@ function renderVolumeChart() {
       labels: labels,
       datasets: [
         {
-          label: 'Stored Water (MCM)',
+          label: isMarathi() ? 'उपलब्ध साठा (MCM)' : 'Stored Water (MCM)',
           data: storedData,
           backgroundColor: '#2563eb',
           borderRadius: 4
         },
         {
-          label: 'Remaining Capacity (MCM)',
+          label: isMarathi() ? 'शिल्लक क्षमता (MCM)' : 'Remaining Capacity (MCM)',
           data: remainingData,
           backgroundColor: colors.isDark ? '#334155' : '#cbd5e1',
           borderRadius: 4
@@ -1558,13 +1682,21 @@ function renderTable() {
   const endIdx = Math.min(startIdx + pageSize, total);
   const pageRecords = filteredRecords.slice(startIdx, endIdx);
 
-  if (countText) countText.innerText = total > 0 ? `Showing ${startIdx + 1}–${endIdx} of ${total} reservoirs` : '0 records found';
-  if (pageIndicator) pageIndicator.innerText = `Page ${currentPage} of ${totalPages}`;
+  if (countText) {
+    if (isMarathi()) {
+      countText.innerText = total > 0 ? `${total} पैकी ${startIdx + 1}–${endIdx} धरणे दाखवत आहे` : '० नोंदी आढळल्या';
+    } else {
+      countText.innerText = total > 0 ? `Showing ${startIdx + 1}–${endIdx} of ${total} reservoirs` : '0 records found';
+    }
+  }
+  if (pageIndicator) {
+    pageIndicator.innerText = isMarathi() ? `पान ${currentPage} / ${totalPages}` : `Page ${currentPage} of ${totalPages}`;
+  }
   if (prevBtn) prevBtn.disabled = currentPage <= 1;
   if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
 
   if (pageRecords.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; padding: 32px; color: var(--text-muted);">No reservoirs match the active search criteria.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; padding: 32px; color: var(--text-muted);">${isMarathi() ? 'निवडलेल्या फिल्टरनुसार कोणतीही धरणे आढळली नाहीत.' : 'No reservoirs match the active search criteria.'}</td></tr>`;
     return;
   }
 
@@ -1578,14 +1710,16 @@ function renderTable() {
     const status = getStatusDetails(pct);
     const hasSlug = Boolean(d.slug);
     const dispName = typeof getDisplayDamName === 'function' ? getDisplayDamName(d) : d.name_en;
-    const mrSpan = (typeof currentLang === 'undefined' || currentLang === 'en') && d.name_mr && d.name_mr !== d.name_en
+    const mrSpan = !isMarathi() && d.name_mr && d.name_mr !== d.name_en
       ? `<span class="table-dam-mr">${escapeHtml(d.name_mr)}</span>` : '';
     const isCmp = hasSlug && typeof compareSlugs !== 'undefined' && compareSlugs.includes(d.slug);
+    const cmpLabel = isMarathi() ? (isCmp ? '✓ तुलना' : '+ तुलना') : (isCmp ? '✓ Cmp' : '+ Cmp');
+    const viewLabel = isMarathi() ? 'पहा >' : 'View &gt;';
     const cmpBtn = hasSlug
-      ? `<button class="btn-ghost ${isCmp ? 'cmp-active' : ''}" style="padding:2px 6px;font-size:0.7rem;" onclick="toggleCompareDam('${escapeHtml(d.slug)}')" title="Compare">${isCmp ? '✓ Cmp' : '+ Cmp'}</button>`
+      ? `<button class="btn-ghost ${isCmp ? 'cmp-active' : ''}" style="padding:2px 6px;font-size:0.7rem;" onclick="toggleCompareDam('${escapeHtml(d.slug)}')" title="${isMarathi() ? 'तुलना करा' : 'Compare'}">${cmpLabel}</button>`
       : '';
     const viewBtn = hasSlug
-      ? `<button class="btn-ghost" style="padding:2px 8px;font-size:0.72rem;" onclick="openDamPage('${escapeHtml(d.slug)}')">View &gt;</button>`
+      ? `<button class="btn-ghost" style="padding:2px 8px;font-size:0.72rem;" onclick="openDamPage('${escapeHtml(d.slug)}')">${viewLabel}</button>`
       : `<span class="badge-tag" style="font-size:0.68rem;">${escapeHtml(d.taluka || d.basin)}</span>`;
 
     html += `
@@ -1594,9 +1728,9 @@ function renderTable() {
           <span class="table-dam-name" ${hasSlug ? `onclick="openDamPage('${escapeHtml(d.slug)}')"` : ''}>${escapeHtml(dispName)}</span>
           ${mrSpan}
         </td>
-        <td>${escapeHtml(d.division)}</td>
-        <td>${escapeHtml(d.district)}</td>
-        <td>${escapeHtml(d.macro_basin || d.basin || 'Krishna')}</td>
+        <td>${escapeHtml(trDiv(d.division))}</td>
+        <td>${escapeHtml(trDist(d.district))}</td>
+        <td>${escapeHtml(trBasin(d.macro_basin || d.basin || 'Krishna'))}</td>
         <td class="text-right"><strong>${liveMCM.toFixed(1)}</strong></td>
         <td class="text-right">${liveTMC.toFixed(2)}</td>
         <td class="text-right">${designMCM.toFixed(1)}</td>
@@ -1673,9 +1807,7 @@ async function onDateSyncSelected(isoDate) {
 
   const resetBtn = document.getElementById('resetDateSyncBtn');
   if (resetBtn) resetBtn.style.display = 'inline-flex';
-
-  const dateText = document.getElementById('lastUpdatedText');
-  if (dateText) dateText.innerText = `${formatDateDisplay(isoDate)} (Historical)`;
+  updateHeaderDateLabels();
 
   const allDams = getDamList();
   const updatedDams = {};
@@ -1721,11 +1853,7 @@ function resetDateSync() {
 
   const resetBtn = document.getElementById('resetDateSyncBtn');
   if (resetBtn) resetBtn.style.display = 'none';
-
-  if (document.getElementById('lastUpdatedText')) {
-    const dateFormatted = formatDateDisplay(latestSnapshot.batch_date);
-    document.getElementById('lastUpdatedText').innerText = `${dateFormatted} (Live)`;
-  }
+  updateHeaderDateLabels();
 
   const picker = document.getElementById('syncDatePicker');
   if (picker && latestSnapshot.batch_date) {
@@ -1797,7 +1925,7 @@ function onQuickSearchInput(query) {
   quickSearchSelectedIndex = 0;
 
   if (quickSearchResults.length === 0) {
-    container.innerHTML = `<div class="quick-search-empty">No reservoirs found matching "<strong>${escapeHtml(query)}</strong>". Try searching by district (e.g. Pune, Satara, Nashik).</div>`;
+    container.innerHTML = `<div class="quick-search-empty">${isMarathi() ? `"<strong>${escapeHtml(query)}</strong>" साठी कोणतेही धरण सापडले नाही.` : `No reservoirs found matching "<strong>${escapeHtml(query)}</strong>". Try searching by district (e.g. Pune, Satara, Nashik).`}</div>`;
     return;
   }
 
@@ -1813,17 +1941,18 @@ function renderQuickSearchResults() {
     const pct = Number(dam.pct) || 0;
     const status = getStatusDetails(pct);
     const selectedClass = idx === quickSearchSelectedIndex ? 'selected' : '';
-    const mrSpan = dam.name_mr && dam.name_mr !== dam.name_en ? `<span class="qs-name-mr">${escapeHtml(dam.name_mr)}</span>` : '';
-    const riverOrBasin = dam.river || dam.basin || 'Krishna';
+    const primaryName = typeof getDisplayDamName === 'function' ? getDisplayDamName(dam) : dam.name_en;
+    const mrSpan = !isMarathi() && dam.name_mr && dam.name_mr !== dam.name_en ? `<span class="qs-name-mr">${escapeHtml(dam.name_mr)}</span>` : '';
+    const riverOrBasin = trBasin(dam.river || dam.basin || 'Krishna');
 
     html += `
       <div class="quick-search-item ${selectedClass}" onclick="selectQuickSearchResult('${escapeHtml(dam.slug)}')" onmouseenter="setQuickSearchHover(${idx})">
         <div class="qs-left">
           <div class="qs-title-row">
-            <span class="qs-name-en">${escapeHtml(dam.name_en)}</span>
+            <span class="qs-name-en">${escapeHtml(primaryName)}</span>
             ${mrSpan}
           </div>
-          <div class="qs-meta">${escapeHtml(dam.district)} · ${escapeHtml(dam.division)} · ${escapeHtml(riverOrBasin)}</div>
+          <div class="qs-meta">${escapeHtml(trDist(dam.district))} · ${escapeHtml(trDiv(dam.division))} · ${escapeHtml(riverOrBasin)}</div>
         </div>
         <div class="qs-right">
           <span class="qs-pct-tag" style="background-color: var(--accent-green-bg); color: ${status.color};">${pct.toFixed(1)}%</span>

@@ -1,10 +1,11 @@
-const CACHE_NAME = 'mh-dam-portal-v14';
+const CACHE_NAME = 'mh-dam-portal-v15';
 const SHELL_ASSETS = [
   './',
   './index.html',
-  './index.css?v=14.0',
-  './app.js?v=14.0',
-  './features.js?v=14.0',
+  './index.css?v=15.0',
+  './i18n.js?v=15.0',
+  './app.js?v=15.0',
+  './features.js?v=15.0',
   './manifest.json',
   './logo.png',
   './data/maharashtra_districts.geojson'

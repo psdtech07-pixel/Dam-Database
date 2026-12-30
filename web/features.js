@@ -21,7 +21,6 @@ let damDetailMapZoomMode = 'district'; // 'district' | 'state'
 let damDetailLayerGroup = null;
 let damDetailTileLayers = [];
 
-let currentLang = localStorage.getItem('lang') || 'en';
 let compareSlugs = [];
 let compareChartInstance = null;
 let seasonalOverviewMode = false;
@@ -30,49 +29,6 @@ let monsoonAnimTimer = null;
 let activeMoversWindow = '24h';
 
 const MH_BOUNDS = [[15.55, 72.55], [22.15, 80.98]]; // [south, west], [north, east]
-
-const I18N = {
-  en: {
-    brandTitle: 'Maharashtra Dam Water Storage',
-    aboutBtn: 'About',
-    compareBtn: 'Compare',
-    dataApiBtn: 'Data / API',
-    overviewHeadingAll: 'All Maharashtra Major Reservoirs',
-    clustersTitle: 'City & Regional Water Supply Clusters',
-    clustersSub: 'Combined live useful storage across key urban and regional dam networks',
-    alertsTitle: 'Fastest Movers & Reservoir Watch',
-    mapTitle: 'Maharashtra Reservoir & Water Gradient Map',
-    mapSub: 'Switch between individual dams, whole-state interpolated water gradient, and district choropleth',
-    damMapTitle: 'Reservoir Location in Maharashtra',
-    pinsBtn: 'Reservoir Pins',
-    gradientBtn: 'Water Gradient (Heatmap)',
-    choroplethBtn: 'District Gradient',
-    majorBtn: 'Major Dams (138)',
-    allResBtn: 'All Reservoirs (3,081)',
-  },
-  mr: {
-    brandTitle: 'महाराष्ट्र धरण पाणीसाठा',
-    aboutBtn: 'माहिती',
-    compareBtn: 'तुलना',
-    dataApiBtn: 'डेटा / API',
-    overviewHeadingAll: 'महाराष्ट्रातील सर्व प्रमुख धरणे',
-    clustersTitle: 'शहर व प्रादेशिक पाणीपुरवठा धरण समूह',
-    clustersSub: 'प्रमुख शहरे व विभागांतील धरणांचा एकत्रित उपयुक्त पाणीसाठा',
-    alertsTitle: 'जलद बदल व धरण सतर्कता',
-    mapTitle: 'महाराष्ट्र धरणे व पाणीसाठा नकाशा (हिटमॅप)',
-    mapSub: 'धरणे, संपूर्ण महाराष्ट्राचा पाणीसाठा ग्रेडियंट किंवा जिल्हावार नकाशा पहा',
-    damMapTitle: 'महाराष्ट्रातील धरणाचे स्थान',
-    pinsBtn: 'धरणे',
-    gradientBtn: 'पाणीसाठा ग्रेडियंट (हिटमॅप)',
-    choroplethBtn: 'जिल्हा नकाशा',
-    majorBtn: 'प्रमुख धरणे (१३८)',
-    allResBtn: 'सर्व प्रकल्प (३,०८१)',
-  }
-};
-
-function t(key) {
-  return (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key;
-}
 
 /* ----------------------------------------------------------------------------
    INITIALIZATION HOOKS
@@ -103,47 +59,55 @@ function registerPWA() {
 }
 
 /* ----------------------------------------------------------------------------
-   BILINGUAL TOGGLE (EN | मराठी)
+   BILINGUAL TOGGLE (EN | मराठी) — RE-RENDERS FULL WEBSITE CLEANLY
    ---------------------------------------------------------------------------- */
 function toggleLanguage() {
   currentLang = currentLang === 'en' ? 'mr' : 'en';
   localStorage.setItem('lang', currentLang);
   applyLanguageUI();
+
+  if (typeof updateHeaderDateLabels === 'function') updateHeaderDateLabels();
+  if (typeof updateRegionTitles === 'function') updateRegionTitles(currentActiveRegion);
+  if (typeof populateDropdowns === 'function') populateDropdowns();
+  if (typeof updateHeroAnalytics === 'function') updateHeroAnalytics(currentActiveRegion);
+  if (typeof renderRegionAggregateChart === 'function') renderRegionAggregateChart(currentRegionTrendDays);
+  if (typeof renderVolumeChart === 'function') renderVolumeChart();
   if (typeof renderDamCards === 'function') renderDamCards(currentActiveRegion);
   if (typeof renderTable === 'function') renderTable();
   if (typeof renderClusters === 'function') renderClusters();
+  if (typeof renderAlertsAndMovers === 'function') renderAlertsAndMovers();
   if (typeof refreshMaharashtraMap === 'function') refreshMaharashtraMap();
+
   if (currentDamSlug && latestSnapshot?.dams?.[currentDamSlug]) {
-    renderDamDetailExtras(latestSnapshot.dams[currentDamSlug]);
+    if (typeof renderDamDetailPage === 'function') renderDamDetailPage(latestSnapshot.dams[currentDamSlug]);
+    else renderDamDetailExtras(latestSnapshot.dams[currentDamSlug]);
+  }
+  const cmpModal = document.getElementById('compareModal');
+  if (cmpModal && cmpModal.style.display === 'flex') {
+    populateCompareSelect();
+    renderCompareView();
   }
 }
 
 function getDisplayDamName(dam) {
-  if (currentLang === 'mr' && dam.name_mr) return dam.name_mr;
-  return dam.name_en || dam.en || '';
+  if (isMarathi() && dam && (dam.name_mr || dam.mr)) return dam.name_mr || dam.mr;
+  return (dam && (dam.name_en || dam.en)) || '';
 }
 
 function applyLanguageUI() {
-  const btn = document.getElementById('langToggleBtn');
-  if (btn) btn.innerText = currentLang === 'en' ? 'मराठी' : 'EN';
-  const mapEl = {
-    '.brand-title': 'brandTitle',
-    '#clustersTitle': 'clustersTitle',
-    '#clustersSub': 'clustersSub',
-    '#alertsMoversTitle': 'alertsTitle',
-    '#mhMapTitle': 'mapTitle',
-    '#mhMapSub': 'mapSub',
-    '#dpLocationTitle': 'damMapTitle',
-    '#mapModePinsBtn': 'pinsBtn',
-    '#mapModeGradientBtn': 'gradientBtn',
-    '#mapModeChoroplethBtn': 'choroplethBtn',
-    '#scopeMajorBtn': 'majorBtn',
-    '#scopeAllBtn': 'allResBtn',
-  };
-  Object.entries(mapEl).forEach(([sel, key]) => {
-    const el = document.querySelector(sel);
-    if (el) el.innerText = t(key);
-  });
+  if (typeof applyStaticI18n === 'function') applyStaticI18n();
+  const invBtn = document.getElementById('gradientInvertBtn');
+  if (invBtn) {
+    invBtn.innerText = currentGradientInvert
+      ? (isMarathi() ? 'स्थिती: पाणीटंचाई ताण' : 'Mode: Scarcity Stress')
+      : (isMarathi() ? 'स्थिती: पाणी उपलब्धता' : 'Mode: Water Availability');
+  }
+  const monBtn = document.getElementById('monsoonAnimBtn');
+  if (monBtn && !monsoonAnimTimer) {
+    monBtn.innerText = isMarathi() ? '▶ मान्सून भरती पहा' : '▶ Play Monsoon Fill';
+  }
+  const shareBtn = document.getElementById('shareViewBtn');
+  if (shareBtn) shareBtn.innerText = tr('shareViewBtn');
 }
 
 /* ----------------------------------------------------------------------------
@@ -156,11 +120,13 @@ function renderClusters() {
   grid.innerHTML = analyticsData.clusters.map(c => {
     const status = getStatusDetails(c.pct);
     const deltaHtml = c.delta_7d_pp != null
-      ? `<span class="cluster-delta ${c.delta_7d_pp >= 0 ? 'pos' : 'neg'}">${c.delta_7d_pp >= 0 ? '↑ +' : '↓ '}${c.delta_7d_pp.toFixed(2)} pp (7D)</span>`
-      : '<span class="cluster-delta">7D N/A</span>';
-    const membersHtml = (c.dams || []).map(m =>
-      `<button type="button" class="cluster-chip" onclick="event.stopPropagation(); openDamPage('${escapeHtml(m.slug)}')">${escapeHtml(m.name)} <strong>${Number(m.pct).toFixed(0)}%</strong></button>`
-    ).join('');
+      ? `<span class="cluster-delta ${c.delta_7d_pp >= 0 ? 'pos' : 'neg'}">${c.delta_7d_pp >= 0 ? '↑ +' : '↓ '}${c.delta_7d_pp.toFixed(2)} pp (${isMarathi() ? '७ दिवस' : '7D'})</span>`
+      : `<span class="cluster-delta">${isMarathi() ? '७ दिवस उपलब्ध नाही' : '7D N/A'}</span>`;
+    const membersHtml = (c.dams || []).map(m => {
+      const liveDam = latestSnapshot?.dams?.[m.slug];
+      const mName = liveDam ? getDisplayDamName(liveDam) : m.name;
+      return `<button type="button" class="cluster-chip" onclick="event.stopPropagation(); openDamPage('${escapeHtml(m.slug)}')">${escapeHtml(mName)} <strong>${Number(m.pct).toFixed(0)}%</strong></button>`;
+    }).join('');
 
     return `
       <div class="cluster-card" onclick="openClusterComparison(${JSON.stringify(c.slugs).replace(/"/g, '&quot;')})" title="Click to compare dams in this supply cluster">
@@ -201,20 +167,24 @@ function renderAlertsAndMovers() {
   if (!analyticsData) return;
   const spillBtn = document.getElementById('spillWatchCount');
   const scarcBtn = document.getElementById('scarcityWatchCount');
-  if (spillBtn) spillBtn.innerText = `${(analyticsData.spill_watch || []).length} Dams ≥95%`;
-  if (scarcBtn) scarcBtn.innerText = `${(analyticsData.scarcity_watch || []).length} Dams ≤20%`;
+  const spillN = (analyticsData.spill_watch || []).length;
+  const scarcN = (analyticsData.scarcity_watch || []).length;
+  if (spillBtn) spillBtn.innerText = isMarathi() ? `${spillN} धरणे ≥95%` : `${spillN} Dams ≥95%`;
+  if (scarcBtn) scarcBtn.innerText = isMarathi() ? `${scarcN} धरणे ≤20%` : `${scarcN} Dams ≤20%`;
 
   const bucket = activeMoversWindow === '7d' ? analyticsData.movers_7d : analyticsData.movers_24h;
   const gainEl = document.getElementById('moversGainersList');
   const loseEl = document.getElementById('moversLosersList');
 
   const renderList = (items, isGain) => {
-    if (!items || !items.length) return '<span class="mover-empty">No significant changes recorded</span>';
+    if (!items || !items.length) return `<span class="mover-empty">${isMarathi() ? 'लक्षणीय बदल नोंदवला नाही' : 'No significant changes recorded'}</span>`;
     return items.map(m => {
       const sign = m.delta_pp >= 0 ? '+' : '';
+      const liveDam = latestSnapshot?.dams?.[m.slug];
+      const mName = liveDam ? getDisplayDamName(liveDam) : m.name;
       return `
         <button type="button" class="mover-pill ${isGain ? 'gain' : 'drop'}" onclick="openDamPage('${escapeHtml(m.slug)}')">
-          <span class="mover-name">${escapeHtml(m.name)}</span>
+          <span class="mover-name">${escapeHtml(mName)}</span>
           <span class="mover-val">${sign}${Number(m.delta_pp).toFixed(2)} pp (${Number(m.pct).toFixed(1)}%)</span>
         </button>
       `;
@@ -372,7 +342,11 @@ function setMaharashtraMapMode(mode, btn) {
 function toggleGradientInvert() {
   currentGradientInvert = !currentGradientInvert;
   const btn = document.getElementById('gradientInvertBtn');
-  if (btn) btn.innerText = currentGradientInvert ? 'Mode: Scarcity Stress' : 'Mode: Water Availability';
+  if (btn) {
+    btn.innerText = currentGradientInvert
+      ? (isMarathi() ? 'स्थिती: पाणीटंचाई ताण' : 'Mode: Scarcity Stress')
+      : (isMarathi() ? 'स्थिती: पाणी उपलब्धता' : 'Mode: Water Availability');
+  }
   refreshMaharashtraMap();
 }
 
@@ -410,7 +384,9 @@ function refreshMaharashtraMap() {
     const avg = dams.length
       ? (dams.reduce((s, d) => s + Number(d.pct || 0), 0) / dams.length).toFixed(1)
       : '0.0';
-    statsEl.innerText = `Showing ${dams.length.toLocaleString()} reservoirs · Mean fill ${avg}% · Date: ${latestSnapshot?.batch_date || 'Latest'}`;
+    statsEl.innerText = isMarathi()
+      ? `${dams.length.toLocaleString()} धरणे दाखवत आहे · सरासरी साठा ${avg}% · दिनांक: ${formatDateDisplay(latestSnapshot?.batch_date)}`
+      : `Showing ${dams.length.toLocaleString()} reservoirs · Mean fill ${avg}% · Date: ${latestSnapshot?.batch_date || 'Latest'}`;
   }
 
   // 1. District Polygons: highlight ONLY active division's districts (or all 35 when 'ALL')
@@ -479,14 +455,15 @@ function refreshMaharashtraMap() {
         if (!inActiveDiv) return;
 
         const st = distAgg[dname];
+        const dDisp = trDist(dname);
         if (st) {
           const pct = st.des > 0 ? (100 * st.live / st.des) : (st.sumPct / st.cnt);
           layer.bindTooltip(
-            `<strong>${escapeHtml(dname)}</strong> (${st.cnt} dams)<br/>Aggregate Fill: <strong>${pct.toFixed(1)}%</strong> (${st.live.toFixed(1)} / ${st.des.toFixed(1)} MCM)`,
+            `<strong>${escapeHtml(dDisp)}</strong> (${st.cnt} ${isMarathi() ? 'धरणे' : 'dams'})<br/>${isMarathi() ? 'सरासरी साठा' : 'Aggregate Fill'}: <strong>${pct.toFixed(1)}%</strong> (${st.live.toFixed(1)} / ${st.des.toFixed(1)} MCM)`,
             { sticky: true }
           );
         } else {
-          layer.bindTooltip(`<strong>${escapeHtml(dname)}</strong> (${escapeHtml(fdiv)})`, { sticky: true });
+          layer.bindTooltip(`<strong>${escapeHtml(dDisp)}</strong> (${escapeHtml(trDiv(fdiv))})`, { sticky: true });
         }
         layer.on('click', () => {
           const sel = document.getElementById('districtSelectFilter');
@@ -536,18 +513,18 @@ function refreshMaharashtraMap() {
 
       const title = escapeHtml(getDisplayDamName(d));
       const detailLink = d.slug
-        ? `<br/><a href="javascript:void(0)" onclick="openDamPage('${escapeHtml(d.slug)}')" style="color:#2563eb;font-weight:600;">Open Reservoir Page →</a>`
-        : `<br/><span style="font-size:11px;color:#64748b;">${escapeHtml(d.type || 'Reservoir')} · ${escapeHtml(d.taluka || d.district)}</span>`;
+        ? `<br/><a href="javascript:void(0)" onclick="openDamPage('${escapeHtml(d.slug)}')" style="color:#2563eb;font-weight:600;">${isMarathi() ? 'धरणाची माहिती पहा →' : 'Open Reservoir Page →'}</a>`
+        : `<br/><span style="font-size:11px;color:#64748b;">${escapeHtml(d.type || 'Reservoir')} · ${escapeHtml(d.taluka || trDist(d.district))}</span>`;
 
       marker.bindPopup(`
         <div style="min-width:185px;font-family:Inter,sans-serif;font-size:12.5px;">
           <strong style="font-size:13.5px;">${title}</strong><br/>
-          <span style="color:#64748b;">${escapeHtml(d.district)}${d.taluka ? ' / ' + escapeHtml(d.taluka) : ''}</span>
+          <span style="color:#64748b;">${escapeHtml(trDist(d.district))}${d.taluka ? ' / ' + escapeHtml(d.taluka) : ''}</span>
           <div style="margin:6px 0;padding:5px 8px;border-radius:6px;background:rgba(16,185,129,0.1);display:flex;justify-content:space-between;">
-            <span>Fill: <strong style="color:${status.color}">${pct.toFixed(1)}%</strong></span>
+            <span>${isMarathi() ? 'साठा' : 'Fill'}: <strong style="color:${status.color}">${pct.toFixed(1)}%</strong></span>
             <span><strong>${Number(d.live_mcm).toFixed(1)}</strong> MCM</span>
           </div>
-          <span style="font-size:11px;color:#64748b;">Date: ${escapeHtml(d.date || '')}${d.rainfall_mm != null && d.rainfall_mm > 0 ? ' · Rain: ' + d.rainfall_mm + ' mm' : ''}</span>
+          <span style="font-size:11px;color:#64748b;">${isMarathi() ? 'दिनांक' : 'Date'}: ${escapeHtml(d.date || '')}${d.rainfall_mm != null && d.rainfall_mm > 0 ? ` · ${isMarathi() ? 'पाऊस' : 'Rain'}: ` + d.rainfall_mm + ' mm' : ''}</span>
           ${detailLink}
         </div>
       `);
@@ -655,13 +632,13 @@ async function toggleMonsoonAnimation() {
   if (monsoonAnimTimer) {
     clearInterval(monsoonAnimTimer);
     monsoonAnimTimer = null;
-    if (btn) btn.innerText = '▶ Play Monsoon Fill';
+    if (btn) btn.innerText = isMarathi() ? '▶ मान्सून भरती पहा' : '▶ Play Monsoon Fill';
     return;
   }
   if (currentMapMode !== 'gradient') {
     setMaharashtraMapMode('gradient', document.getElementById('mapModeGradientBtn'));
   }
-  if (btn) btn.innerText = '⏹ Stop Animation';
+  if (btn) btn.innerText = isMarathi() ? '⏹ अ‍ॅनिमेशन थांबवा' : '⏹ Stop Animation';
 
   // Fetch weekly sample dates from latest year
   let dates = [];
@@ -695,8 +672,12 @@ function renderDamDetailExtras(dam) {
   // Source & Stale telemetry badge
   const srcBadge = document.getElementById('dpSourceBadge');
   if (srcBadge) {
-    const srcLabel = dam.source_type === 'api' ? 'Pravah-AI Live' : 'WRD Official PDF';
-    const staleTag = dam.is_stale ? ` · Stale telemetry (${formatDateDisplay(dam.date)})` : '';
+    const srcLabel = dam.source_type === 'api'
+      ? (isMarathi() ? 'प्रवाह-AI थेट' : 'Pravah-AI Live')
+      : (isMarathi() ? 'WRD अधिकृत अहवाल' : 'WRD Official PDF');
+    const staleTag = dam.is_stale
+      ? (isMarathi() ? ` · मागील नोंद (${formatDateDisplay(dam.date)})` : ` · Stale telemetry (${formatDateDisplay(dam.date)})`)
+      : '';
     srcBadge.innerText = `${srcLabel}${staleTag}`;
     srcBadge.className = `source-pill ${dam.is_stale ? 'stale' : (dam.source_type === 'api' ? 'api' : 'pdf')}`;
   }
@@ -710,15 +691,17 @@ function renderDamDetailExtras(dam) {
 
   if (rateEl) {
     const r = pa?.rate_30d_mcm ?? pa?.rate_14d_mcm;
-    rateEl.innerText = r != null ? `${r >= 0 ? '+' : ''}${r.toFixed(2)} MCM/day` : '—';
+    rateEl.innerText = r != null ? `${r >= 0 ? '+' : ''}${r.toFixed(2)} ${isMarathi() ? 'MCM/दिवस' : 'MCM/day'}` : '—';
     rateEl.style.color = r != null ? (r >= 0 ? 'var(--accent-green-text)' : 'var(--accent-amber-text)') : 'var(--text-main)';
   }
   if (daysEl) {
     if (pa?.days_left != null) {
-      daysEl.innerText = `~${pa.days_left.toLocaleString()} days`;
-      daysEl.title = 'Estimated days to dead storage at trailing 30D net outflow rate (zero inflow assumed)';
+      daysEl.innerText = isMarathi() ? `~${pa.days_left.toLocaleString()} दिवस` : `~${pa.days_left.toLocaleString()} days`;
+      daysEl.title = isMarathi()
+        ? 'मागील ३० दिवसांच्या निव्वळ घट दरावर आधारित मृत साठ्यापर्यंतचा अंदाजे कालावधी'
+        : 'Estimated days to dead storage at trailing 30D net outflow rate (zero inflow assumed)';
     } else {
-      daysEl.innerText = (pa?.rate_30d_mcm ?? 0) >= 0 ? 'Stable / Net Inflow' : '—';
+      daysEl.innerText = (pa?.rate_30d_mcm ?? 0) >= 0 ? (isMarathi() ? 'स्थिर / आवक सुरू' : 'Stable / Net Inflow') : '—';
     }
   }
   if (peakEl) {
@@ -832,7 +815,7 @@ function copyDamCoords() {
   if (txt && navigator.clipboard) {
     navigator.clipboard.writeText(txt);
     const btn = document.getElementById('dpCopyCoordsBtn');
-    if (btn) { btn.innerText = 'Copied!'; setTimeout(() => { btn.innerText = 'Copy'; }, 1400); }
+    if (btn) { btn.innerText = isMarathi() ? 'कॉपी झाले!' : 'Copied!'; setTimeout(() => { btn.innerText = tr('dpCopyBtn'); }, 1400); }
   }
 }
 
@@ -959,8 +942,8 @@ function populateCompareSelect() {
   const sel = document.getElementById('compareAddSelect');
   if (!sel) return;
   const dams = getDamList().sort((a, b) => a.name_en.localeCompare(b.name_en));
-  sel.innerHTML = '<option value="">+ Add reservoir to compare (max 4)...</option>' +
-    dams.map(d => `<option value="${escapeHtml(d.slug)}">${escapeHtml(d.name_en)} (${escapeHtml(d.district)})</option>`).join('');
+  sel.innerHTML = `<option value="">${tr('cmpAddOpt')}</option>` +
+    dams.map(d => `<option value="${escapeHtml(d.slug)}">${escapeHtml(getDisplayDamName(d))} (${escapeHtml(trDist(d.district))})</option>`).join('');
 }
 
 async function onCompareAddSelected(slug) {
@@ -995,7 +978,7 @@ async function renderCompareView() {
       return `
         <tr>
           <td><a href="javascript:void(0)" onclick="closeCompareModal(); openDamPage('${escapeHtml(d.slug)}')"><strong>${escapeHtml(getDisplayDamName(d))}</strong></a></td>
-          <td>${escapeHtml(d.district)}</td>
+          <td>${escapeHtml(trDist(d.district))}</td>
           <td class="text-right">${Number(d.live_mcm).toFixed(1)}</td>
           <td class="text-right">${Number(d.design_live_mcm).toFixed(1)}</td>
           <td class="text-center"><strong style="color:${st.color}">${Number(d.pct).toFixed(1)}%</strong></td>
@@ -1132,5 +1115,8 @@ function copyShareableDashboardUrl() {
   const url = `${window.location.origin}${window.location.pathname}?${params.toString()}${window.location.hash}`;
   if (navigator.clipboard) navigator.clipboard.writeText(url);
   const btn = document.getElementById('shareViewBtn');
-  if (btn) { btn.innerText = 'Link Copied!'; setTimeout(() => { btn.innerText = 'Share View'; }, 1600); }
+  if (btn) {
+    btn.innerText = isMarathi() ? 'लिंक कॉपी झाली!' : 'Link Copied!';
+    setTimeout(() => { btn.innerText = tr('shareViewBtn'); }, 1600);
+  }
 }
