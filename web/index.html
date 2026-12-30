@@ -27,7 +27,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" integrity="sha384-Sse/HDqcypGpyTDpvZOJNnG0TT3feGQUkF9H+mnRvic+LjR+K1NhTt8f51KIQ3v3" crossorigin="anonymous"></script>
 
   <!-- Clean Civic Stylesheet (mumbailakewaterlevel.in Style + Dark Mode) -->
-  <link rel="stylesheet" href="index.css?v=9.0">
+  <link rel="stylesheet" href="index.css?v=10.0">
 </head>
 <body>
   <div class="site-wrapper">
@@ -131,7 +131,10 @@
       <!-- Region Navigation Tab Bar -->
       <nav class="region-nav" aria-label="Revenue Region Filters">
         <div class="region-tabs-scroll">
-          <button class="region-tab active" data-region="Pune" onclick="selectRegionTab('Pune', this)">
+          <button class="region-tab active" data-region="ALL" onclick="selectRegionTab('ALL', this)">
+            <span class="region-badge">🗺️</span> All Maharashtra
+          </button>
+          <button class="region-tab" data-region="Pune" onclick="selectRegionTab('Pune', this)">
             <span class="region-badge">📍</span> Pune Region
           </button>
           <button class="region-tab" data-region="Kokan" onclick="selectRegionTab('Kokan', this)">
@@ -149,20 +152,17 @@
           <button class="region-tab" data-region="Nagpur" onclick="selectRegionTab('Nagpur', this)">
             <span class="region-badge">🌳</span> Nagpur Region
           </button>
-          <button class="region-tab" data-region="ALL" onclick="selectRegionTab('ALL', this)">
-            <span class="region-badge">🗺️</span> All Maharashtra
-          </button>
         </div>
       </nav>
 
       <!-- Main Headline Question -->
       <div class="hero-header-text">
-        <h2 class="hero-headline" id="heroHeadlineQuestion">How full are Pune’s dams today?</h2>
-        <p class="hero-subtext">One clear number for the region, then each reservoir, explained in plain language.</p>
+        <h2 class="hero-headline" id="heroHeadlineQuestion">How full are Maharashtra’s reservoirs today?</h2>
+        <p class="hero-subtext">One clear number for the state or division, then each reservoir, explained in plain language.</p>
         <div class="hero-quick-links">
           <a href="#damCardsGrid" class="quick-link">See each reservoir ↓</a>
           <a href="javascript:void(0)" onclick="openQuickSearchModal()" class="quick-link">Search all dams 🔍</a>
-          <a href="javascript:void(0)" onclick="selectRegionTab('ALL')" class="quick-link">Explore all Maharashtra →</a>
+          <a href="javascript:void(0)" onclick="selectRegionTab('Pune')" class="quick-link">Pune Region →</a>
         </div>
       </div>
 
@@ -394,7 +394,7 @@
       <section class="dashboard-section" id="reservoirsGridSection">
         <div class="section-header">
           <div>
-            <h2 class="section-title" id="cardsGridTitle">Pune Primary Reservoirs</h2>
+            <h2 class="section-title" id="cardsGridTitle">All Maharashtra Major Reservoirs</h2>
             <p class="section-desc" id="cardsGridSubheading">Click any reservoir to view full vital stats, history, specifications, and photo</p>
           </div>
         </div>
@@ -414,12 +414,12 @@
             <div class="chart-panel-header">
               <div>
                 <h3 class="chart-title">Water Storage Trends</h3>
-                <p class="chart-sub">Historical percentage comparison across time</p>
+                <p class="chart-sub" id="overviewTrendSub">Aggregate Maharashtra &amp; division capacity-weighted storage (%)</p>
               </div>
               
               <div class="chart-controls">
                 <select id="chartDamFilter" class="filter-select" onchange="renderTrendChart(currentChartDays)">
-                  <option value="ALL">Top Regional Reservoirs</option>
+                  <option value="REGION_TOTAL">Total Region / Maharashtra (%)</option>
                 </select>
 
                 <div class="range-buttons">
@@ -427,6 +427,7 @@
                   <button class="range-btn" onclick="setChartDays(90, this)">90D</button>
                   <button class="range-btn" onclick="setChartDays(365, this)">1Y</button>
                   <button class="range-btn" onclick="setChartDays('all', this)">All</button>
+                  <button class="range-btn" id="overviewSeasonalOverlayBtn" onclick="toggleOverviewSeasonalOverlay(this)">2023–2026 Overlay</button>
                 </div>
               </div>
             </div>
@@ -1299,7 +1300,7 @@
   </div>
 
   <!-- Dashboard JavaScript Logic -->
-  <script src="app.js?v=9.0"></script>
-  <script src="features.js?v=9.0"></script>
+  <script src="app.js?v=10.0"></script>
+  <script src="features.js?v=10.0"></script>
 </body>
 </html>

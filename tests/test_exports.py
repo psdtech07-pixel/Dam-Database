@@ -40,6 +40,11 @@ class TestWebExportsAndGeo(unittest.TestCase):
         items = root.findall("./channel/item")
         self.assertGreaterEqual(len(items), 1)
 
+        rt = json.loads((WEB_DATA / "region_trends.json").read_text(encoding="utf-8"))
+        for key in ("ALL", "Pune", "Kokan", "Nashik", "Chhatrapati Sambhajinagar", "Amravati", "Nagpur"):
+            self.assertIn(key, rt)
+            self.assertGreater(len(rt[key]), 1000)
+
 
 if __name__ == "__main__":
     unittest.main()

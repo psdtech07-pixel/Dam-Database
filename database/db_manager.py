@@ -97,6 +97,11 @@ def init_db():
             lat = float(item['latitude']) if item.get('latitude') is not None else None
             lng = float(item['longitude']) if item.get('longitude') is not None else None
             taluka = item.get('taluka')
+            height_m = float(item['height_m']) if item.get('height_m') is not None else None
+            length_m = float(item['length_m']) if item.get('length_m') is not None else None
+            comp_year = int(item['year']) if item.get('year') is not None else None
+            river = item.get('river')
+            purpose = item.get('purpose')
             if gross < live:
                 gross = live + dead
 
@@ -104,8 +109,9 @@ def init_db():
             INSERT INTO dams (
                 dam_slug, dam_name_en, dam_name_mr, district_id, basin_id, 
                 project_type, dead_storage_mcm, design_live_mcm, design_gross_mcm,
-                wikipedia_url, latitude, longitude, taluka
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                wikipedia_url, latitude, longitude, taluka,
+                height_m, length_m, completion_year, river, purpose
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(dam_slug) DO UPDATE SET
                 dam_name_en = excluded.dam_name_en,
                 dam_name_mr = excluded.dam_name_mr,
@@ -117,8 +123,13 @@ def init_db():
                 wikipedia_url = COALESCE(excluded.wikipedia_url, dams.wikipedia_url),
                 latitude = COALESCE(excluded.latitude, dams.latitude),
                 longitude = COALESCE(excluded.longitude, dams.longitude),
-                taluka = COALESCE(excluded.taluka, dams.taluka);
-            """, (slug, name_en, name_mr, dist_id, basin_id, ptype, dead, live, gross, wiki_url, lat, lng, taluka))
+                taluka = COALESCE(excluded.taluka, dams.taluka),
+                height_m = COALESCE(dams.height_m, excluded.height_m),
+                length_m = COALESCE(dams.length_m, excluded.length_m),
+                completion_year = COALESCE(dams.completion_year, excluded.completion_year),
+                river = COALESCE(dams.river, excluded.river),
+                purpose = COALESCE(dams.purpose, excluded.purpose);
+            """, (slug, name_en, name_mr, dist_id, basin_id, ptype, dead, live, gross, wiki_url, lat, lng, taluka, height_m, length_m, comp_year, river, purpose))
 
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS dam_daily_rainfall (
@@ -652,6 +663,50 @@ def export_decoupled_json():
     with open(WEB_DATA_DIR / "analytics.json", 'w', encoding='utf-8') as f:
         json.dump(analytics_payload, f, separators=(',', ':'), ensure_ascii=False)
     print(f"✨ Exported 'web/data/analytics.json' ({len(clusters_out)} clusters, {len(spill_watch)} spill / {len(scarcity_watch)} scarcity alerts).")
+
+    # 4b. Export aggregate storage trends for Total Maharashtra ('ALL') and each of the 6 Divisions
+    region_trends = {'ALL': []}
+    cursor.execute("""
+        SELECT dv.division_name, l.reading_date,
+               ROUND(SUM(l.live_storage_mcm), 2) AS live_mcm,
+               ROUND(SUM(d.design_live_mcm), 2) AS design_live_mcm,
+               COUNT(*) AS dams_reporting
+        FROM dam_daily_logs l
+        JOIN dams d USING (dam_id)
+        JOIN districts dt ON d.district_id = dt.district_id
+        JOIN divisions dv ON dt.division_id = dv.division_id
+        WHERE l.reading_date >= '2023-05-03'
+        GROUP BY dv.division_name, l.reading_date
+        ORDER BY l.reading_date ASC;
+    """)
+    all_agg = {}
+    for row in cursor.fetchall():
+        div = row['division_name']
+        dt_s = row['reading_date']
+        live_v = float(row['live_mcm'] or 0.0)
+        des_v = float(row['design_live_mcm'] or 0.0)
+        n_v = int(row['dams_reporting'] or 0)
+        pct_v = round(100.0 * live_v / des_v, 2) if des_v > 0 else 0.0
+        region_trends.setdefault(div, []).append({'d': dt_s, 'm': live_v, 'c': des_v, 'p': pct_v, 'n': n_v})
+        if dt_s not in all_agg:
+            all_agg[dt_s] = [0.0, 0.0, 0]
+        all_agg[dt_s][0] += live_v
+        all_agg[dt_s][1] += des_v
+        all_agg[dt_s][2] += n_v
+
+    for dt_s in sorted(all_agg.keys()):
+        lv, dv, nv = all_agg[dt_s]
+        region_trends['ALL'].append({
+            'd': dt_s,
+            'm': round(lv, 2),
+            'c': round(dv, 2),
+            'p': round(100.0 * lv / dv, 2) if dv > 0 else 0.0,
+            'n': nv,
+        })
+
+    with open(WEB_DATA_DIR / "region_trends.json", 'w', encoding='utf-8') as f:
+        json.dump(region_trends, f, separators=(',', ':'), ensure_ascii=False)
+    print(f"✨ Exported 'web/data/region_trends.json' ({len(region_trends)} series, {len(region_trends['ALL'])} days).")
 
     # 5. Export static RSS 2.0 feed (web/data/feed.xml)
     state_live = sum(float(d['live_mcm'] or 0) for d in latest_dams.values())

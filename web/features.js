@@ -9,7 +9,7 @@ let allDamsSnapshot = null;
 let isAllDamsScope = false;
 
 let mhMap = null;
-let mhTileLayer = null;
+let mhTileLayers = [];
 let mhMarkersLayer = null;
 let mhDistrictLayer = null;
 let mhGradientOverlay = null;
@@ -19,7 +19,7 @@ let currentGradientInvert = false; // false = Availability (0 red -> 100 blue), 
 let damDetailMap = null;
 let damDetailMapZoomMode = 'district'; // 'district' | 'state'
 let damDetailLayerGroup = null;
-let damDetailTileLayer = null;
+let damDetailTileLayers = [];
 
 let currentLang = localStorage.getItem('lang') || 'en';
 let compareSlugs = [];
@@ -334,22 +334,29 @@ function initMaharashtraMap() {
 function updateMapTiles(mapObj, which) {
   if (!mapObj || typeof L === 'undefined') return;
   const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-  const tileUrl = isDark
-    ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-    : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
+  // Key-free Esri Gray Canvas + Reference labels (replaces Carto basemaps requiring API keys)
+  const baseUrl = isDark
+    ? 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'
+    : 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}';
+  const refUrl = isDark
+    ? 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}'
+    : 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}';
 
-  const layer = L.tileLayer(tileUrl, {
-    attribution: '&copy; OpenStreetMap &copy; CARTO',
-    subdomains: 'abcd',
-    maxZoom: 19,
+  const baseLayer = L.tileLayer(baseUrl, {
+    attribution: '&copy; Esri, HERE, Garmin, OpenStreetMap contributors',
+    maxZoom: 16,
+  });
+  const refLayer = L.tileLayer(refUrl, {
+    maxZoom: 16,
+    opacity: 0.78,
   });
 
   if (which === 'main') {
-    if (mhTileLayer) mhMap.removeLayer(mhTileLayer);
-    mhTileLayer = layer.addTo(mhMap);
+    mhTileLayers.forEach(l => mhMap.removeLayer(l));
+    mhTileLayers = [baseLayer.addTo(mhMap), refLayer.addTo(mhMap)];
   } else {
-    if (damDetailTileLayer) damDetailMap.removeLayer(damDetailTileLayer);
-    damDetailTileLayer = layer.addTo(damDetailMap);
+    damDetailTileLayers.forEach(l => damDetailMap.removeLayer(l));
+    damDetailTileLayers = [baseLayer.addTo(damDetailMap), refLayer.addTo(damDetailMap)];
   }
 }
 
@@ -406,10 +413,10 @@ function refreshMaharashtraMap() {
     statsEl.innerText = `Showing ${dams.length.toLocaleString()} reservoirs · Mean fill ${avg}% · Date: ${latestSnapshot?.batch_date || 'Latest'}`;
   }
 
-  // 1. District Polygons (always subtle outline in pins/gradient; shaded in choropleth)
+  // 1. District Polygons: highlight ONLY active division's districts (or all 35 when 'ALL')
+  let activeDivisionBounds = null;
   if (geoJsonData) {
     const distAgg = {};
-    // Compute district stats across all dams (or current scope) for choropleth
     const allForDist = isAllDamsScope && allDamsSnapshot ? getActiveMapDams() : getDamList();
     allForDist.forEach(d => {
       const dist = d.district;
@@ -421,29 +428,56 @@ function refreshMaharashtraMap() {
       distAgg[dist].cnt += 1;
     });
 
+    const isDivFiltered = currentActiveRegion && currentActiveRegion !== 'ALL';
+    activeDivisionBounds = L.latLngBounds([]);
+
     mhDistrictLayer = L.geoJSON(geoJsonData, {
       style: (feat) => {
         const dname = feat.properties?.district;
+        const fdiv = feat.properties?.division || '';
+        const inActiveDiv = !isDivFiltered || fdiv === currentActiveRegion;
+
+        if (!inActiveDiv) {
+          return {
+            color: strokeColor,
+            weight: 0.6,
+            opacity: 0.16,
+            fillColor: isDark ? '#0f172a' : '#cbd5e1',
+            fillOpacity: 0.02,
+          };
+        }
+
         if (currentMapMode === 'choropleth' && distAgg[dname]) {
           const st = distAgg[dname];
           const pct = st.des > 0 ? (100 * st.live / st.des) : (st.sumPct / st.cnt);
           const rgb = getGradientColor(pct, false);
           return {
-            color: isDark ? '#334155' : '#475569',
-            weight: 1.2,
+            color: isDark ? '#e2e8f0' : '#334155',
+            weight: isDivFiltered ? 1.8 : 1.2,
+            opacity: 0.9,
             fillColor: `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`,
-            fillOpacity: 0.68,
+            fillOpacity: 0.72,
           };
         }
         return {
-          color: currentMapMode === 'gradient' ? (isDark ? 'rgba(248,250,252,0.4)' : 'rgba(15,23,42,0.38)') : strokeColor,
-          weight: currentMapMode === 'gradient' ? 1.0 : 0.9,
-          fillOpacity: currentMapMode === 'choropleth' ? 0.12 : 0.0,
-          fillColor: isDark ? '#1e293b' : '#cbd5e1',
+          color: isDivFiltered
+            ? (isDark ? '#38bdf8' : '#1d4ed8')
+            : (currentMapMode === 'gradient' ? (isDark ? 'rgba(248,250,252,0.42)' : 'rgba(15,23,42,0.38)') : strokeColor),
+          weight: isDivFiltered ? 2.1 : (currentMapMode === 'gradient' ? 1.0 : 0.95),
+          opacity: isDivFiltered ? 0.92 : 0.75,
+          fillOpacity: currentMapMode === 'gradient' ? 0.0 : (isDivFiltered ? 0.14 : (currentMapMode === 'choropleth' ? 0.12 : 0.0)),
+          fillColor: isDivFiltered ? (isDark ? '#38bdf8' : '#3b82f6') : (isDark ? '#1e293b' : '#cbd5e1'),
         };
       },
       onEachFeature: (feat, layer) => {
         const dname = feat.properties?.district || '';
+        const fdiv = feat.properties?.division || '';
+        const inActiveDiv = !isDivFiltered || fdiv === currentActiveRegion;
+        if (inActiveDiv && layer.getBounds) {
+          activeDivisionBounds.extend(layer.getBounds());
+        }
+        if (!inActiveDiv) return;
+
         const st = distAgg[dname];
         if (st) {
           const pct = st.des > 0 ? (100 * st.live / st.des) : (st.sumPct / st.cnt);
@@ -452,7 +486,7 @@ function refreshMaharashtraMap() {
             { sticky: true }
           );
         } else {
-          layer.bindTooltip(`<strong>${escapeHtml(dname)}</strong> (No major dams in current filter)`, { sticky: true });
+          layer.bindTooltip(`<strong>${escapeHtml(dname)}</strong> (${escapeHtml(fdiv)})`, { sticky: true });
         }
         layer.on('click', () => {
           const sel = document.getElementById('districtSelectFilter');
@@ -464,11 +498,17 @@ function refreshMaharashtraMap() {
         });
       }
     }).addTo(mhMap);
+
+    if (isDivFiltered && activeDivisionBounds.isValid()) {
+      mhMap.fitBounds(activeDivisionBounds, { padding: [24, 24], maxZoom: 9 });
+    } else {
+      mhMap.fitBounds(MH_BOUNDS, { padding: [10, 10] });
+    }
   }
 
-  // 2. Whole-Maharashtra Clipped IDW Spatial Water Gradient (Heatmap)
+  // 2. Whole-Maharashtra (or Active Division) Clipped IDW Spatial Water Gradient (Heatmap)
   if (currentMapMode === 'gradient') {
-    const gradUrl = renderMaharashtraGradientCanvas(dams, currentGradientInvert);
+    const gradUrl = renderMaharashtraGradientCanvas(dams, currentGradientInvert, currentActiveRegion);
     if (gradUrl) {
       mhGradientOverlay = L.imageOverlay(gradUrl, MH_BOUNDS, { opacity: 0.78, interactive: false }).addTo(mhMap);
       if (mhDistrictLayer) mhDistrictLayer.bringToFront();
@@ -522,7 +562,7 @@ function _mercY(lat) {
   return Math.log(Math.tan(Math.PI / 4 + rad / 2));
 }
 
-function renderMaharashtraGradientCanvas(dams, invert = false) {
+function renderMaharashtraGradientCanvas(dams, invert = false, activeRegion = 'ALL') {
   if (!dams || dams.length === 0) return null;
   const [[south, west], [north, east]] = MH_BOUNDS;
   const mercN = _mercY(north);
@@ -537,7 +577,7 @@ function renderMaharashtraGradientCanvas(dams, invert = false) {
   const projectX = (lng) => ((lng - west) / (east - west)) * W;
   const projectY = (lat) => ((mercN - _mercY(lat)) / (mercN - mercS)) * H;
 
-  // Clip strictly to Maharashtra's 35 district polygons (Web Mercator aligned) so gradient stops at state borders
+  // Clip strictly to active division's district polygons (or all 35 districts when 'ALL')
   if (geoJsonData && geoJsonData.features) {
     ctx.save();
     ctx.beginPath();
@@ -552,7 +592,9 @@ function renderMaharashtraGradientCanvas(dams, invert = false) {
       ctx.closePath();
     };
 
+    const isDiv = activeRegion && activeRegion !== 'ALL';
     geoJsonData.features.forEach(feat => {
+      if (isDiv && (feat.properties?.division || '') !== activeRegion) return;
       const geom = feat.geometry;
       if (!geom) return;
       if (geom.type === 'Polygon') {
@@ -1078,7 +1120,7 @@ function applyUrlQueryParams() {
 
 function copyShareableDashboardUrl() {
   const params = new URLSearchParams();
-  params.set('region', currentActiveRegion || 'Pune');
+  params.set('region', currentActiveRegion || 'ALL');
   const macro = document.getElementById('macroBasinFilter')?.value;
   if (macro && macro !== 'ALL') params.set('basin', macro);
   const dist = document.getElementById('districtSelectFilter')?.value;

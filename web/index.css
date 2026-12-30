@@ -3223,6 +3223,11 @@ body {
   z-index: 1;
 }
 
+.leaflet-container:focus,
+.leaflet-interactive:focus {
+  outline: none !important;
+}
+
 .dp-location-map-canvas {
   width: 100%;
   height: 320px;
