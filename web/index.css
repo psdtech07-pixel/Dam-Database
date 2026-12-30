@@ -5185,6 +5185,7 @@ body.modal-open {
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
+  margin-left: auto;
 }
 
 .region-strip-date .date-sync-pill {
@@ -5891,7 +5892,7 @@ body.modal-open {
   }
 }
 
-@media (max-width: 1520px) and (min-width: 1024px) {
+@media (max-width: 1680px) and (min-width: 1024px) {
   .global-region-strip .region-strip-meta {
     display: none;
   }
