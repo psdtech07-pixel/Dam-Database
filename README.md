@@ -18,6 +18,51 @@ Daily telemetry is ingested from the **Maharashtra Water Resources Department (W
 
 ---
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/overview-desktop.webp" alt="Overview Dashboard — Live Storage & Exact-Date 2023–2026 Comparison" width="96%" />
+  <br />
+  <sub><b>Overview Dashboard</b> — Permanent sidebar &amp; region strip, live storage %, TMC/MCM/ML switcher, and exact-date 2023–2026 comparison</sub>
+</p>
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/map-trend-desktop.webp" alt="Maharashtra Reservoir Map and Water Storage Trends" width="100%" />
+      <br />
+      <sub><b>Map &amp; Trend</b> — Pins, Water Gradient Heatmap, District Gradient (138 / 3,081) &amp; storage trends</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/dam-map-trend-desktop.webp" alt="Khadakwasla Dam Location Map and Historical Trend" width="100%" />
+      <br />
+      <sub><b>Dam Feed</b> — District pinpoint mini-map, copyable coords &amp; 30D–All / History to June trends</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/dams-registry-desktop.webp" alt="Inline Filters and Full Reservoir Registry" width="100%" />
+      <br />
+      <sub><b>Dams Registry</b> — Basin/district/status filters, Table &amp; Cards toggle, CSV/JSON exports</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/my-water-desktop.webp" alt="My City's Water and WhatsApp Share Card" width="100%" />
+      <br />
+      <sub><b>My Water</b> — City/district combined supply &amp; bilingual WhatsApp Share Card</sub>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/screenshots/overview-mobile-dark.webp" alt="Mobile Dark Mode (English) with Fixed Bottom Bar" width="230" />
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="docs/screenshots/overview-mobile-mr-light.webp" alt="Mobile Light Mode (Marathi) with Fixed Bottom Bar" width="230" />
+  <br />
+  <sub><b>Mobile Ready</b> — Fixed bottom navigation bar · Dark default (EN) &amp; Light mode (मराठी)</sub>
+</p>
+
+---
+
 ## Current Dataset & Scope
 
 Values sourced directly from [`web/data/meta.json`](web/data/meta.json):
@@ -147,9 +192,10 @@ Dam-Database/
 │   ├── vendor/                    # Locally hosted Chart.js, Leaflet & Noto Sans fonts
 │   └── data/                      # Generated static JSON, GeoJSON, RSS & history shards
 │
-├── docs/                          # Project Reports, Presentations & API Research
+├── docs/                          # Project Reports, Presentations, Screenshots & API Research
 │   ├── presentation/              # Slides and IEEE report deliverables
-│   └── research/                  # Pravah-AI / WRD API investigation notes & POC
+│   ├── research/                  # Pravah-AI / WRD API investigation notes & POC
+│   └── screenshots/               # Compact WebP screenshots used in README
 │
 ├── .github/workflows/             # GitHub Actions Automation
 │   ├── daily_dam_scraper.yml      # Scheduled daily ingestion & export workflow
