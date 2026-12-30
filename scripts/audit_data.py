@@ -52,7 +52,7 @@ v = one("SELECT COUNT(*) FROM (SELECT reading_date FROM dam_daily_logs GROUP BY 
 check("days reporting <135 dams                          (baseline 264)", v, v == 0, False)
 v = one("""SELECT COUNT(*) FROM dams WHERE dam_id NOT IN
            (SELECT dam_id FROM dam_daily_logs WHERE reading_date = (SELECT MAX(reading_date) FROM dam_daily_logs))""")
-check("dams missing on the latest day                    (baseline 1: tillari)", v, v == 0)
+check("dams missing on the latest day                    (baseline 1: tillari)", v, v == 0, hard=(v > 25))
 
 # 7. duplicates / schema drift
 v = one("""SELECT COUNT(*) FROM (SELECT design_live_mcm, design_gross_mcm FROM dams

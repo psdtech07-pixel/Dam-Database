@@ -2,9 +2,11 @@ name: Daily Maharashtra Dam Storage Tracker
 
 on:
   schedule:
-    # Runs daily at 09:00 AM IST (03:30 AM UTC) & 03:00 PM IST (09:30 AM UTC)
-    - cron: '30 3 * * *'
-    - cron: '30 9 * * *'
+    # Off-peak minutes avoid GitHub Actions :00/:30 global cron queue congestion
+    # Runs at ~08:47 AM IST (03:17 UTC), ~03:13 PM IST (09:43 UTC), & ~08:49 PM IST (15:19 UTC)
+    - cron: '17 3 * * *'
+    - cron: '43 9 * * *'
+    - cron: '19 15 * * *'
   workflow_dispatch: # Allows manual run anytime
 
 concurrency:

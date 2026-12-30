@@ -1,8 +1,10 @@
 import os
 import sys
 import time
+import shutil
 import sqlite3
 import argparse
+import subprocess
 from datetime import datetime, date, timedelta
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -209,6 +211,110 @@ def _insert_pdf_gaps_only(df):
     return inserted
 
 
+MWRD_LATEST_PDF_URL = "https://mwrdpravah.in/damsafety/control/pdfLatestReportEng"
+
+
+def _fill_today_from_mwrd_latest_pdf(target_date_str):
+    """
+    Fast fallback (~10-15s) using mwrdpravah.in's latest English PDF endpoint.
+    Verifies header date == target_date_str and fills only missing dams via INSERT OR IGNORE.
+    Returns number of inserted rows (or 0 if unavailable/mismatch).
+    """
+    import pdf_parser_v2
+
+    dt_obj = date.fromisoformat(target_date_str)
+    dest_dir = os.path.join(BASE_DIR, 'dam_pdf', dt_obj.strftime('%Y'), dt_obj.strftime('%m'))
+    os.makedirs(dest_dir, exist_ok=True)
+    dest_path = os.path.join(dest_dir, f"report_{dt_obj.strftime('%d-%m-%Y')}.pdf")
+    rel_pdf = os.path.relpath(dest_path, BASE_DIR)
+
+    if not (os.path.exists(dest_path) and os.path.getsize(dest_path) > 2000):
+        if shutil.which('curl') is None:
+            return 0
+        tmp_path = dest_path + f".tmp_{os.getpid()}"
+        try:
+            for allow_k in (False, True):
+                cmd = [
+                    'curl', '-sSL', '--connect-timeout', '15', '--max-time', '45',
+                    '-A', 'Mozilla/5.0', '-o', tmp_path, '-w', '%{http_code}',
+                ]
+                if allow_k:
+                    cmd.append('-k')
+                cmd.append(MWRD_LATEST_PDF_URL)
+                res = subprocess.run(cmd, capture_output=True, text=True, timeout=55)
+                if res.returncode in (35, 60) and not allow_k:
+                    continue
+                code = (res.stdout or '').strip()
+                if res.returncode == 0 and code == '200' and os.path.exists(tmp_path) and os.path.getsize(tmp_path) > 2000:
+                    with open(tmp_path, 'rb') as f:
+                        if f.read(5) == b'%PDF-':
+                            os.replace(tmp_path, dest_path)
+                            break
+                break
+        except Exception as e:
+            print(f"[WARN] MWRD latest PDF fetch failed: {e}", file=sys.stderr)
+        finally:
+            if os.path.exists(tmp_path):
+                try:
+                    os.remove(tmp_path)
+                except OSError:
+                    pass
+
+    if not (os.path.exists(dest_path) and os.path.getsize(dest_path) > 2000):
+        return 0
+
+    lookup = pdf_parser_v2.load_dam_lookup()
+    hdr_date, records, errs = pdf_parser_v2.parse_bulletin_pdf(dest_path, lookup)
+    if hdr_date != target_date_str or not records:
+        print(f"[WARN] MWRD latest PDF date mismatch (got {hdr_date}, expected {target_date_str}).", file=sys.stderr)
+        if os.path.exists(dest_path) and hdr_date != target_date_str:
+            try:
+                os.remove(dest_path)
+            except OSError:
+                pass
+        return 0
+
+    conn = sqlite3.connect(DB_PATH)
+    conn.execute("PRAGMA foreign_keys = ON;")
+    inserted = 0
+    try:
+        slug_to_id = {row[1]: row[0] for row in conn.execute("SELECT dam_id, dam_slug FROM dams;").fetchall()}
+        conn.execute("BEGIN TRANSACTION;")
+        for r in records:
+            slug = r.get('slug')
+            if not slug or slug not in slug_to_id:
+                continue
+            info = lookup[slug]
+            if pdf_parser_v2.validate_record(r, info['live']):
+                continue
+            live = float(r['live_storage_mcm'])
+            gross = float(r['gross_storage_mcm']) if r.get('gross_storage_mcm') is not None else live
+            if gross < live:
+                gross = live
+            pct = float(r['storage_pct']) if r.get('storage_pct') is not None else round(100.0 * live / info['live'], 2)
+            ly = r.get('last_year_pct')
+            ly_val = float(ly) if (ly is not None and float(ly) > 0) else None
+            cur = conn.execute(
+                """
+                INSERT OR IGNORE INTO dam_daily_logs (
+                    dam_id, reading_date, reading_time,
+                    live_storage_mcm, gross_storage_mcm, storage_pct, last_year_pct, source_pdf
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+                """,
+                (slug_to_id[slug], target_date_str, r.get('reading_time') or '08:00 AM', live, gross, pct, ly_val, rel_pdf),
+            )
+            if cur.rowcount == 1:
+                inserted += 1
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+    print(f"[*] MWRD latest PDF fallback ({target_date_str}): parsed={len(records)}, inserted={inserted} gaps.")
+    return inserted
+
+
 def _export_web_json():
     import db_manager
     db_manager.export_decoupled_json()
@@ -257,9 +363,17 @@ def run_daily_job(days=5, use_api=True, pdf_fallback=True, target_date=None):
             except Exception as api_err:
                 print(f"[WARN] Pravah API failed: {api_err}", file=sys.stderr)
 
-        # 2. Check recent window coverage; invoke WRD PDF fallback only if needed
+        # 2. Check recent window coverage; try fast mwrdpravah latest PDF first for today, then wrd archive if still needed
         expected_dams, missing_or_partial, today_count = _get_recent_coverage(target, days)
         need_pdf = (not use_api) or (not api_ok) or bool(missing_or_partial)
+
+        if need_pdf and pdf_fallback and today_count < expected_dams:
+            mwrd_ins = _fill_today_from_mwrd_latest_pdf(target)
+            if mwrd_ins > 0:
+                pdf_inserted += mwrd_ins
+                any_succeeded = True
+            expected_dams, missing_or_partial, today_count = _get_recent_coverage(target, days)
+            need_pdf = (not use_api) or (not api_ok) or bool(missing_or_partial)
 
         if need_pdf and pdf_fallback:
             reasons = []
@@ -270,7 +384,7 @@ def run_daily_job(days=5, use_api=True, pdf_fallback=True, target_date=None):
             if missing_or_partial:
                 desc = ", ".join(f"{d}({c}/{expected_dams})" for d, c in missing_or_partial)
                 reasons.append(f"gaps in recent window: {desc}")
-            print(f"[*] Running WRD PDF fallback ({'; '.join(reasons)})...")
+            print(f"[*] Running WRD archive PDF fallback ({'; '.join(reasons)})...")
 
             import fetch_dam_data
             df = fetch_dam_data.fetch_multi_dam_data(days=days)
@@ -278,14 +392,9 @@ def run_daily_job(days=5, use_api=True, pdf_fallback=True, target_date=None):
                 print("[WARN] No dam records extracted from WRD PDF bulletins in fallback run.", file=sys.stderr)
             else:
                 print(f"[*] Extracted {len(df)} dam reading rows from WRD PDF bulletins.")
-                if use_api and api_ok:
-                    # Preserve fresh verified Pravah API records for today and existing history
-                    pdf_inserted = _insert_pdf_gaps_only(df)
-                    print(f"[*] PDF fallback gap-fill: {pdf_inserted} missing records inserted (existing/API rows preserved).")
-                else:
-                    # Pure PDF mode or full API outage: keep legacy save behavior via gap-safe upsert
-                    pdf_inserted = _insert_pdf_gaps_only(df)
-                    print(f"[*] PDF ingestion complete: {pdf_inserted} records inserted.")
+                extra_ins = _insert_pdf_gaps_only(df)
+                pdf_inserted += extra_ins
+                print(f"[*] WRD archive PDF gap-fill: {extra_ins} missing records inserted (existing/API rows preserved).")
                 any_succeeded = True
         elif need_pdf and not pdf_fallback:
             print(
