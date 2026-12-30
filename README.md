@@ -1,4 +1,4 @@
-# Maharashtra Dam Water Storage Analytics System 💧
+# Maharashtra Dam Water Storage Analytics System
 
 [![Live Dashboard](https://img.shields.io/badge/Live_Dashboard-GitHub_Pages-0284c7?style=for-the-badge&logo=github&logoColor=white)](https://psdtech07-pixel.github.io/Dam-Database/web/index.html)
 [![GitHub Repository](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/psdtech07-pixel/Dam-Database)
@@ -6,363 +6,237 @@
 [![Database](https://img.shields.io/badge/Database-SQLite_3NF-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](database/schema.sql)
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)](scraper/)
 
-An open, database-driven **civic-tech and hydrological analytics platform** monitoring **138 major dams and reservoirs** across all 6 administrative divisions of Maharashtra.
+An open, bilingual (**English & मराठी**), database-driven civic-tech platform monitoring **138 canonical major dams** (plus **3,081 state reservoirs** in the interactive map view) across all **6 administrative divisions** of Maharashtra.
 
-The platform transforms daily unstructured PDF bulletins published by the **Water Resources Department (WRD), Government of Maharashtra** into a normalized relational database, maintaining a comprehensive historical archive and presenting interactive, accessible water analytics to the public.
-
----
-
-## 🌐 Live Web Dashboard
-
-Explore the live, interactive web dashboard hosted on GitHub Pages:  
-👉 **[https://psdtech07-pixel.github.io/Dam-Database/web/index.html](https://psdtech07-pixel.github.io/Dam-Database/web/index.html)**
+Daily telemetry is ingested from the **Maharashtra Water Resources Department (WRD)** public bulletins and the unauthenticated **Pravah-AI public API**, validated in a normalized **SQLite 3NF** archive, and served as decoupled static JSON feeds to a fast, offline-ready web dashboard on GitHub Pages.
 
 ---
 
-## 🏛️ Project Evolution & Academic Background
+## Live Web Dashboard
 
-The **Maharashtra Dam Water Storage Analytics System** originated as an academic course project for the **Database Management System (DBMS)** curriculum during undergraduate studies in **Instrumentation and Control Engineering** at **Vishwakarma Institute of Technology (VIT), Pune** (Academic Period: 2025–2029).
-
-### The Problem
-Maharashtra possesses an extensive network of reservoirs critical for municipal drinking supplies, agricultural irrigation, and hydroelectric generation. The Water Resources Department (WRD) publishes official storage figures daily at 08:00 AM IST. However, these figures are distributed across isolated daily PDF bulletins. For everyday citizens, researchers, and students, comparing reservoirs across river basins, tracking multi-month depletion curves, or conducting historical analyses required tedious manual downloading and parsing of hundreds of individual documents.
-
-### The Journey
-- **Academic Idea**: Apply relational database concepts (normalization, integrity constraints, views, transactions) to real-world government water data rather than simulated classroom datasets.
-- **Database Project**: Designed a normalized **Third Normal Form (3NF)** relational schema to store reservoir metadata and daily telemetry logs without data redundancy.
-- **Automated Data Platform**: Developed automated Python ingestion scrapers and background schedulers to process daily morning bulletins, cleanse anomalies, and maintain an uninterrupted historical archive.
-- **Public Dashboard**: Built a fast, responsive, zero-runtime-cost web dashboard on GitHub Pages, decoupling dynamic database queries into lightweight static JSON endpoints to ensure sub-50ms load times worldwide.
-
-Developed by **Parth Sadanand Debadwar**, the platform has expanded far beyond its original classroom submission into an enduring, publicly accessible civic resource.
+- **GitHub Pages:** [https://psdtech07-pixel.github.io/Dam-Database/web/index.html](https://psdtech07-pixel.github.io/Dam-Database/web/index.html)
 
 ---
 
-## 📊 Current Dataset & Scope
+## Current Dataset & Scope
 
-As verified in the current production database:
+Values sourced directly from [`web/data/meta.json`](web/data/meta.json):
 
-| Metric | Verified Value | Description |
+| Metric | Value | Notes |
 |---|---|---|
-| **Major Dams & Reservoirs** | **138** | State-monitored water storage assets across Maharashtra |
-| **Administrative Divisions** | **6** | Pune, Konkan, Nashik, Chhatrapati Sambhajinagar, Amravati, Nagpur |
-| **Administrative Districts** | **30+** | Multi-tier district hierarchy linking reservoirs to revenue authorities |
-| **River Basins** | **5** | Krishna, Godavari, Tapi, Narmada, and West Flowing Rivers |
-| **Historical Records** | **105,420** | Verified daily time-series observation rows in `dam_daily_logs` |
-| **Archive Coverage** | **784 dates** | Official daily bulletin archives (**1 January 2024 – 14 November 2026**) |
+| **Major Dams & Reservoirs** | **138** | Canonical WRD major reservoirs tracked daily |
+| **Extended Map Scope** | **3,081** | All reservoirs from `web/data/all_dams_latest.json` |
+| **Administrative Divisions** | **6** | Pune, Konkan / Mumbai, Nashik, Chhatrapati Sambhajinagar, Amravati, Nagpur |
+| **Districts Covered** | **28** | Canonical districts mapped to revenue divisions |
+| **Historical Records** | **186,173** | Verified daily observations in `dam_daily_logs` |
+| **Reporting Days** | **1,403** | Continuous archive spanning **3 May 2022 – 30 December 2026** |
 
 ---
 
-## ⚙️ Data Pipeline & Architecture
+## Key Features
 
-The system operates an automated, five-stage continuous ingestion and publishing pipeline:
+### App Shell & Navigation
+- **Permanent Sticky Header & Region Strip**: Logo, independent global **Search** (`Ctrl/⌘+K`), **EN / मराठी** toggle, and **Dark / Light** toggle (**dark mode by default**). The region strip displays 7 single-row chips with live dam counts on desktop and a full-width dropdown on mobile. On dam detail pages, it swaps cleanly to a contextual **`← Back to [Region]`** bar.
+- **Desktop Collapsible Left Sidebar (`>= 1024px`)**: Expands/collapses between `232px` and a `68px` icon rail (saved in `localStorage`) with bottom utility links (`Compare`, `Data / API`, `About`, `Share View`).
+- **Mobile Fixed Bottom Navigation Bar (`< 1024px`)**: Thumb-friendly navigation with safe-area padding (`env(safe-area-inset-bottom)`), keeping the global footer cleanly at the bottom of each tab feed.
 
-```
-[WRD Portal 08:00 AM Bulletin]
-            │
-            ▼
-┌─────────────────────────────────┐
-│ 1. Automated Retrieval & Ingest │  fetch_dam_data.py / daily_dam_worker.py
-│    - English PDF Downloads      │  (Direct English bulletins: Today's-Storage-ReportEng-DD-MM-YYYY.pdf)
-└─────────────────────────────────┘
-            │
-            ▼
-┌─────────────────────────────────┐
-│ 2. Column-Aware PDF Parser v2   │  scraper/pdf_parser_v2.py
-│    - Right-edge column slotting │  Hydrological validation layer, eliminates column shifts,
-│    - Zero translation overhead  │  resolves dam aliases & sends anomalies to quarantine
-└─────────────────────────────────┘
-            │
-            ▼
-┌─────────────────────────────────┐
-│ 3. Relational DBMS Engine (v2)  │  database/pune_dams.db (SQLite with STRICT mode)
-│    - Referential Integrity (FK) │  ACID-compliant transactions, WITHOUT ROWID fact logs
-│    - Ingest Runs & Quarantine   │  ingest_runs, ingest_quarantine, report_calendar tables
-│    - vw_dam_daily View          │  Analytical View for dynamically calculated metrics
-└─────────────────────────────────┘
-            │
-            ▼
-┌─────────────────────────────────┐
-│ 4. Decoupled Static JSON Feeds  │  database/db_manager.py
-│    - web/data/latest.json       │  Snapshot of all 138 dams (~132 KB)
-│    - web/data/dates.json        │  Chronological index of unique reporting dates
-│    - web/data/meta.json         │  Dynamic platform metadata and coverage statistics
-│    - web/data/history/*.json    │  Compact per-dam time-series shards (~5-10 KB each)
-└─────────────────────────────────┘
-            │
-            ▼
-┌─────────────────────────────────┐
-│ 5. Public Web Dashboard (SPA)   │  GitHub Pages Edge CDN
-│    - Sub-50ms instant loading   │  Zero server database costs, no connection pool limits
-│    - Light/Dark mode, Chart.js  │  Command Palette (Ctrl+K), Dam Detail Views
-└─────────────────────────────────┘
+### Home Feed (5 Focused Tabs)
+1. **Overview (`#/`)** — Live aggregate fill percentage, status word (`Healthy ≥50%`, `Moderate 25–50%`, `Low 10–25%`, `Critical <10%`), **TMC-first** unit switcher (`TMC`, `MCM`, `ML`), exact same-date **2023–2026 YoY comparison**, and plain-language *"What it means today"* advisory + color legend.
+2. **Map & Trend (`#/map`)** — Interactive Leaflet map with **Major Dams (138)** / **All Reservoirs (3,081)** scope toggle and 3 modes (**Reservoir Pins**, **Water Gradient Heatmap**, **District Gradient**), plus regional storage trends (`30D`, `90D`, `1Y`, `All`, `2022–2026 Overlay`, `History to June`, `All Divisions`).
+3. **Dams (`#/dams`)** — Inline filters (Macro Basin, Sub-Basin, District, Status, Search), **`Table | Cards` view toggle**, sorting (`Storage`, `Live %`, `Name`), pagination, and **Export CSV / JSON**. Clicking a district polygon on the map routes straight here pre-filtered.
+4. **My Water (`#/my-water`)** — **My City’s Water** (15 curated Maharashtra city presets on All Maharashtra) / **My District’s Water** (division districts when viewing a division), persisted in `localStorage`, paired with a ready-to-share **WhatsApp Share Card** in English or Marathi.
+5. **More (`#/more`)** — Hub for **Compare** (up to 4 dams side by side with interactive legend highlighting), **Supply Clusters**, **Movers & Watch** (`24H`/`7D` top gainers/depleters + spill/scarcity alerts), **Volume Breakdown** chart, **Units Guide**, **Data / API**, **About**, and **Share View**.
+
+### Dam Feed (4 Focused Tabs)
+When opening any reservoir (`#/dam/{slug}`), both navigation bars switch to:
+1. **Summary (`#/dam/{slug}`)** — Plain-language opening sentence, live storage & YoY comparison card, 30D net rate, estimated days to dead storage, season peak, catchment rainfall, and reservoir photo.
+2. **Map & Trend (`#/dam/{slug}/map`)** — District / Whole Maharashtra location mini-map with coordinate copy + Google Maps / OSM links and historical trend chart (`30D`–`All`, `2022–2026 Overlay`, `History to June`).
+3. **Specs (`#/dam/{slug}/specs`)** — Taluka, nearest city, river, basin, completion year, height/length, dead & gross storage, purpose, description, and Wikipedia link.
+4. **Nearby (`#/dam/{slug}/nearby`)** — Quick links to other major dams in the same district/division.
+
+### Reliability, Localization & Offline Support
+- **Full English & Marathi (`EN / मराठी`)** parity across all headings, tabs, statuses, table columns, city/district cards, dam pages, WhatsApp share text, and About page.
+- **Zero-framework ES modules**: Plain HTML, CSS, and modular JavaScript (`web/js/`) with locally hosted **Chart.js**, **Leaflet**, and **Noto Sans / Noto Sans Devanagari** fonts (`web/vendor/`).
+- **PWA / Service Worker** (`web/sw.js`, `mh-dam-portal-v23`) caches shell assets and GeoJSON with graceful retry buttons if charts or maps fail to load.
+- **Backward-compatible URLs**: Legacy routes (`#/explore`, `?registry=1`, `?map=`, `?city=`, `?basin=`, `?district=`, `?compare=`, `?date=`, `?theme=`, `?lang=`) continue to work seamlessly.
+
+---
+
+## Architecture & Data Pipeline
+
+```text
+[Pravah-AI Public API]  +  [WRD 08:00 AM English PDF Bulletins]
+           │                              │
+           └──────────────┬───────────────┘
+                          ▼
+        1. Automated Ingestion (scraper/)
+           - pravah_client.py   (unauthenticated gzipped JSON)
+           - pdf_parser_v2.py   (column-aware PDF extraction)
+           - daily_dam_worker.py (incremental sync & validation)
+                          │
+                          ▼
+        2. SQLite 3NF Database (database/pune_dams.db)
+           - divisions, districts, basins, dams, dam_daily_logs
+           - ingest_runs, ingest_quarantine, report_calendar
+           - Analytical views & strict FK/CHECK constraints
+                          │
+                          ▼
+        3. Static JSON Exports (web/data/)
+           - latest.json, all_dams_latest.json, dates.json, meta.json
+           - region_trends.json, analytics.json, feed.xml
+           - maharashtra_districts.geojson, history/*.json
+                          │
+                          ▼
+        4. Edge-Hosted SPA (web/ on GitHub Pages)
+           - Modular ES JS, local Chart.js/Leaflet/fonts, Service Worker
 ```
 
 ### Why Decoupled Static JSON?
-Traditional web architectures query an active database server on every visitor page request. In an emergency (e.g. intense monsoon downpours or flood discharge alerts), thousands of concurrent citizens querying the database would exhaust server memory and connection pools, crashing the service.
-
-By pre-rendering the database into compact, decoupled static JSON feeds (`latest.json` for immediate dashboard display, and lazy-loaded `history/{dam_slug}.json` only when opening a dam trend chart), the frontend runs entirely from static CDN edge nodes with **zero hosting bills, zero server maintenance, and sub-50ms latency**.
+Pre-generating compact static JSON files (`latest.json` for instant initial paint, lazy-loaded `history/{slug}.json` for per-dam trends, and `all_dams_latest.json` only when toggling the 3,081-reservoir map) removes runtime database hosting costs and keeps the dashboard fast even during monsoon traffic spikes.
 
 ---
 
-## 🗄️ Relational Database Schema (3NF)
+## Repository Structure
 
-The database schema (`database/schema.sql`) strictly adheres to **Third Normal Form (3NF)** principles to guarantee data integrity, eliminate update anomalies, and optimize storage efficiency.
-
-```sql
-PRAGMA foreign_keys = ON;
-
--- 1. Administrative Divisions (6 Revenue Divisions of Maharashtra)
-CREATE TABLE divisions (
-    division_id         INTEGER PRIMARY KEY AUTOINCREMENT,
-    division_name       TEXT NOT NULL UNIQUE
-);
-
--- 2. Administrative Districts
-CREATE TABLE districts (
-    district_id         INTEGER PRIMARY KEY AUTOINCREMENT,
-    district_name       TEXT NOT NULL UNIQUE,
-    division_id         INTEGER NOT NULL,
-    FOREIGN KEY (division_id) REFERENCES divisions(division_id) ON DELETE RESTRICT
-);
-
--- 3. Hydrological River Basins
-CREATE TABLE basins (
-    basin_id            INTEGER PRIMARY KEY AUTOINCREMENT,
-    basin_name          TEXT NOT NULL UNIQUE
-);
-
--- 4. Dam Master Metadata Entities
-CREATE TABLE dams (
-    dam_id              INTEGER PRIMARY KEY AUTOINCREMENT,
-    dam_slug            TEXT NOT NULL UNIQUE,
-    dam_name_en         TEXT NOT NULL,
-    dam_name_mr         TEXT,
-    district_id         INTEGER NOT NULL,
-    basin_id            INTEGER NOT NULL,
-    project_type        TEXT NOT NULL CHECK(project_type IN ('MAJOR', 'MEDIUM', 'MINOR')),
-    dead_storage_mcm    REAL NOT NULL DEFAULT 0.0 CHECK(dead_storage_mcm >= 0),
-    design_live_mcm     REAL NOT NULL CHECK(design_live_mcm > 0),
-    design_gross_mcm    REAL NOT NULL CHECK(design_gross_mcm >= design_live_mcm),
-    taluka              TEXT,
-    nearest_city        TEXT,
-    river               TEXT,
-    completion_year     INTEGER,
-    purpose             TEXT,
-    description         TEXT,
-    image_url           TEXT,
-    wikipedia_url       TEXT,
-    height_m            REAL,
-    length_m            REAL,
-    FOREIGN KEY (district_id) REFERENCES districts(district_id),
-    FOREIGN KEY (basin_id) REFERENCES basins(basin_id)
-);
-
--- 5. Dynamic Time-Series Telemetry Fact Table
-CREATE TABLE dam_daily_logs (
-    log_id              INTEGER PRIMARY KEY AUTOINCREMENT,
-    dam_id              INTEGER NOT NULL,
-    reading_date        DATE NOT NULL,          -- ISO 8601 'YYYY-MM-DD'
-    reading_time        TEXT,
-    live_storage_mcm    REAL NOT NULL CHECK(live_storage_mcm >= 0),
-    gross_storage_mcm   REAL NOT NULL CHECK(gross_storage_mcm >= live_storage_mcm),
-    storage_pct         REAL NOT NULL CHECK(storage_pct >= 0 AND storage_pct <= 120.0),
-    last_year_pct       REAL CHECK(last_year_pct IS NULL OR (last_year_pct >= 0 AND last_year_pct <= 120.0)),
-    created_at          DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (dam_id) REFERENCES dams(dam_id) ON DELETE CASCADE,
-    CONSTRAINT unique_dam_daily_log UNIQUE (dam_id, reading_date)
-);
-
--- High-Performance Query Indexing
-CREATE INDEX idx_logs_dam_date ON dam_daily_logs(dam_id, reading_date DESC);
-CREATE INDEX idx_logs_date     ON dam_daily_logs(reading_date);
-CREATE INDEX idx_dams_district ON dams(district_id);
-CREATE INDEX idx_dams_basin    ON dams(basin_id);
-
--- Pre-Computed Analytical View
-CREATE VIEW vw_dam_daily_analytics AS
-SELECT 
-    d.dam_id, d.dam_slug, d.dam_name_en, d.dam_name_mr,
-    dt.district_name, dv.division_name, b.basin_name,
-    d.project_type, d.dead_storage_mcm, d.design_live_mcm, d.design_gross_mcm,
-    l.reading_date, l.live_storage_mcm, l.gross_storage_mcm,
-    l.storage_pct, l.last_year_pct,
-    ROUND(d.design_live_mcm - l.live_storage_mcm, 2) AS remaining_capacity_mcm,
-    ROUND(l.storage_pct - l.last_year_pct, 2) AS yoy_pct_diff
-FROM dams d
-JOIN districts dt ON d.district_id = dt.district_id
-JOIN divisions dv ON dt.division_id = dv.division_id
-JOIN basins b ON d.basin_id = b.basin_id
-JOIN dam_daily_logs l ON d.dam_id = l.dam_id;
-```
-
----
-
-## ✨ Platform Features
-
-1. **Circular Storage Progress Gauge**:
-   - Displays real-time aggregate storage percentage for any selected division or all Maharashtra.
-   - Status categorization: **Critical** (<10%), **Low** (10–25%), **Moderate** (25–50%), **Healthy** (≥50%).
-   - Daily delta indicators showing changes compared with yesterday.
-   - Volumes displayed simultaneously in **Million Litres (ML)**, **Million Cubic Metres (MCM)**, and **TMC**.
-
-2. **Year-on-Year Comparative Graph**:
-   - Compares current storage with the exact same calendar date from the prior year.
-
-3. **Regional Division Filters**:
-   - Instant filtering across **Pune**, **Konkan**, **Nashik**, **Chhatrapati Sambhajinagar**, **Amravati**, **Nagpur**, or **All Maharashtra**.
-
-4. **Command Palette (`Ctrl + K` / `⌘K`) & Table Search**:
-   - Keyboard-accessible instant search dialog matching reservoirs by English name, Marathi name, district, or river.
-   - Multi-criteria tabular filters by river basin, district, and storage health tier.
-
-5. **Dedicated Reservoir Pages (`#/dam/{slug}`)**:
-   - Single-page application routing displaying comprehensive reservoir data:
-     - Live stored water vs. designed live capacity in ML, MCM, and TMC.
-     - Year-on-year percentage comparison.
-     - Technical specifications (dam height, wall length, completion year, dead storage, river, basin).
-     - Verified authentic reservoir photography.
-     - Direct **"Learn more on Wikipedia ↗"** supplementary links.
-     - Interactive time-series trends chart with **30D**, **90D**, **1Y**, and **All-Time** historical ranges.
-     - Quick navigation pills to other major reservoirs in the same district.
-
-6. **Light & Dark Theme**:
-   - High-contrast accessible design tokens with persistent theme storage in `localStorage` and automatic OS preference detection.
-
-7. **Streamlined About Page (`#/about`)**:
-   - 7 curated sections detailing platform purpose, VIT Pune academic origin, audience breakdown, current dataset metrics, developer profile, more projects by the developer, and technical documentation links.
-
----
-
-## 📁 Repository Structure
-
-```
+```text
 Dam-Database/
-├── database/                    # Relational DBMS Core (3NF SQLite Schema)
-│   ├── pune_dams.db             # Primary SQLite database (130,154 records, 1,046 days)
-│   ├── schema.sql               # SQL DDL & DML specifications (tables, views, indexes)
-│   ├── db_manager.py            # DBMS engine, transactional upserts & web JSON export
-│   └── dam_registry.json        # Master reservoir registry with metadata & Wikipedia URLs
+├── database/                      # Relational DBMS Core (SQLite 3NF)
+│   ├── pune_dams.db               # Primary SQLite database
+│   ├── schema.sql                 # Normalized schema DDL, indexes & views
+│   ├── build_db.py                # Database builder/migration script
+│   ├── db_manager.py              # Transactional upserts & static JSON exporter
+│   └── dam_registry.json          # Master metadata registry (138 canonical dams)
 │
-├── scraper/                     # Automated Extraction & Ingestion Engine
-│   ├── fetch_dam_data.py        # English PDF parser with regex tabular matrix extraction
-│   ├── daily_dam_worker.py     # Incremental daily scraper (~7s execution time)
-│   └── download_english_pdfs.py # Parallel batch downloader for historical bulletins
+├── scraper/                       # Dual-Source Ingestion Engine
+│   ├── daily_dam_worker.py        # Incremental daily worker
+│   ├── fetch_dam_data.py          # WRD English PDF scraper/backfill
+│   ├── pdf_parser_v2.py           # Column-aware PDF parser with quarantine checks
+│   └── pravah_client.py           # Public Pravah-AI API client & normalizer
 │
-├── web/                         # Modern Static Web Frontend (GitHub Pages)
-│   ├── index.html               # Main SPA dashboard (#overview, #damDetail, #about)
-│   ├── index.css                # Responsive stylesheet with Light & Dark mode tokens
-│   ├── app.js                   # Client SPA router, Chart.js graphs, Command Palette
-│   ├── logo.png / logo.svg      # Circular hydro-analytics emblem branding
-│   ├── favicon.ico / favicon.svg# Multi-size vector and raster favicons
-│   └── data/                    # Decoupled static JSON feeds
-│       ├── latest.json          # Real-time metrics & metadata for 139 dams (~160 KB)
-│       ├── dates.json           # Index of 1,046 available historical dates
-│       └── history/*.json       # 139 decoupled per-dam historical time-series shards
+├── scripts/                       # Enrichment, Audit & Utility Scripts
+│   ├── audit_data.py              # Data integrity & completeness audit
+│   ├── audit_registry.py          # Registry consistency checker
+│   ├── backfill_yoy_2022.py       # 2022 baseline backfill from YoY column
+│   ├── enrich_dam_metadata.py     # Dam descriptions, images, specs & Wikipedia links
+│   ├── enrich_from_ndsa.py        # NDSA metadata enrichment
+│   ├── enrich_from_pravah.py      # Pravah coordinate & metadata enrichment
+│   └── generate_logo.py           # Vector/raster emblem generator
 │
-├── scripts/                     # Maintenance & Metadata Scripts
-│   ├── enrich_dam_metadata.py   # Curates authentic imagery, Wikipedia links, and specs
-│   └── generate_logo.py         # Vector and raster logo generator
+├── tests/                         # Automated Unit & Export Tests
+│   ├── test_exports.py            # JSON, GeoJSON, analytics & RSS validation
+│   ├── test_parser.py             # PDF parser regression tests
+│   ├── test_pravah_client.py      # Pravah API normalization & matching tests
+│   ├── test_registry.py           # Canonical registry checks
+│   └── test_schema.py             # SQLite 3NF constraint tests
 │
-├── .github/workflows/           # CI/CD Automation
-│   └── daily_dam_scraper.yml   # Scheduled workflow for daily bulletin processing
+├── web/                           # Zero-Framework Frontend (GitHub Pages)
+│   ├── index.html                 # App shell, Home 5 tabs, Dam 4 tabs, About & modals
+│   ├── index.css                  # Light/Dark tokens, sidebar, bottom bar & responsive CSS
+│   ├── sw.js                      # Service worker (mh-dam-portal-v23)
+│   ├── manifest.json              # PWA manifest
+│   ├── js/                        # Modular ES JavaScript
+│   │   ├── app.js                 # Shell routing, sidebar/bottom bar, hero, cards & init
+│   │   ├── charts.js              # YoY exact-date bars, trend lines, volume & overlays
+│   │   ├── city_water.js          # My City's / My District's Water & WhatsApp card
+│   │   ├── compare.js             # Side-by-side 4-dam compare & Data/API modal
+│   │   ├── detail.js              # Dam Feed summary, specs, extras & nearby grid
+│   │   ├── i18n.js                # Unified English & Marathi translation dictionary
+│   │   ├── map.js                 # Leaflet pins, gradient heatmap, choropleth & mini-map
+│   │   ├── search.js              # Table filtering, pagination, exports & Ctrl+K search
+│   │   └── state.js               # Shared state, unit formatting & lazy data loaders
+│   ├── vendor/                    # Locally hosted Chart.js, Leaflet & Noto Sans fonts
+│   └── data/                      # Generated static JSON, GeoJSON, RSS & history shards
 │
-├── systemd/                     # Headless Linux Daemon Configuration
-│   ├── dam_scraper.service      # Systemd service unit definition
-│   └── dam_scraper.timer        # Systemd timer unit for automated scheduling
+├── docs/                          # Project Reports, Presentations & API Research
+│   ├── presentation/              # Slides and IEEE report deliverables
+│   └── research/                  # Pravah-AI / WRD API investigation notes & POC
 │
-├── CONTRIBUTIONS.md             # Open-source contribution guidelines & workflow
-├── run.sh                       # One-click execution and database inspection utility
-└── README.md                    # Project documentation
+├── .github/workflows/             # GitHub Actions Automation
+│   ├── daily_dam_scraper.yml      # Scheduled daily ingestion & export workflow
+│   └── backfill_10year_pdfs.yml   # Historical PDF backfill workflow
+│
+├── systemd/                       # Optional Linux Service & Timer Units
+├── pdf_inventory.sh / .txt        # Local WRD PDF archive inventory helper
+├── run.sh                         # One-click runner & inspection script
+├── CONTRIBUTING.md                # Contribution guidelines
+└── README.md                      # Project documentation
 ```
 
 ---
 
-## 🚀 Installation & Local Development
+## Local Development & Verification
 
-### 1. Prerequisites
-- **Python**: Version 3.10 or higher
-- **SQLite**: Version 3.35+
-- **Git**: Installed and configured
-- **Modern Web Browser**: Chrome, Firefox, Safari, or Edge
-
-### 2. Clone Repository & Setup
+### 1. Clone & Set Up Python Environment
 ```bash
 git clone https://github.com/psdtech07-pixel/Dam-Database.git
 cd Dam-Database
 
-# Create and activate virtual environment
 python3 -m venv venv
 source venv/bin/activate
-
-# Install required Python packages
-pip install pypdf pdfplumber pandas requests
+pip install -r requirements.txt
 ```
 
-### 3. Inspect Database Health
-Verify the 3NF schema, record counts, and latest readings:
+### 2. Inspect Database & Run Tests
 ```bash
 ./run.sh --inspect
-# or directly with Python:
-python3 database/db_manager.py --inspect
+# Run unit & export verification tests
+python3 -m unittest -v tests/test_pravah_client.py tests/test_exports.py
+# Run pytest suite (requires pytest installed in venv)
+pytest -q
+# Check frontend ES module syntax
+node --check web/js/*.js web/sw.js
 ```
 
-### 4. Run the Local Web Server
-Start the local static server:
+### 3. Run the Local Web Server
 ```bash
 ./run.sh 8000
 # or:
 python3 -m http.server 8000 --directory web/
 ```
-Open **`http://localhost:8000`** in your browser.
 
-Direct view URLs:
-- **Overview Dashboard**: `http://localhost:8000`
-- **About Page**: `http://localhost:8000/#/about`
-- **About Developer**: `http://localhost:8000/#/about-us`
-- **Khadakwasla Dam**: `http://localhost:8000/#/dam/khadakwasla`
-- **Koyna Dam**: `http://localhost:8000/#/dam/koyna`
-- **Ujjani Dam**: `http://localhost:8000/#/dam/bhima-ujjani`
+Direct routes:
+- Overview: `http://localhost:8000/#/`
+- Map & Trend: `http://localhost:8000/#/map`
+- Dams (Table / Cards): `http://localhost:8000/#/dams`
+- My Water & WhatsApp Card: `http://localhost:8000/#/my-water`
+- More Tools Hub: `http://localhost:8000/#/more`
+- Dam Page (Summary / Map / Specs / Nearby): `http://localhost:8000/#/dam/khadakwasla`
+- About: `http://localhost:8000/#/about`
 
-### 5. Execute Incremental Ingestion Worker
-To fetch recent bulletins and perform transactional upserts:
+### 4. Run Incremental Daily Ingestion
 ```bash
 python3 scraper/daily_dam_worker.py --once --days 3
 ```
 
 ---
 
-## 👨‍💻 About the Developer
+## Project Origin & Developer
 
-Developed and maintained by:
+This project started as a **Database Management Systems (DBMS)** undergraduate course project at **Vishwakarma Institute of Technology (VIT), Pune** and evolved into an open statewide public water-storage platform.
 
 **Parth Sadanand Debadwar**  
-*Second-Year (SY) B.Tech Student — Instrumentation and Control Engineering*  
-**Vishwakarma Institute of Technology (VIT), Pune**  
-*Academic Period: 2025–2029*
+*SY B.Tech — Instrumentation and Control Engineering, VIT Pune (2025–2029)*  
+- **GitHub:** [@psdtech07-pixel](https://github.com/psdtech07-pixel)
+- **LinkedIn:** [linkedin.com/in/parth-debadwar-005205377](https://www.linkedin.com/in/parth-debadwar-005205377)
 
-- **GitHub**: [@psdtech07-pixel](https://github.com/psdtech07-pixel)
-- **LinkedIn**: [linkedin.com/in/parth-debadwar-005205377](https://www.linkedin.com/in/parth-debadwar-005205377)
-
-### Other Projects by the Developer
-- **[Moodify Aura](https://modify-s9hc.onrender.com/)**: A mood-based music recommendation platform that connects user emotions with suitable songs using audio analysis and intelligent playlists.
-- **[Arduino Masterclass](https://basics-of-arduino-eftdsakn0-psd-tech.vercel.app/)**: A comprehensive beginner-friendly learning resource covering Arduino fundamentals, electronics basics, sensor integration, and microcontroller programming.
+### Other Projects
+- **[Moodify Aura](https://modify-s9hc.onrender.com/)** — Mood-based music recommendation platform using audio analysis and curated playlists.
+- **[Arduino Masterclass](https://basics-of-arduino-eftdsakn0-psd-tech.vercel.app/)** — Beginner-friendly guide covering Arduino fundamentals, electronics, sensors, and microcontroller programming.
 
 ---
 
-## 🤝 Contributing
+## Contributing
 
-Contributions to data accuracy, scraper resilience, UI accessibility, or photographic attribution are welcome! Please read **[CONTRIBUTIONS.md](CONTRIBUTIONS.md)** for detailed workflows, coding standards, and ground rules.
+Contributions to data quality, parser resilience, localization, and UI accessibility are welcome. See [`CONTRIBUTING.md`](CONTRIBUTING.md) for guidelines.
 
 ---
 
-## 📜 Data Source & Transparency Disclaimer
+## Data Source & Disclaimer
 
-All hydrological records, dam water levels, storage capacities, and rainfall data presented on this platform are compiled directly from publicly available daily storage bulletins published by:
+All hydrological data is compiled from publicly available daily bulletins published by the **Water Resources Department (WRD), Government of Maharashtra** (08:00 AM IST) and the public **Pravah-AI** reservoir endpoint.
 
-**Water Resources Department (WRD), Government of Maharashtra**  
-*Official Bulletin: Daily Dam Water Storage Report (08:00 AM IST)*
-
-> [!NOTE]  
-> The **Maharashtra Dam Water Storage Analytics System** is an independent civic-tech and educational platform developed for public information, data transparency, and academic learning. It is **not** an official Government of Maharashtra website and does not claim any official government representation. For official regulatory, emergency flood release, or legal purposes, always consult the official communications of the Maharashtra Water Resources Department.
+> [!NOTE]
+> The **Maharashtra Dam Water Storage Analytics System** is an independent civic-tech and educational platform. It is **not** an official Government of Maharashtra website. For official flood discharge alerts, regulatory figures, or emergency advisories, always refer to official WRD communications.
 
 ---
 

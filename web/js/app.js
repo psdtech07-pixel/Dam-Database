@@ -40,7 +40,7 @@ let _mapModulePromise = null;
 async function getMapModule() {
   if (_mapModule) return _mapModule;
   if (!_mapModulePromise) {
-    _mapModulePromise = import('./map.js?v=22.0').then(m => {
+    _mapModulePromise = import('./map.js?v=23.0').then(m => {
       _mapModule = m;
       return m;
     });

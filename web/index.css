@@ -4484,7 +4484,7 @@ body.modal-open {
 }
 
 #homeTopControls { grid-column: 1 / -1; grid-row: 1; }
-#homeHeadlineRow { grid-column: 1 / -1; grid-row: 2; margin-bottom: -4px; }
+#homeHeadlineRow { grid-column: 1 / -1; grid-row: 2; margin-bottom: 16px; }
 #homeHeroPctSection { grid-column: 1; grid-row: 3; margin-bottom: 0; }
 #yoyCompareSection { grid-column: 2; grid-row: 3; margin-bottom: 0; }
 #maharashtraMapSection { grid-column: 1 / -1; grid-row: 4; margin-bottom: 0; }
@@ -4507,7 +4507,7 @@ body.modal-open {
     gap: 16px;
   }
   #homeTopControls { order: 1; width: 100%; }
-  #homeHeadlineRow { order: 2; width: 100%; margin-bottom: 0; }
+  #homeHeadlineRow { order: 2; width: 100%; margin-bottom: 12px; }
   #homeHeroPctSection { order: 3; width: 100%; }
   #yoyCompareSection { order: 4; width: 100%; }
   #maharashtraMapSection { order: 5; width: 100%; }
@@ -5429,7 +5429,22 @@ body.modal-open {
   min-width: 0;
 }
 
-/* Overview Tab hero pair side-by-side desktop */
+/* Overview Tab headline spacing + hero pair side-by-side desktop */
+#homeTabOverview #homeHeadlineRow {
+  margin: 4px 0 20px;
+}
+
+#homeTabOverview .hero-headline {
+  margin: 0;
+  line-height: 1.22;
+}
+
+#homeTabOverview .hero-subtext {
+  display: block;
+  margin: 8px 0 0;
+  line-height: 1.45;
+}
+
 .overview-hero-pair {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -5672,6 +5687,9 @@ body.modal-open {
   }
 
   .top-sticky-chrome .navbar {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
     padding: 8px 12px;
     gap: 8px;
   }
@@ -5743,6 +5761,10 @@ body.modal-open {
 
   .app-main-column main.page-view {
     padding: 14px 12px 24px;
+  }
+
+  #homeTabOverview #homeHeadlineRow {
+    margin: 2px 0 16px;
   }
 
   .overview-hero-pair {
