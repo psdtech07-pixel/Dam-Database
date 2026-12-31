@@ -7,7 +7,7 @@
   <meta name="description" content="Live and historical water storage monitoring dashboard for Maharashtra dams and reservoirs including Khadakwasla, Panshet, Varasgaon, Temghar, Pavana, Mulshi, Koyna, Ujjani, and Jayakwadi. Daily reports sourced from Maharashtra WRD.">
   
   <!-- Locally Hosted Noto Sans & Noto Sans Devanagari Typography -->
-  <link rel="stylesheet" href="vendor/fonts/noto.css?v=24.0">
+  <link rel="stylesheet" href="vendor/fonts/noto.css?v=27.0">
 
   <!-- Favicon & Touch Icons -->
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -28,12 +28,12 @@
   </script>
 
   <!-- Locally Hosted Leaflet 1.9.4 CSS & JS + Chart.js 4.4.6 -->
-  <link rel="stylesheet" href="vendor/leaflet.css?v=24.0">
-  <script src="vendor/leaflet.js?v=24.0"></script>
-  <script src="vendor/chart.umd.min.js?v=24.0"></script>
+  <link rel="stylesheet" href="vendor/leaflet.css?v=27.0">
+  <script src="vendor/leaflet.js?v=27.0"></script>
+  <script src="vendor/chart.umd.min.js?v=27.0"></script>
 
   <!-- Clean Civic Stylesheet -->
-  <link rel="stylesheet" href="index.css?v=24.0">
+  <link rel="stylesheet" href="index.css?v=27.0">
 </head>
 <body>
   <div class="app-shell" id="appShell">
@@ -142,7 +142,7 @@
           </nav>
 
           <div class="region-strip-date">
-            <div class="date-sync-pill" id="headerDateSync" title="Select a historical date from 2022 to present">
+            <div class="date-sync-pill" id="headerDateSync" role="button" tabindex="0" onclick="openDateSyncPicker()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openDateSyncPicker();}" title="Select a historical date from 2022 to present">
               <span class="sync-dot"></span>
               <span id="lastUpdatedText">Loading...</span>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -151,7 +151,7 @@
                 <line x1="8" y1="2" x2="8" y2="6"/>
                 <line x1="3" y1="10" x2="21" y2="10"/>
               </svg>
-              <input type="date" id="syncDatePicker" title="Historical date picker" onchange="onDateSyncSelected(this.value)">
+              <input type="date" id="syncDatePicker" title="Historical date picker" aria-label="Historical date picker" onchange="onDateSyncSelected(this.value)">
             </div>
             <button id="resetDateSyncBtn" type="button" class="btn-ghost" data-i18n="resetDateBtn" style="display:none;" onclick="resetDateSync()" title="Return to latest live data">
               ↺ Latest Live
@@ -1606,6 +1606,6 @@
   </div>
 
   <!-- Dashboard ES Modules -->
-  <script type="module" src="js/app.js?v=24.0"></script>
+  <script type="module" src="js/app.js?v=27.0"></script>
 </body>
 </html>

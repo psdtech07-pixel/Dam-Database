@@ -4,7 +4,7 @@
 
 import {
   state, DAM_COLORS, getRegionDams, getThemeColors,
-  loadRegionTrends, loadDamHistory, formatVolumeNumber
+  loadRegionTrends, loadRegionCalculated, loadDamHistory, loadDamCalculated, formatVolumeNumber
 } from './state.js';
 import { isMarathi, tr, trDiv, getDisplayDamName } from './i18n.js';
 
@@ -294,21 +294,67 @@ export async function renderRegionAggregateChart(days = state.currentRegionTrend
   } else {
     let primaryPts = rt[key] || rt.ALL || [];
     if (days !== 'all' && typeof days === 'number') primaryPts = primaryPts.slice(-days);
-    const dateSlice = primaryPts.map(p => p.d);
+    const minD = primaryPts.length ? primaryPts[0].d : null;
+    const maxD = primaryPts.length ? primaryPts[primaryPts.length - 1].d : null;
+    const regCalcAll = await loadRegionCalculated();
+    const calcList = (minD && maxD && regCalcAll && Array.isArray(regCalcAll[key]))
+      ? regCalcAll[key].filter(p => p && p.d >= minD && p.d <= maxD)
+      : [];
+
+    const officialMap = {};
+    primaryPts.forEach(p => { officialMap[p.d] = p.p; });
+    const calcMap = {};
+    calcList.forEach(p => { if (officialMap[p.d] === undefined) calcMap[p.d] = p; });
+
+    const dateSlice = Array.from(new Set([...Object.keys(officialMap), ...Object.keys(calcMap)])).sort();
     labels = dateSlice.map(d => `${d.slice(8, 10)}/${d.slice(5, 7)}`);
     const primaryLabel = key === 'ALL'
       ? (isMarathi() ? 'संपूर्ण महाराष्ट्र (138 प्रमुख धरणे)' : 'Total Maharashtra (138 Major Dams)')
       : (isMarathi() ? `${regionLabels[key] || trDiv(key)} एकूण` : `${regionLabels[key] || key} Total`);
+    const fillBg = colors.isDark ? 'rgba(56, 189, 248, 0.14)' : 'rgba(29, 78, 216, 0.08)';
+    const officialColor = colors.isDark ? '#38bdf8' : '#1d4ed8';
     datasets = [{
       label: `${primaryLabel} (%)`,
-      data: primaryPts.map(p => p.p),
-      borderColor: colors.isDark ? '#38bdf8' : '#1d4ed8',
-      backgroundColor: colors.isDark ? 'rgba(56, 189, 248, 0.14)' : 'rgba(29, 78, 216, 0.08)',
+      data: dateSlice.map(d => officialMap[d] !== undefined ? officialMap[d] : (calcMap[d] !== undefined ? calcMap[d].p : null)),
+      borderColor: officialColor,
+      backgroundColor: fillBg,
       fill: true,
       borderWidth: 2.5,
-      pointRadius: dateSlice.length > 60 ? 0 : 2.5,
+      pointRadius: dateSlice.map(d => {
+        if (dateSlice.length > 60) return 0;
+        return officialMap[d] !== undefined ? 2.5 : 2.2;
+      }),
+      pointBackgroundColor: dateSlice.map(d => officialMap[d] !== undefined ? officialColor : '#f59e0b'),
       tension: 0.2,
+      spanGaps: true,
+      segment: {
+        borderDash: ctx => {
+          const i0 = ctx.p0DataIndex;
+          const i1 = ctx.p1DataIndex;
+          return (calcMap[dateSlice[i0]] !== undefined || calcMap[dateSlice[i1]] !== undefined) ? [5, 4] : undefined;
+        },
+        borderColor: ctx => {
+          const i0 = ctx.p0DataIndex;
+          const i1 = ctx.p1DataIndex;
+          return (calcMap[dateSlice[i0]] !== undefined || calcMap[dateSlice[i1]] !== undefined) ? '#f59e0b' : undefined;
+        }
+      },
+      _calcMap: calcMap,
+      _dateSlice: dateSlice,
     }];
+    if (calcList.length > 0) {
+      datasets.push({
+        label: tr('estimatedLabel'),
+        data: dateSlice.map(() => null),
+        borderColor: '#f59e0b',
+        backgroundColor: 'transparent',
+        borderWidth: 2,
+        borderDash: [5, 4],
+        pointRadius: 0,
+        fill: false,
+        _isLegendOnly: true,
+      });
+    }
     if (key !== 'ALL' && rt.ALL) {
       const mhMap = {};
       rt.ALL.forEach(p => { mhMap[p.d] = p.p; });
@@ -361,9 +407,17 @@ export async function renderRegionAggregateChart(days = state.currentRegionTrend
             borderWidth: 1,
             padding: 10,
             callbacks: {
-              label: ctx => ctx.parsed.y !== null && ctx.parsed.y !== undefined
-                ? ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)}%`
-                : ` ${ctx.dataset.label}: —`
+              label: ctx => {
+                if (ctx.dataset._isLegendOnly) return null;
+                if (ctx.parsed.y === null || ctx.parsed.y === undefined) return ` ${ctx.dataset.label}: —`;
+                if (ctx.dataset._calcMap && ctx.dataset._dateSlice) {
+                  const dIso = ctx.dataset._dateSlice[ctx.dataIndex];
+                  if (ctx.dataset._calcMap[dIso] !== undefined) {
+                    return ` ${tr('estimatedLabel')}: ${ctx.parsed.y.toFixed(2)}%`;
+                  }
+                }
+                return ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)}%`;
+              }
             }
           }
         },
@@ -461,20 +515,35 @@ export async function renderDamDetailTrendChart(slug, days = state.currentDamDet
   if (!canvas) return;
   if (typeof Chart === 'undefined') { showChartError(canvas); return; }
 
-  const history = await loadDamHistory(slug);
+  const [history, calculated] = await Promise.all([loadDamHistory(slug), loadDamCalculated(slug)]);
   if (!history || !history.length) { showChartError(canvas); return; }
   clearChartError(canvas);
   const colors = getThemeColors();
   let filtered = [...history];
   if (days !== 'all' && typeof days === 'number') filtered = filtered.slice(-days);
 
-  const labels = filtered.map(pt => {
+  const minD = filtered[0].d || filtered[0].date;
+  const maxD = filtered[filtered.length - 1].d || filtered[filtered.length - 1].date;
+  const officialMap = {};
+  filtered.forEach(pt => {
     const dt = pt.d || pt.date;
+    officialMap[dt] = { p: pt.p !== undefined ? pt.p : pt.pct, r: pt.r !== undefined ? Number(pt.r) : 0 };
+  });
+  const calcMap = {};
+  (calculated || []).forEach(cp => {
+    if (cp && cp.d >= minD && cp.d <= maxD && officialMap[cp.d] === undefined) {
+      calcMap[cp.d] = cp;
+    }
+  });
+  const hasCalc = Object.keys(calcMap).length > 0;
+  const allDates = Array.from(new Set([...Object.keys(officialMap), ...Object.keys(calcMap)])).sort();
+
+  const labels = allDates.map(dt => {
     const parts = dt.split('-');
     return parts.length === 3 ? `${parts[2]}/${parts[1]}` : dt;
   });
-  const dataPoints = filtered.map(pt => pt.p !== undefined ? pt.p : pt.pct);
-  const rainPoints = filtered.map(pt => pt.r !== undefined ? Number(pt.r) : 0);
+  const dataPoints = allDates.map(dt => officialMap[dt] !== undefined ? officialMap[dt].p : Number(calcMap[dt].p));
+  const rainPoints = allDates.map(dt => officialMap[dt] !== undefined ? officialMap[dt].r : 0);
   const hasRain = rainPoints.some(v => v > 0);
 
   if (damDetailChartInstance) damDetailChartInstance.destroy();
@@ -486,10 +555,32 @@ export async function renderDamDetailTrendChart(slug, days = state.currentDamDet
     backgroundColor: colors.isDark ? 'rgba(16, 185, 129, 0.15)' : 'rgba(16, 185, 129, 0.08)',
     fill: true,
     borderWidth: 2.5,
-    pointRadius: filtered.length > 60 ? 0 : 2.5,
+    pointRadius: allDates.length > 60 ? 0 : 2.5,
+    pointBackgroundColor: allDates.map(dt => officialMap[dt] !== undefined ? '#10b981' : '#f59e0b'),
     tension: 0.2,
+    spanGaps: true,
     yAxisID: 'y',
+    segment: {
+      borderDash: ctx => (calcMap[allDates[ctx.p0DataIndex]] !== undefined || calcMap[allDates[ctx.p1DataIndex]] !== undefined) ? [5, 4] : undefined,
+      borderColor: ctx => (calcMap[allDates[ctx.p0DataIndex]] !== undefined || calcMap[allDates[ctx.p1DataIndex]] !== undefined) ? '#f59e0b' : undefined,
+    },
+    _calcMap: calcMap,
+    _allDates: allDates,
   }];
+  if (hasCalc) {
+    datasets.push({
+      label: tr('estimatedLabel'),
+      data: allDates.map(() => null),
+      borderColor: '#f59e0b',
+      backgroundColor: 'transparent',
+      borderWidth: 2,
+      borderDash: [5, 4],
+      pointRadius: 0,
+      fill: false,
+      yAxisID: 'y',
+      _isLegendOnly: true,
+    });
+  }
   if (hasRain) {
     datasets.push({
       type: 'bar',
@@ -514,6 +605,13 @@ export async function renderDamDetailTrendChart(slug, days = state.currentDamDet
     };
   }
 
+  const methodLabel = met => {
+    if (met === 'pdf_revised_capacity') return tr('estMethodPdfRev');
+    if (met === 'next_year_column') return tr('estMethodNextYear');
+    if (met === 'interpolated') return tr('estMethodInterp');
+    return tr('estMethodApprox');
+  };
+
   try {
     damDetailChartInstance = new Chart(canvas.getContext('2d'), {
       type: 'line',
@@ -521,9 +619,10 @@ export async function renderDamDetailTrendChart(slug, days = state.currentDamDet
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
         scales,
         plugins: {
-          legend: { display: hasRain, labels: { color: colors.textColor, boxWidth: 10 } },
+          legend: { display: hasRain || hasCalc, labels: { color: colors.textColor, boxWidth: 12 } },
           tooltip: {
             backgroundColor: colors.tooltipBg,
             titleColor: colors.tooltipText,
@@ -532,9 +631,19 @@ export async function renderDamDetailTrendChart(slug, days = state.currentDamDet
             borderWidth: 1,
             padding: 10,
             callbacks: {
-              label: ctx => ctx.dataset.yAxisID === 'yRain'
-                ? ` ${isMarathi() ? 'पाऊस' : 'Rainfall'}: ${ctx.parsed.y.toFixed(1)} mm`
-                : ` ${isMarathi() ? 'साठा' : 'Storage'}: ${ctx.parsed.y.toFixed(2)}%`
+              label: ctx => {
+                if (ctx.dataset._isLegendOnly) return null;
+                if (ctx.parsed.y === null || ctx.parsed.y === undefined) return null;
+                if (ctx.dataset._calcMap && ctx.dataset._allDates) {
+                  const dtIso = ctx.dataset._allDates[ctx.dataIndex];
+                  if (ctx.dataset._calcMap[dtIso] !== undefined) {
+                    return ` ${tr('estimatedLabel')}: ${ctx.parsed.y.toFixed(2)}% (${methodLabel(ctx.dataset._calcMap[dtIso].met)})`;
+                  }
+                }
+                return ctx.dataset.yAxisID === 'yRain'
+                  ? ` ${isMarathi() ? 'पाऊस' : 'Rainfall'}: ${ctx.parsed.y.toFixed(1)} mm`
+                  : ` ${isMarathi() ? 'साठा' : 'Storage'}: ${ctx.parsed.y.toFixed(2)}%`;
+              }
             }
           }
         }

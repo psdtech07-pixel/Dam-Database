@@ -708,6 +708,102 @@ def export_decoupled_json():
         json.dump(region_trends, f, separators=(',', ':'), ensure_ascii=False)
     print(f"✨ Exported 'web/data/region_trends.json' ({len(region_trends)} series, {len(region_trends['ALL'])} days).")
 
+    # 4c. Export dam_daily_calculated separately (NEVER merged into latest.json, history/*.json, or region_trends.json!)
+    import shutil
+    old_est_dir = WEB_DATA_DIR / "estimates"
+    if old_est_dir.exists():
+        shutil.rmtree(old_est_dir, ignore_errors=True)
+    calc_dir = WEB_DATA_DIR / "calculated"
+    calc_dir.mkdir(parents=True, exist_ok=True)
+    cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='dam_daily_calculated';")
+    if cursor.fetchone():
+        slug_by_id = {drow['dam_id']: drow['dam_slug'] for drow in all_dams}
+        calc_by_slug = {slug: [] for slug in slug_by_id.values()}
+        calc_rows_all = cursor.execute("""
+            SELECT dam_id, date, value, method
+            FROM dam_daily_calculated
+            WHERE date >= '2022-05-03'
+            ORDER BY dam_id, date ASC;
+        """).fetchall()
+        for cr in calc_rows_all:
+            sl = slug_by_id.get(cr['dam_id'])
+            if sl:
+                calc_by_slug[sl].append({'d': cr['date'], 'p': round(float(cr['value']), 2), 'met': cr['method']})
+        for sl, pts in calc_by_slug.items():
+            cp = calc_dir / f"{sl}.json"
+            if pts:
+                with open(cp, 'w', encoding='utf-8') as f:
+                    json.dump(pts, f, separators=(',', ':'), ensure_ascii=False)
+            elif cp.exists():
+                cp.unlink()
+
+        div_caps = {}
+        div_of_dam = {}
+        cap_of_dam = {}
+        for r in cursor.execute("""
+            SELECT d.dam_id, dv.division_name, d.design_live_mcm
+            FROM dams d
+            JOIN districts dt ON d.district_id = dt.district_id
+            JOIN divisions dv ON dt.division_id = dv.division_id;
+        """).fetchall():
+            did_i = r['dam_id']
+            dv_n = r['division_name']
+            cap_v = float(r['design_live_mcm'] or 0.0)
+            div_of_dam[did_i] = dv_n
+            cap_of_dam[did_i] = cap_v
+            div_caps[dv_n] = div_caps.get(dv_n, 0.0) + cap_v
+        div_caps['ALL'] = sum(div_caps.values())
+
+        official_dates_by_key = {k: {p['d'] for p in pts} for k, pts in region_trends.items()}
+        calc_dates = sorted({cr['date'] for cr in calc_rows_all})
+        region_calculated = {k: [] for k in official_dates_by_key}
+        if calc_dates:
+            calc_by_date_dam = {}
+            for cr in calc_rows_all:
+                calc_by_date_dam.setdefault(cr['date'], {})[cr['dam_id']] = float(cr['value'])
+            placeholders = ",".join("?" for _ in calc_dates)
+            real_on_calc = {}
+            for rr in cursor.execute(
+                f"SELECT reading_date, dam_id, storage_pct FROM dam_daily_logs WHERE reading_date IN ({placeholders});",
+                calc_dates
+            ).fetchall():
+                real_on_calc.setdefault(rr['reading_date'], {})[rr['dam_id']] = float(rr['storage_pct'])
+
+            for d_s in calc_dates:
+                c_map = calc_by_date_dam.get(d_s, {})
+                real_map = real_on_calc.get(d_s, {})
+                for key in list(region_calculated.keys()):
+                    if d_s in official_dates_by_key.get(key, set()):
+                        continue
+                    live_sum = 0.0
+                    cap_sum = 0.0
+                    n_calc = 0
+                    n_real = 0
+                    for did_i, cap_v in cap_of_dam.items():
+                        if key != 'ALL' and div_of_dam.get(did_i) != key:
+                            continue
+                        if did_i in real_map:
+                            live_sum += (real_map[did_i] / 100.0) * cap_v
+                            cap_sum += cap_v
+                            n_real += 1
+                        elif did_i in c_map:
+                            live_sum += (c_map[did_i] / 100.0) * cap_v
+                            cap_sum += cap_v
+                            n_calc += 1
+                    total_cap = div_caps.get(key, 0.0)
+                    if n_calc > 0 and total_cap > 0 and (cap_sum / total_cap) >= 0.80:
+                        region_calculated[key].append({
+                            'd': d_s,
+                            'p': round(100.0 * live_sum / cap_sum, 2),
+                            'n_calc': n_calc,
+                            'n_real': n_real,
+                        })
+
+        with open(calc_dir / "region_calculated.json", 'w', encoding='utf-8') as f:
+            json.dump(region_calculated, f, separators=(',', ':'), ensure_ascii=False)
+        non_empty_slugs = sum(1 for v in calc_by_slug.values() if v)
+        print(f"✨ Exported 'web/data/calculated/' ({len(calc_rows_all):,} calculated rows across {non_empty_slugs} dams, {len(region_calculated['ALL'])} state-gap dates).")
+
     # 5. Export static RSS 2.0 feed (web/data/feed.xml)
     state_live = sum(float(d['live_mcm'] or 0) for d in latest_dams.values())
     state_des = sum(float(d['design_live_mcm'] or 0) for d in latest_dams.values())

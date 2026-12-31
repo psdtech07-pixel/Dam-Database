@@ -36,7 +36,9 @@ export const state = {
   currentActiveRegion: 'ALL',
   currentDamSlug: null,
   historyCache: {},
+  calculatedCache: {},
   regionTrendsCache: null,
+  regionCalculatedCache: null,
   analyticsData: null,
   geoJsonData: null,
   allDamsSnapshot: null,
@@ -174,6 +176,33 @@ export async function loadDamHistory(slug) {
     }
   } catch (err) {}
   return [];
+}
+
+export async function loadDamCalculated(slug) {
+  if (state.calculatedCache[slug]) return state.calculatedCache[slug];
+  try {
+    const resp = await fetch(`data/calculated/${slug}.json?v=` + Date.now());
+    if (resp.ok) {
+      const data = await resp.json();
+      state.calculatedCache[slug] = Array.isArray(data) ? data : [];
+      return state.calculatedCache[slug];
+    }
+  } catch (err) {}
+  state.calculatedCache[slug] = [];
+  return [];
+}
+
+export async function loadRegionCalculated() {
+  if (state.regionCalculatedCache) return state.regionCalculatedCache;
+  try {
+    const resp = await fetch('data/calculated/region_calculated.json?v=' + Date.now());
+    if (resp.ok) {
+      state.regionCalculatedCache = await resp.json();
+      return state.regionCalculatedCache;
+    }
+  } catch (err) {}
+  state.regionCalculatedCache = {};
+  return state.regionCalculatedCache;
 }
 
 export async function ensureAnalyticsLoaded() {

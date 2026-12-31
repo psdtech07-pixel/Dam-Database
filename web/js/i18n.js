@@ -387,6 +387,11 @@ export const I18N_UI = {
     expandSidebar: 'Expand',
     sidebarUtilitiesLabel: 'Tools & Info',
     sidebarDamFeedLabel: 'Reservoir View',
+    estimatedLabel: 'Calculated / Approx',
+    estMethodNextYear: 'next year bulletin “last year %”',
+    estMethodInterp: 'linear interpolation (≤7 days)',
+    estMethodPdfRev: 'WRD PDF (revised capacity)',
+    estMethodApprox: 'approximate',
   },
   mr: {
     brandTitle: 'महाराष्ट्र धरण पाणीसाठा',
@@ -682,6 +687,11 @@ export const I18N_UI = {
     expandSidebar: 'मोठे करा',
     sidebarUtilitiesLabel: 'साधने व माहिती',
     sidebarDamFeedLabel: 'धरण माहिती',
+    estimatedLabel: 'गणना / अंदाजित',
+    estMethodNextYear: 'पुढील वर्षाच्या अहवालातील मागील वर्ष %',
+    estMethodInterp: 'रेषीय अंतर्वेशन (≤७ दिवस)',
+    estMethodPdfRev: 'WRD PDF (सुधारित क्षमता)',
+    estMethodApprox: 'अंदाजे',
   }
 };
 

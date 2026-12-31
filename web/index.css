@@ -282,7 +282,7 @@ body {
   width: 100%;
   height: 100%;
   opacity: 0;
-  cursor: pointer;
+  pointer-events: none;
 }
 
 .btn-ghost {
@@ -5723,13 +5723,42 @@ body.modal-open {
   }
 
   .region-strip-meta,
-  .global-region-strip .region-nav,
-  .region-strip-date {
+  .global-region-strip .region-nav {
     display: none;
+  }
+
+  .global-region-strip .region-strip-inner {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
   }
 
   .region-strip-mobile-select {
     display: block;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .region-strip-date {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 0 0 auto;
+    margin-left: 0;
+  }
+
+  .region-strip-date .date-sync-pill {
+    min-height: 38px;
+    padding: 4px 9px;
+    font-size: 0.72rem;
+    white-space: nowrap;
+  }
+
+  .region-strip-date #resetDateSyncBtn {
+    min-height: 38px;
+    padding: 4px 8px;
+    font-size: 0.72rem;
   }
 
   .region-strip-mobile-select .region-dropdown-select {

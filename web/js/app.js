@@ -1374,6 +1374,18 @@ function toggleLanguage() {
   }
 }
 
+function openDateSyncPicker() {
+  const picker = document.getElementById('syncDatePicker');
+  if (!picker) return;
+  if (typeof picker.showPicker === 'function') {
+    try { picker.showPicker(); return; } catch (e) {}
+  }
+  picker.style.pointerEvents = 'auto';
+  picker.focus();
+  picker.click();
+  setTimeout(() => { picker.style.pointerEvents = 'none'; }, 100);
+}
+
 async function onDateSyncSelected(isoDate) {
   if (!isoDate) return;
   state.currentSyncedDate = isoDate;
@@ -1575,6 +1587,7 @@ Object.assign(window, {
     applyThresholdQuickFilter(mode);
     updateRegistryTriggerSummary();
   },
+  openDateSyncPicker,
   onDateSyncSelected,
   resetDateSync,
   copyShareableDashboardUrl: () => { closeMobileNavMenu(); copyShareableDashboardUrl(); },

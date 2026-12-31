@@ -1,0 +1,458 @@
+{
+  "overall": {
+    "next_year_column": {
+      "n": 162229,
+      "mae": 0.384,
+      "rmse": 2.915,
+      "median_ae": 0.0,
+      "p95_ae": 0.85,
+      "max_ae": 100.0,
+      "bias": 0.117
+    },
+    "interpolated": {
+      "n": 963344,
+      "mae": 1.114,
+      "rmse": 4.274,
+      "median_ae": 0.09,
+      "p95_ae": 4.998,
+      "max_ae": 100.0,
+      "bias": 0.032
+    },
+    "paired_next_year_column": {
+      "n": 697056,
+      "mae": 0.366,
+      "rmse": 2.734,
+      "median_ae": 0.0,
+      "p95_ae": 0.84,
+      "max_ae": 100.0,
+      "bias": 0.125
+    },
+    "paired_interpolated": {
+      "n": 697056,
+      "mae": 1.205,
+      "rmse": 4.506,
+      "median_ae": 0.09,
+      "p95_ae": 5.585,
+      "max_ae": 100.0,
+      "bias": 0.042
+    }
+  },
+  "interpolated_by_gap_bucket": {
+    "1 day": {
+      "n": 102032,
+      "mae": 0.726,
+      "rmse": 3.323,
+      "median_ae": 0.02,
+      "p95_ae": 2.91,
+      "max_ae": 100.0,
+      "bias": -0.002
+    },
+    "2\u20133 days": {
+      "n": 273276,
+      "mae": 0.929,
+      "rmse": 3.888,
+      "median_ae": 0.06,
+      "p95_ae": 3.967,
+      "max_ae": 100.0,
+      "bias": 0.022
+    },
+    "4\u20137 days": {
+      "n": 588036,
+      "mae": 1.268,
+      "rmse": 4.582,
+      "median_ae": 0.127,
+      "p95_ae": 5.783,
+      "max_ae": 100.0,
+      "bias": 0.043
+    }
+  },
+  "interpolated_by_gap_exact": {
+    "1": {
+      "n": 102032,
+      "mae": 0.726,
+      "rmse": 3.323,
+      "median_ae": 0.02,
+      "p95_ae": 2.91,
+      "max_ae": 100.0,
+      "bias": -0.002
+    },
+    "2": {
+      "n": 130909,
+      "mae": 0.869,
+      "rmse": 3.753,
+      "median_ae": 0.05,
+      "p95_ae": 3.68,
+      "max_ae": 100.0,
+      "bias": 0.029
+    },
+    "3": {
+      "n": 142367,
+      "mae": 0.984,
+      "rmse": 4.007,
+      "median_ae": 0.07,
+      "p95_ae": 4.25,
+      "max_ae": 100.0,
+      "bias": 0.016
+    },
+    "4": {
+      "n": 146582,
+      "mae": 1.12,
+      "rmse": 4.262,
+      "median_ae": 0.094,
+      "p95_ae": 5.178,
+      "max_ae": 100.0,
+      "bias": 0.002
+    },
+    "5": {
+      "n": 148237,
+      "mae": 1.217,
+      "rmse": 4.493,
+      "median_ae": 0.117,
+      "p95_ae": 5.437,
+      "max_ae": 100.0,
+      "bias": 0.062
+    },
+    "6": {
+      "n": 148156,
+      "mae": 1.322,
+      "rmse": 4.684,
+      "median_ae": 0.143,
+      "p95_ae": 6.04,
+      "max_ae": 100.0,
+      "bias": 0.075
+    },
+    "7": {
+      "n": 145061,
+      "mae": 1.412,
+      "rmse": 4.868,
+      "median_ae": 0.16,
+      "p95_ae": 6.49,
+      "max_ae": 100.0,
+      "bias": 0.031
+    }
+  },
+  "by_season": {
+    "Winter (Dec\u2013Feb)": {
+      "next_year_column": {
+        "n": 37335,
+        "mae": 0.244,
+        "rmse": 1.745,
+        "median_ae": 0.0,
+        "p95_ae": 0.69,
+        "max_ae": 97.24,
+        "bias": 0.128
+      },
+      "interpolated": {
+        "n": 228268,
+        "mae": 0.784,
+        "rmse": 3.707,
+        "median_ae": 0.06,
+        "p95_ae": 2.683,
+        "max_ae": 96.55,
+        "bias": 0.014
+      }
+    },
+    "Pre-monsoon (Mar\u2013May)": {
+      "next_year_column": {
+        "n": 35507,
+        "mae": 0.461,
+        "rmse": 2.782,
+        "median_ae": 0.0,
+        "p95_ae": 1.33,
+        "max_ae": 76.22,
+        "bias": 0.28
+      },
+      "interpolated": {
+        "n": 212508,
+        "mae": 0.964,
+        "rmse": 4.03,
+        "median_ae": 0.094,
+        "p95_ae": 3.617,
+        "max_ae": 91.963,
+        "bias": 0.044
+      }
+    },
+    "Monsoon (Jun\u2013Sep)": {
+      "next_year_column": {
+        "n": 58764,
+        "mae": 0.548,
+        "rmse": 3.964,
+        "median_ae": 0.0,
+        "p95_ae": 1.21,
+        "max_ae": 100.0,
+        "bias": 0.059
+      },
+      "interpolated": {
+        "n": 344131,
+        "mae": 1.568,
+        "rmse": 4.937,
+        "median_ae": 0.193,
+        "p95_ae": 7.51,
+        "max_ae": 100.0,
+        "bias": 0.037
+      }
+    },
+    "Post-monsoon (Oct\u2013Nov)": {
+      "next_year_column": {
+        "n": 30623,
+        "mae": 0.151,
+        "rmse": 1.474,
+        "median_ae": 0.0,
+        "p95_ae": 0.39,
+        "max_ae": 99.95,
+        "bias": 0.027
+      },
+      "interpolated": {
+        "n": 178437,
+        "mae": 0.839,
+        "rmse": 3.835,
+        "median_ae": 0.032,
+        "p95_ae": 3.6,
+        "max_ae": 100.0,
+        "bias": 0.03
+      }
+    }
+  },
+  "paired_by_gap_and_season": {
+    "1 day | Winter (Dec\u2013Feb)": {
+      "next_year_column": {
+        "n": 17444,
+        "mae": 0.245,
+        "rmse": 1.663,
+        "median_ae": 0.0,
+        "p95_ae": 0.69,
+        "max_ae": 78.34,
+        "bias": 0.123
+      },
+      "interpolated": {
+        "n": 17444,
+        "mae": 0.54,
+        "rmse": 3.078,
+        "median_ae": 0.0,
+        "p95_ae": 1.515,
+        "max_ae": 61.67,
+        "bias": -0.07
+      }
+    },
+    "1 day | Pre-monsoon (Mar\u2013May)": {
+      "next_year_column": {
+        "n": 15897,
+        "mae": 0.474,
+        "rmse": 2.899,
+        "median_ae": 0.0,
+        "p95_ae": 1.38,
+        "max_ae": 76.22,
+        "bias": 0.271
+      },
+      "interpolated": {
+        "n": 15897,
+        "mae": 0.6,
+        "rmse": 3.003,
+        "median_ae": 0.015,
+        "p95_ae": 1.785,
+        "max_ae": 76.945,
+        "bias": 0.027
+      }
+    },
+    "1 day | Monsoon (Jun\u2013Sep)": {
+      "next_year_column": {
+        "n": 27469,
+        "mae": 0.503,
+        "rmse": 3.621,
+        "median_ae": 0.0,
+        "p95_ae": 1.12,
+        "max_ae": 93.29,
+        "bias": 0.084
+      },
+      "interpolated": {
+        "n": 27469,
+        "mae": 1.118,
+        "rmse": 4.03,
+        "median_ae": 0.085,
+        "p95_ae": 5.39,
+        "max_ae": 100.0,
+        "bias": 0.007
+      }
+    },
+    "1 day | Post-monsoon (Oct\u2013Nov)": {
+      "next_year_column": {
+        "n": 14279,
+        "mae": 0.156,
+        "rmse": 1.514,
+        "median_ae": 0.0,
+        "p95_ae": 0.39,
+        "max_ae": 99.95,
+        "bias": 0.037
+      },
+      "interpolated": {
+        "n": 14279,
+        "mae": 0.638,
+        "rmse": 3.314,
+        "median_ae": 0.0,
+        "p95_ae": 2.52,
+        "max_ae": 100.0,
+        "bias": 0.013
+      }
+    },
+    "2\u20133 days | Winter (Dec\u2013Feb)": {
+      "next_year_column": {
+        "n": 46923,
+        "mae": 0.248,
+        "rmse": 1.857,
+        "median_ae": 0.0,
+        "p95_ae": 0.69,
+        "max_ae": 97.24,
+        "bias": 0.132
+      },
+      "interpolated": {
+        "n": 46923,
+        "mae": 0.683,
+        "rmse": 3.577,
+        "median_ae": 0.025,
+        "p95_ae": 2.06,
+        "max_ae": 96.55,
+        "bias": 0.02
+      }
+    },
+    "2\u20133 days | Pre-monsoon (Mar\u2013May)": {
+      "next_year_column": {
+        "n": 41313,
+        "mae": 0.469,
+        "rmse": 2.804,
+        "median_ae": 0.0,
+        "p95_ae": 1.38,
+        "max_ae": 76.22,
+        "bias": 0.284
+      },
+      "interpolated": {
+        "n": 41313,
+        "mae": 0.79,
+        "rmse": 3.553,
+        "median_ae": 0.05,
+        "p95_ae": 2.73,
+        "max_ae": 76.355,
+        "bias": 0.054
+      }
+    },
+    "2\u20133 days | Monsoon (Jun\u2013Sep)": {
+      "next_year_column": {
+        "n": 72880,
+        "mae": 0.506,
+        "rmse": 3.637,
+        "median_ae": 0.0,
+        "p95_ae": 1.17,
+        "max_ae": 100.0,
+        "bias": 0.072
+      },
+      "interpolated": {
+        "n": 72880,
+        "mae": 1.44,
+        "rmse": 4.737,
+        "median_ae": 0.175,
+        "p95_ae": 6.873,
+        "max_ae": 100.0,
+        "bias": 0.008
+      }
+    },
+    "2\u20133 days | Post-monsoon (Oct\u2013Nov)": {
+      "next_year_column": {
+        "n": 38104,
+        "mae": 0.156,
+        "rmse": 1.498,
+        "median_ae": 0.0,
+        "p95_ae": 0.4,
+        "max_ae": 99.95,
+        "bias": 0.027
+      },
+      "interpolated": {
+        "n": 38104,
+        "mae": 0.779,
+        "rmse": 3.79,
+        "median_ae": 0.003,
+        "p95_ae": 3.33,
+        "max_ae": 99.975,
+        "bias": 0.039
+      }
+    },
+    "4\u20137 days | Winter (Dec\u2013Feb)": {
+      "next_year_column": {
+        "n": 100524,
+        "mae": 0.251,
+        "rmse": 1.849,
+        "median_ae": 0.0,
+        "p95_ae": 0.69,
+        "max_ae": 97.24,
+        "bias": 0.131
+      },
+      "interpolated": {
+        "n": 100524,
+        "mae": 1.011,
+        "rmse": 4.438,
+        "median_ae": 0.076,
+        "p95_ae": 3.638,
+        "max_ae": 96.55,
+        "bias": 0.024
+      }
+    },
+    "4\u20137 days | Pre-monsoon (Mar\u2013May)": {
+      "next_year_column": {
+        "n": 87161,
+        "mae": 0.465,
+        "rmse": 2.778,
+        "median_ae": 0.0,
+        "p95_ae": 1.39,
+        "max_ae": 76.22,
+        "bias": 0.28
+      },
+      "interpolated": {
+        "n": 87161,
+        "mae": 1.107,
+        "rmse": 4.263,
+        "median_ae": 0.124,
+        "p95_ae": 4.59,
+        "max_ae": 91.963,
+        "bias": 0.062
+      }
+    },
+    "4\u20137 days | Monsoon (Jun\u2013Sep)": {
+      "next_year_column": {
+        "n": 152851,
+        "mae": 0.486,
+        "rmse": 3.491,
+        "median_ae": 0.0,
+        "p95_ae": 1.15,
+        "max_ae": 100.0,
+        "bias": 0.087
+      },
+      "interpolated": {
+        "n": 152851,
+        "mae": 1.968,
+        "rmse": 5.614,
+        "median_ae": 0.331,
+        "p95_ae": 9.3,
+        "max_ae": 100.0,
+        "bias": 0.084
+      }
+    },
+    "4\u20137 days | Post-monsoon (Oct\u2013Nov)": {
+      "next_year_column": {
+        "n": 82211,
+        "mae": 0.164,
+        "rmse": 1.634,
+        "median_ae": 0.0,
+        "p95_ae": 0.41,
+        "max_ae": 99.95,
+        "bias": 0.033
+      },
+      "interpolated": {
+        "n": 82211,
+        "mae": 1.011,
+        "rmse": 4.354,
+        "median_ae": 0.035,
+        "p95_ae": 4.675,
+        "max_ae": 100.0,
+        "bias": 0.046
+      }
+    }
+  }
+}
