@@ -12,6 +12,28 @@ let volumeChartInstance = null;
 let damDetailChartInstance = null;
 let regionAggregateChartInstance = null;
 
+const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTHS_MR = ['जाने', 'फेब्रु', 'मार्च', 'एप्रि', 'मे', 'जून', 'जुलै', 'ऑग', 'सप्टें', 'ऑक्टो', 'नोव्हें', 'डिसें'];
+
+function formatChartAxisLabel(iso, totalDays) {
+  if (!iso || iso.length < 10) return iso || '';
+  const yr = iso.slice(2, 4);
+  const mm = Number(iso.slice(5, 7)) - 1;
+  const dd = Number(iso.slice(8, 10));
+  const mName = (isMarathi() ? MONTHS_MR : MONTHS_EN)[mm] || iso.slice(5, 7);
+  if (totalDays > 180) return `${mName} '${yr}`;
+  return `${dd} ${mName}`;
+}
+
+function formatChartTooltipDate(iso) {
+  if (!iso || iso.length < 10) return iso || '';
+  const yr = iso.slice(0, 4);
+  const mm = Number(iso.slice(5, 7)) - 1;
+  const dd = Number(iso.slice(8, 10));
+  const mName = (isMarathi() ? MONTHS_MR : MONTHS_EN)[mm] || iso.slice(5, 7);
+  return `${dd} ${mName} ${yr}`;
+}
+
 export function clearChartError(canvas) {
   const wrap = canvas?.parentElement;
   if (!wrap) return;
@@ -243,6 +265,7 @@ export async function renderRegionAggregateChart(days = state.currentRegionTrend
 
   let labels = [];
   let datasets = [];
+  let dateListForTooltip = [];
 
   if (state.regionJuneHistoryMode) {
     const series = rt[key] || rt.ALL || [];
@@ -260,7 +283,8 @@ export async function renderRegionAggregateChart(days = state.currentRegionTrend
       : { 'ALL': 'Maharashtra Total', 'Pune': 'Pune', 'Kokan': 'Konkan', 'Nashik': 'Nashik', 'Chhatrapati Sambhajinagar': 'Sambhajinagar', 'Amravati': 'Amravati', 'Nagpur': 'Nagpur' };
     let allDates = (rt.ALL || []).map(p => p.d);
     if (days !== 'all' && typeof days === 'number') allDates = allDates.slice(-days);
-    labels = allDates.map(d => `${d.slice(8, 10)}/${d.slice(5, 7)}`);
+    dateListForTooltip = allDates;
+    labels = allDates.map(d => formatChartAxisLabel(d, allDates.length));
     datasets = keys.map((k, idx) => {
       const map = {};
       (rt[k] || []).forEach(p => { map[p.d] = p.p; });
@@ -307,7 +331,8 @@ export async function renderRegionAggregateChart(days = state.currentRegionTrend
     calcList.forEach(p => { if (officialMap[p.d] === undefined) calcMap[p.d] = p; });
 
     const dateSlice = Array.from(new Set([...Object.keys(officialMap), ...Object.keys(calcMap)])).sort();
-    labels = dateSlice.map(d => `${d.slice(8, 10)}/${d.slice(5, 7)}`);
+    dateListForTooltip = dateSlice;
+    labels = dateSlice.map(d => formatChartAxisLabel(d, dateSlice.length));
     const primaryLabel = key === 'ALL'
       ? (isMarathi() ? 'संपूर्ण महाराष्ट्र (138 प्रमुख धरणे)' : 'Total Maharashtra (138 Major Dams)')
       : (isMarathi() ? `${regionLabels[key] || trDiv(key)} एकूण` : `${regionLabels[key] || key} Total`);
@@ -320,41 +345,12 @@ export async function renderRegionAggregateChart(days = state.currentRegionTrend
       backgroundColor: fillBg,
       fill: true,
       borderWidth: 2.5,
-      pointRadius: dateSlice.map(d => {
-        if (dateSlice.length > 60) return 0;
-        return officialMap[d] !== undefined ? 2.5 : 2.2;
-      }),
-      pointBackgroundColor: dateSlice.map(d => officialMap[d] !== undefined ? officialColor : '#f59e0b'),
+      pointRadius: dateSlice.length > 60 ? 0 : 2.5,
       tension: 0.2,
       spanGaps: true,
-      segment: {
-        borderDash: ctx => {
-          const i0 = ctx.p0DataIndex;
-          const i1 = ctx.p1DataIndex;
-          return (calcMap[dateSlice[i0]] !== undefined || calcMap[dateSlice[i1]] !== undefined) ? [5, 4] : undefined;
-        },
-        borderColor: ctx => {
-          const i0 = ctx.p0DataIndex;
-          const i1 = ctx.p1DataIndex;
-          return (calcMap[dateSlice[i0]] !== undefined || calcMap[dateSlice[i1]] !== undefined) ? '#f59e0b' : undefined;
-        }
-      },
       _calcMap: calcMap,
       _dateSlice: dateSlice,
     }];
-    if (calcList.length > 0) {
-      datasets.push({
-        label: tr('estimatedLabel'),
-        data: dateSlice.map(() => null),
-        borderColor: '#f59e0b',
-        backgroundColor: 'transparent',
-        borderWidth: 2,
-        borderDash: [5, 4],
-        pointRadius: 0,
-        fill: false,
-        _isLegendOnly: true,
-      });
-    }
     if (key !== 'ALL' && rt.ALL) {
       const mhMap = {};
       rt.ALL.forEach(p => { mhMap[p.d] = p.p; });
@@ -407,13 +403,19 @@ export async function renderRegionAggregateChart(days = state.currentRegionTrend
             borderWidth: 1,
             padding: 10,
             callbacks: {
+              title: items => {
+                if (!items.length) return '';
+                const idx = items[0].dataIndex;
+                return (dateListForTooltip && dateListForTooltip[idx])
+                  ? formatChartTooltipDate(dateListForTooltip[idx])
+                  : items[0].label;
+              },
               label: ctx => {
-                if (ctx.dataset._isLegendOnly) return null;
                 if (ctx.parsed.y === null || ctx.parsed.y === undefined) return ` ${ctx.dataset.label}: —`;
                 if (ctx.dataset._calcMap && ctx.dataset._dateSlice) {
                   const dIso = ctx.dataset._dateSlice[ctx.dataIndex];
                   if (ctx.dataset._calcMap[dIso] !== undefined) {
-                    return ` ${tr('estimatedLabel')}: ${ctx.parsed.y.toFixed(2)}%`;
+                    return ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)}% [${tr('estimatedLabel')}]`;
                   }
                 }
                 return ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)}%`;
@@ -422,8 +424,8 @@ export async function renderRegionAggregateChart(days = state.currentRegionTrend
           }
         },
         scales: {
-          x: { grid: { color: colors.gridColor, drawBorder: false }, ticks: { color: colors.textColor, font: { family: 'Inter', size: 10 }, maxTicksLimit: 12 } },
-          y: { min: 0, max: 100, grid: { color: colors.gridColor, drawBorder: false }, ticks: { color: colors.textColor, font: { family: 'Inter', size: 10 }, callback: v => v + '%' } }
+          x: { grid: { color: colors.gridColor, drawBorder: false }, ticks: { color: colors.textColor, font: { family: 'Noto Sans, sans-serif', size: 11 }, maxTicksLimit: 10, maxRotation: 0, autoSkip: true } },
+          y: { min: 0, max: 100, grid: { color: colors.gridColor, drawBorder: false }, ticks: { color: colors.textColor, font: { family: 'Noto Sans, sans-serif', size: 11 }, callback: v => v + '%' } }
         }
       }
     });
@@ -538,10 +540,7 @@ export async function renderDamDetailTrendChart(slug, days = state.currentDamDet
   const hasCalc = Object.keys(calcMap).length > 0;
   const allDates = Array.from(new Set([...Object.keys(officialMap), ...Object.keys(calcMap)])).sort();
 
-  const labels = allDates.map(dt => {
-    const parts = dt.split('-');
-    return parts.length === 3 ? `${parts[2]}/${parts[1]}` : dt;
-  });
+  const labels = allDates.map(dt => formatChartAxisLabel(dt, allDates.length));
   const dataPoints = allDates.map(dt => officialMap[dt] !== undefined ? officialMap[dt].p : Number(calcMap[dt].p));
   const rainPoints = allDates.map(dt => officialMap[dt] !== undefined ? officialMap[dt].r : 0);
   const hasRain = rainPoints.some(v => v > 0);
@@ -556,31 +555,12 @@ export async function renderDamDetailTrendChart(slug, days = state.currentDamDet
     fill: true,
     borderWidth: 2.5,
     pointRadius: allDates.length > 60 ? 0 : 2.5,
-    pointBackgroundColor: allDates.map(dt => officialMap[dt] !== undefined ? '#10b981' : '#f59e0b'),
     tension: 0.2,
     spanGaps: true,
     yAxisID: 'y',
-    segment: {
-      borderDash: ctx => (calcMap[allDates[ctx.p0DataIndex]] !== undefined || calcMap[allDates[ctx.p1DataIndex]] !== undefined) ? [5, 4] : undefined,
-      borderColor: ctx => (calcMap[allDates[ctx.p0DataIndex]] !== undefined || calcMap[allDates[ctx.p1DataIndex]] !== undefined) ? '#f59e0b' : undefined,
-    },
     _calcMap: calcMap,
     _allDates: allDates,
   }];
-  if (hasCalc) {
-    datasets.push({
-      label: tr('estimatedLabel'),
-      data: allDates.map(() => null),
-      borderColor: '#f59e0b',
-      backgroundColor: 'transparent',
-      borderWidth: 2,
-      borderDash: [5, 4],
-      pointRadius: 0,
-      fill: false,
-      yAxisID: 'y',
-      _isLegendOnly: true,
-    });
-  }
   if (hasRain) {
     datasets.push({
       type: 'bar',
@@ -593,15 +573,15 @@ export async function renderDamDetailTrendChart(slug, days = state.currentDamDet
   }
 
   const scales = {
-    x: { grid: { color: colors.gridColor, drawBorder: false }, ticks: { color: colors.textColor, font: { family: 'Inter', size: 10 }, maxTicksLimit: 12 } },
-    y: { min: 0, max: 100, grid: { color: colors.gridColor, drawBorder: false }, ticks: { color: colors.textColor, font: { family: 'Inter', size: 10 }, callback: v => v + '%' } }
+    x: { grid: { color: colors.gridColor, drawBorder: false }, ticks: { color: colors.textColor, font: { family: 'Noto Sans, sans-serif', size: 11 }, maxTicksLimit: 10, maxRotation: 0, autoSkip: true } },
+    y: { min: 0, max: 100, grid: { color: colors.gridColor, drawBorder: false }, ticks: { color: colors.textColor, font: { family: 'Noto Sans, sans-serif', size: 11 }, callback: v => v + '%' } }
   };
   if (hasRain) {
     scales.yRain = {
       position: 'right',
       min: 0,
       grid: { display: false },
-      ticks: { color: '#3b82f6', font: { family: 'Inter', size: 10 }, callback: v => v + ' mm' }
+      ticks: { color: '#3b82f6', font: { family: 'Noto Sans, sans-serif', size: 11 }, callback: v => v + ' mm' }
     };
   }
 
@@ -622,7 +602,7 @@ export async function renderDamDetailTrendChart(slug, days = state.currentDamDet
         interaction: { mode: 'index', intersect: false },
         scales,
         plugins: {
-          legend: { display: hasRain || hasCalc, labels: { color: colors.textColor, boxWidth: 12 } },
+          legend: { display: hasRain, labels: { color: colors.textColor, boxWidth: 12 } },
           tooltip: {
             backgroundColor: colors.tooltipBg,
             titleColor: colors.tooltipText,
@@ -631,13 +611,17 @@ export async function renderDamDetailTrendChart(slug, days = state.currentDamDet
             borderWidth: 1,
             padding: 10,
             callbacks: {
+              title: items => {
+                if (!items.length) return '';
+                const idx = items[0].dataIndex;
+                return allDates[idx] ? formatChartTooltipDate(allDates[idx]) : items[0].label;
+              },
               label: ctx => {
-                if (ctx.dataset._isLegendOnly) return null;
                 if (ctx.parsed.y === null || ctx.parsed.y === undefined) return null;
                 if (ctx.dataset._calcMap && ctx.dataset._allDates) {
                   const dtIso = ctx.dataset._allDates[ctx.dataIndex];
                   if (ctx.dataset._calcMap[dtIso] !== undefined) {
-                    return ` ${tr('estimatedLabel')}: ${ctx.parsed.y.toFixed(2)}% (${methodLabel(ctx.dataset._calcMap[dtIso].met)})`;
+                    return ` ${isMarathi() ? 'साठा' : 'Storage'}: ${ctx.parsed.y.toFixed(2)}% (${methodLabel(ctx.dataset._calcMap[dtIso].met)})`;
                   }
                 }
                 return ctx.dataset.yAxisID === 'yRain'
