@@ -4,11 +4,11 @@
   "divisions": 6,
   "divisions_count": 6,
   "districts": 28,
-  "rows": 186173,
-  "records_count": 186173,
-  "days_covered": 1403,
-  "days_count": 1403,
+  "rows": 186298,
+  "records_count": 186298,
+  "days_covered": 1404,
+  "days_count": 1404,
   "first_date": "2022-05-03",
-  "last_date": "2026-12-30",
-  "generated_at": "2026-12-30T16:31:20.742216"
+  "last_date": "2026-12-31",
+  "generated_at": "2026-12-31T05:14:37.209226"
 }
