@@ -5,59 +5,59 @@
     <link>https://psdtech07-pixel.github.io/Dam-Database/</link>
     <description>Daily reservoir storage summary and threshold alerts for 138 major dams in Maharashtra.</description>
     <item>
-      <title>Maharashtra Reservoir Summary (2027-01-01): 57.22% Full</title>
+      <title>Maharashtra Reservoir Summary (2027-01-02): 57.08% Full</title>
       <link>https://psdtech07-pixel.github.io/Dam-Database/</link>
-      <guid isPermaLink="false">summary-2027-01-01</guid>
-      <pubDate>Fri, 01 Jan 2027 17:44:21 +0530</pubDate>
-      <description>Total Live Storage: 16,615.2 / 29,038.3 MCM (57.22%). Spill watch (&gt;=95%): 2 dams. Scarcity watch (&lt;=20%): 35 dams.</description>
+      <guid isPermaLink="false">summary-2027-01-02</guid>
+      <pubDate>Sat, 02 Jan 2027 10:19:01 +0530</pubDate>
+      <description>Total Live Storage: 16,574.0 / 29,038.3 MCM (57.08%). Spill watch (&gt;=95%): 2 dams. Scarcity watch (&lt;=20%): 35 dams.</description>
     </item>
     <item>
       <title>Spill Watch (&gt;=95%): Dhapewada (Gadchiroli) at 100.0%</title>
       <link>https://psdtech07-pixel.github.io/Dam-Database/#/dam/dhapewada</link>
-      <guid isPermaLink="false">alert-2027-01-01-dhapewada</guid>
-      <pubDate>Fri, 01 Jan 2027 17:44:21 +0530</pubDate>
+      <guid isPermaLink="false">alert-2027-01-02-dhapewada</guid>
+      <pubDate>Sat, 02 Jan 2027 10:19:01 +0530</pubDate>
       <description>Dhapewada in Gadchiroli district is at 100.0% live capacity (44.05 MCM).</description>
     </item>
     <item>
-      <title>Spill Watch (&gt;=95%): Gosikhurd (Bhandara) at 98.08%</title>
+      <title>Spill Watch (&gt;=95%): Gosikhurd (Bhandara) at 98.23%</title>
       <link>https://psdtech07-pixel.github.io/Dam-Database/#/dam/gosikhurd</link>
-      <guid isPermaLink="false">alert-2027-01-01-gosikhurd</guid>
-      <pubDate>Fri, 01 Jan 2027 17:44:21 +0530</pubDate>
-      <description>Gosikhurd in Bhandara district is at 98.08% live capacity (725.98 MCM).</description>
+      <guid isPermaLink="false">alert-2027-01-02-gosikhurd</guid>
+      <pubDate>Sat, 02 Jan 2027 10:19:01 +0530</pubDate>
+      <description>Gosikhurd in Bhandara district is at 98.23% live capacity (727.09 MCM).</description>
     </item>
     <item>
       <title>Scarcity Watch (&lt;=20%): Bindgihal L T B (Latur) at 0.0%</title>
       <link>https://psdtech07-pixel.github.io/Dam-Database/#/dam/bindgihal-l-t-b</link>
-      <guid isPermaLink="false">alert-2027-01-01-bindgihal-l-t-b</guid>
-      <pubDate>Fri, 01 Jan 2027 17:44:21 +0530</pubDate>
+      <guid isPermaLink="false">alert-2027-01-02-bindgihal-l-t-b</guid>
+      <pubDate>Sat, 02 Jan 2027 10:19:01 +0530</pubDate>
       <description>Bindgihal L T B in Latur district is at 0.0% live capacity (0.0 MCM).</description>
     </item>
     <item>
       <title>Scarcity Watch (&lt;=20%): Borgaon Anjanpur (Beed) at 0.0%</title>
       <link>https://psdtech07-pixel.github.io/Dam-Database/#/dam/borgaon-anjanpur</link>
-      <guid isPermaLink="false">alert-2027-01-01-borgaon-anjanpur</guid>
-      <pubDate>Fri, 01 Jan 2027 17:44:21 +0530</pubDate>
+      <guid isPermaLink="false">alert-2027-01-02-borgaon-anjanpur</guid>
+      <pubDate>Sat, 02 Jan 2027 10:19:01 +0530</pubDate>
       <description>Borgaon Anjanpur in Beed district is at 0.0% live capacity (0.0 MCM).</description>
     </item>
     <item>
       <title>Scarcity Watch (&lt;=20%): Dhanegaon High Level (Beed) at 0.0%</title>
       <link>https://psdtech07-pixel.github.io/Dam-Database/#/dam/dhanegaon-high-level</link>
-      <guid isPermaLink="false">alert-2027-01-01-dhanegaon-high-level</guid>
-      <pubDate>Fri, 01 Jan 2027 17:44:21 +0530</pubDate>
+      <guid isPermaLink="false">alert-2027-01-02-dhanegaon-high-level</guid>
+      <pubDate>Sat, 02 Jan 2027 10:19:01 +0530</pubDate>
       <description>Dhanegaon High Level in Beed district is at 0.0% live capacity (0.0 MCM).</description>
     </item>
     <item>
       <title>Scarcity Watch (&lt;=20%): Dongargaon H L B (Beed) at 0.0%</title>
       <link>https://psdtech07-pixel.github.io/Dam-Database/#/dam/dongargaon-h-l-b</link>
-      <guid isPermaLink="false">alert-2027-01-01-dongargaon-h-l-b</guid>
-      <pubDate>Fri, 01 Jan 2027 17:44:21 +0530</pubDate>
+      <guid isPermaLink="false">alert-2027-01-02-dongargaon-h-l-b</guid>
+      <pubDate>Sat, 02 Jan 2027 10:19:01 +0530</pubDate>
       <description>Dongargaon H L B in Beed district is at 0.0% live capacity (0.0 MCM).</description>
     </item>
     <item>
       <title>Scarcity Watch (&lt;=20%): Khadakpurna (Buldhana) at 0.0%</title>
       <link>https://psdtech07-pixel.github.io/Dam-Database/#/dam/khadakpurna</link>
-      <guid isPermaLink="false">alert-2027-01-01-khadakpurna</guid>
-      <pubDate>Fri, 01 Jan 2027 17:44:21 +0530</pubDate>
+      <guid isPermaLink="false">alert-2027-01-02-khadakpurna</guid>
+      <pubDate>Sat, 02 Jan 2027 10:19:01 +0530</pubDate>
       <description>Khadakpurna in Buldhana district is at 0.0% live capacity (0.0 MCM).</description>
     </item>
   </channel>
